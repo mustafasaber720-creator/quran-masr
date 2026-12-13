@@ -302,7 +302,7 @@ let view = 'home';
 let currentRid = null, currentMi = 0;
 let tab = 'eg';
 try { const t = localStorage.getItem('quran-tab'); if (t === 'eg' || t === 'ar') tab = t; } catch (e) { /* ignore */ }
-const tabList = () => D.reciters.filter(r => (r.region || 'eg') === tab);
+const tabList = () => D.reciters.filter(r => (r.region || 'eg') === 'eg');
 
 function recRow(r) {
   const m = r.moshaf[r.default];
@@ -327,27 +327,15 @@ function renderHome() {
   view = 'home';
   currentRid = null;
   const list = tabList();
-  const isEg = tab === 'eg';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : ' قارئًا عربيًا') + ' · تلاوات كاملة</p></div></header>' +
+    '<p class="brand-sub">' + toAr(list.length) + ' قارئًا مصريًا · تلاوات كاملة</p></div></header>' +
     '<div class="orn"></div>' +
-    '<div class="tabs" role="tablist">' +
-    '<button class="tab' + (isEg ? ' on' : '') + '" data-tab="eg" role="tab">مصر</button>' +
-    '<button class="tab' + (isEg ? '' : ' on') + '" data-tab="ar" role="tab">العرب</button>' +
-    '</div>' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
     'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
-
-  app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
-    tab = b.dataset.tab;
-    try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
-    renderHome();
-    window.scrollTo(0, 0);
-  }));
 
   const q = document.getElementById('q');
   q.addEventListener('input', () => {
