@@ -463,3 +463,4 @@ html[data-skin="dark"]{
 .rprev:active{border-color:var(--gold)}
 .rp-note{color:var(--dim);font-size:12px}
 .dndline{margin:0 0 4px;line-height:1.8;text-align:right}
+.rpline.home{justify-content:center;margin:-2px 0 10px}

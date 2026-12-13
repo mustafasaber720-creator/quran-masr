@@ -486,10 +486,14 @@ function renderHome() {
     '<button class="remind" id="remind" type="button">' +
     '<span class="remind-t">تنبيه الصلاة على النبي</span>' +
     '<span class="remind-s">تذكير كل ساعة</span></button>' +
+    '<div class="rpline home"><button class="rprev" id="salawatPlay" type="button">' + ICON_PLAY + ' اسمع النغمة</button>' +
+    '<span class="rp-note" id="swNote"></span></div>' +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>';
   paintTabbar();
   const pr = document.getElementById('prayerRow');
   if (pr) pr.addEventListener('click', () => { location.hash = '#/prayer'; });
+  const sp = document.getElementById('salawatPlay');
+  if (sp) sp.addEventListener('click', playSalawatTone);
   const rb = document.getElementById('remind');
   if (rb) rb.addEventListener('click', () => {
     /* the app's native side opens its own reminder settings; in a browser this is a no-op */
@@ -1267,6 +1271,19 @@ function paintAdhanRows() {
     const d = row.querySelector('.adur');
     if (d && !playing) d.textContent = fmtTime(adhanDur(f));
   });
+}
+/* نغمة التنبيه اللي بعتها هو بنفسه، بتتشغّل زي ما هي */
+let salawatPrev = null;
+function playSalawatTone() {
+  if (!salawatPrev) { salawatPrev = new Audio(); salawatPrev.preload = 'none'; }
+  stopAdhanPreview();
+  stopSplashAudio();
+  if (cur) { try { audio.pause(); } catch (e) { /* ignore */ } }
+  const note = document.getElementById('swNote');
+  if (note) note.textContent = '';
+  salawatPrev.onerror = () => { if (note) note.textContent = 'النغمة لسه مش محمّلة'; };
+  salawatPrev.src = './audio/salawat-tone.mp3';
+  salawatPrev.play().catch(() => { if (note) note.textContent = 'النغمة لسه مش محمّلة'; });
 }
 let remindPrev = null;
 function playReminderClip(key, minutes) {
