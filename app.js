@@ -301,7 +301,6 @@ const app = document.getElementById('app');
 let view = 'home';
 let currentRid = null, currentMi = 0;
 let tab = 'eg';
-let fullOnly = false;
 try { const t = localStorage.getItem('quran-tab'); if (t === 'eg' || t === 'ar') tab = t; } catch (e) { /* ignore */ }
 const tabList = () => D.reciters.filter(r => (r.region || 'eg') === tab);
 
@@ -312,7 +311,7 @@ function recRow(r) {
     '<span class="rec-badge">' + initial + '</span>' +
     '<span class="rec-body"><span class="rec-name">' + r.name +
     (r.deceased ? ' <span class="tag dead">رحمه الله</span>' : '') + '</span>' +
-    '<span class="rec-meta"><span class="rec-count">' + toAr(m.surahs.length) + ' سورة</span><span>·</span><span>' + m.name + '</span></span></span>' +
+    '<span class="rec-meta"><span>' + m.name + '</span></span></span>' +
     '<span class="chev">‹</span></a>';
 }
 
@@ -327,13 +326,11 @@ function storeBarHtml() {
 function renderHome() {
   view = 'home';
   currentRid = null;
-  const all = tabList();
+  const list = tabList();
   const isEg = tab === 'eg';
-  const full = all.filter(r => r.moshaf[r.default].surahs.length === 114);
-  const list = fullOnly ? full : all;
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(all.length) + (isEg ? ' قارئًا مصريًا' : ' قارئًا عربيًا') + ' · تلاوات كاملة</p></div></header>' +
+    '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : ' قارئًا عربيًا') + ' · تلاوات كاملة</p></div></header>' +
     '<div class="orn"></div>' +
     '<div class="tabs" role="tablist">' +
     '<button class="tab' + (isEg ? ' on' : '') + '" data-tab="eg" role="tab">مصر</button>' +
@@ -341,10 +338,6 @@ function renderHome() {
     '</div>' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
-    '<div class="filters" role="group" aria-label="تصفية القائمة">' +
-    '<button class="fchip primary' + (fullOnly ? ' on' : '') + '" data-full="1">المصحف الكامل (' + toAr(full.length) + ')</button>' +
-    '<button class="fchip' + (fullOnly ? '' : ' on') + '" data-full="0">الكل</button>' +
-    '</div>' +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
     'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
@@ -354,11 +347,6 @@ function renderHome() {
     try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
     renderHome();
     window.scrollTo(0, 0);
-  }));
-
-  app.querySelectorAll('.fchip').forEach(b => b.addEventListener('click', () => {
-    fullOnly = b.dataset.full === '1';
-    renderHome();
   }));
 
   const q = document.getElementById('q');
