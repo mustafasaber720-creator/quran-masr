@@ -928,12 +928,7 @@ function prayerCfg() {
     place: c.place || 'الجيزة',
     auto: !!c.auto,
     adhan: c.adhan || ADHAN[0][0],
-    on: Object.assign({}, ADHAN_ON, c.on || {}),
-    /* تنبيه قبل الصلاة: شغال افتراضيًا بخمس دقايق، وبيتغيّر لـ١٠ أو ١٥ */
-    remind: {
-      on: !(c.remind && c.remind.on === false),
-      minutes: (c.remind && [5, 10, 15].indexOf(c.remind.minutes) >= 0) ? c.remind.minutes : 5
-    }
+    on: Object.assign({}, ADHAN_ON, c.on || {})
   };
 }
 function savePrayerCfg(c) {
@@ -1010,33 +1005,8 @@ function prayerName(k) {
   const p = PRAYER_NAMES.find(x => x[0] === k);
   return p ? p[1] : k;
 }
-/* ملف صوت التنبيه: تسجيل واحد لكل صلاة ولكل وقت، بيتشحن مع التطبيق */
-function reminderClip(key, minutes) {
-  /* الفجر ليه منبه خاص بيه من اختياره، بيشتغل مع أي وقت تنبيه */
-  if (key === 'fajr') return 'audio/reminders/fajr-alarm.mp3';
-  return 'audio/reminders/' + key + '-' + minutes + '.wav';
-}
-/* حالة إذن عدم الإزعاج بتيجي من الطرف الأصلي؛ في المتصفح تفضل مجهولة */
-function dndState() {
-  const api = window.MasrPlayer;
-  if (api && typeof api.dndAccess === 'function') {
-    try { return String(api.dndAccess()); } catch (e) { return 'unknown'; }
-  }
-  return 'unknown';
-}
-function dndLine() {
-  const st = dndState();
-  if (st === 'granted') return 'الإشعار بيرنّ بصوت عالي حتى لو التليفون على صامت، وبيعدّي وضع عدم الإزعاج.';
-  if (st === 'denied') return 'الإشعار بيرنّ بصوت عالي، بس مش هيعدّي وضع عدم الإزعاج. تقدر تسمح له من إعدادات التطبيق.';
-  return 'الإشعار بيرنّ بصوت عالي حتى لو التليفون على صامت. لو وضع عدم الإزعاج شغال، محتاج تسمح للتطبيق.';
-}
-/* نص التنبيه اللي قبل الصلاة، بالعربي، بيتحسب هنا وبيتبعت جاهز للتطبيق */
-function remindBody(key, minutes) {
-  return 'صلاة ' + prayerName(key) + ' فاضل عليها ' + toAr(minutes) + ' دقايق';
-}
 function prayerPayload() {
   const cfg = prayerCfg();
-  const lead = cfg.remind.minutes;
   const days = [];
   for (let i = 0; i < 3; i++) {
     const d = new Date();
@@ -1045,17 +1015,10 @@ function prayerPayload() {
     const base = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const ms = {};
     Object.keys(t).forEach(k => { if (t[k] != null) ms[k] = base + t[k] * 60000; });
-    /* التنبيه اللي قبل الصلاة: وقت الإشعار واسم الصلاة ونصه، جاهزين للطرف الأصلي */
-    const reminders = cfg.remind.on ? ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
-      .filter(k => ms[k] != null)
-      .map(k => ({ key: k, at: ms[k] - lead * 60000, title: 'تنبيه الصلاة', body: remindBody(k, lead), clip: reminderClip(k, lead) })) : [];
-    days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), times: ms, on: cfg.on, reminders: reminders });
+    days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), times: ms, on: cfg.on });
   }
   return { method: 'egas', place: cfg.place, lat: cfg.lat, lon: cfg.lon,
-    adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) },
-    /* القناة في مكان واحد: الافتراضي إشعار عادي بصوت، بيحترم صامت التليفون */
-    remind: { on: cfg.remind.on, minutes: lead, channel: 'prayer_reminder', sound: 'default' },
-    days: days };
+    adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) }, days: days };
 }
 /* التطبيق الأصلي هو اللي يضبط التنبيهات؛ الويب يسلّمه الجدول فقط */
 function pushPrayerSchedule() {
@@ -1095,16 +1058,6 @@ function renderPrayer() {
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
     '<div class="list plist">' + rows + '</div>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
-    '<div class="sect"><h3 class="sect-t">تنبيه قبل الصلاة</h3>' +
-    '<p class="sect-s">إشعار بصوت قبل كل صلاة، بالوقت اللي تختاره. بيشتغل لو التطبيق مسموح له بالإشعارات.</p></div>' +
-    '<div class="prow"><span class="pname">تنبيه قبل كل صلاة</span>' +
-    '<button class="psw' + (cfg.remind.on ? ' on' : '') + '" id="remindSw" type="button" aria-label="تنبيه قبل كل صلاة"><span></span></button></div>' +
-    '<div class="filters ltime' + (cfg.remind.on ? '' : ' off') + '" id="remindLead">' +
-    [5, 10, 15].map(m => '<button class="fchip' + (cfg.remind.minutes === m ? ' on' : '') + '" data-m="' + m + '" type="button">' + toAr(m) + ' دقايق</button>').join('') +
-    '</div>' +
-    '<div class="rpline"><button class="rprev" id="remindPlay" type="button">' + ICON_PLAY + ' اسمع التنبيه</button>' +
-    '<span class="rp-note" id="rpNote"></span></div>' +
-    '<p class="pnote dndline">' + dndLine() + '</p>' +
     adhanSectionHtml(cfg) +
     '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a> — ٤١ أذانًا، بدون تعديل.</p>';
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
@@ -1115,33 +1068,8 @@ function renderPrayer() {
     b.classList.toggle('on', c.on[b.dataset.k]);
   }));
   bindAdhanRows();
-  bindReminder();
   paintTabbar();
   pushPrayerSchedule();
-}
-function bindReminder() {
-  const sw = document.getElementById('remindSw');
-  const lead = document.getElementById('remindLead');
-  if (sw) sw.addEventListener('click', () => {
-    const c = prayerCfg();
-    c.remind = { on: !c.remind.on, minutes: c.remind.minutes };
-    savePrayerCfg(c);
-    sw.classList.toggle('on', c.remind.on);
-    if (lead) lead.classList.toggle('off', !c.remind.on);
-  });
-  const rp = document.getElementById('remindPlay');
-  if (rp) rp.addEventListener('click', () => {
-    const c = prayerCfg();
-    playReminderClip(nextPrayerInfo(c).key, c.remind.minutes);
-  });
-  if (lead) lead.querySelectorAll('.fchip').forEach(b => b.addEventListener('click', () => {
-    const c = prayerCfg();
-    c.remind = { on: true, minutes: +b.dataset.m };
-    savePrayerCfg(c);
-    lead.querySelectorAll('.fchip').forEach(x => x.classList.toggle('on', x === b));
-    lead.classList.remove('off');
-    if (sw) sw.classList.add('on');
-  }));
 }
 function renderAdhanPicker() {
   const tb = document.getElementById('tabbar');
@@ -1287,25 +1215,8 @@ function playSalawatTone() {
   salawatPrev.src = './audio/salawat-tone.mp3';
   salawatPrev.play().catch(() => { if (note) note.textContent = 'النغمة لسه مش محمّلة'; });
 }
-let remindPrev = null;
-function playReminderClip(key, minutes) {
-  if (!remindPrev) {
-    remindPrev = new Audio();
-    remindPrev.preload = 'none';
-  }
-  stopAdhanPreview();
-  stopSplashAudio();
-  if (cur) { try { audio.pause(); } catch (e) { /* ignore */ } }
-  const note = document.getElementById('rpNote');
-  if (note) note.textContent = '';
-  remindPrev.onerror = () => { if (note) note.textContent = 'التسجيل لسه مش محمّل'; };
-  remindPrev.src = reminderClip(key, minutes);
-  remindPrev.play().catch(() => { if (note) note.textContent = 'التسجيل لسه مش محمّل'; });
-}
-
 /* leaving the page stops the preview; nothing plays on in the background */
 function stopAdhanPreview() {
-  if (remindPrev) { try { if (!remindPrev.paused) remindPrev.pause(); } catch (e) { /* ignore */ } }
   const was = adhanPlaying;
   adhanPlaying = null;
   adhanRowEl = null;

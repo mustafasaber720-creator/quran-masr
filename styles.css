@@ -453,14 +453,10 @@ html[data-skin="dark"]{
   padding:0;cursor:pointer;
 }
 .adrow.playing .aprev{border-color:var(--gold);color:var(--gold);background:rgba(214,178,110,.18)}
-.filters.ltime{margin:0 0 4px;flex-wrap:wrap}
-.filters.ltime.off{opacity:.45}
-.filters.ltime .fchip{font-size:12.5px;padding:7px 12px}
 .cont-s{color:var(--dim);font-size:12px}
 .cont span{line-height:1.6}
 .rpline{display:flex;align-items:center;gap:10px;margin:2px 0 8px;flex-wrap:wrap}
 .rprev{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--gold-dim);background:rgba(214,178,110,.10);color:var(--gold2);border-radius:12px;padding:9px 14px;font-family:inherit;font-size:13px;cursor:pointer}
 .rprev:active{border-color:var(--gold)}
 .rp-note{color:var(--dim);font-size:12px}
-.dndline{margin:0 0 4px;line-height:1.8;text-align:right}
 .rpline.home{justify-content:center;margin:-2px 0 10px}
