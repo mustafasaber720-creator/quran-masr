@@ -437,7 +437,7 @@ function recRow(r) {
     '<span class="rec-badge">' + initial + '</span>' +
     '<span class="rec-body"><span class="rec-name">' + r.name +
     (r.deceased ? ' <span class="tag dead">رحمه الله</span>' : '') + '</span>' +
-    '<span class="rec-meta"><span>' + m.name + '</span><span>' + toAr(m.surahs.length) + ' سورة</span></span></span>' +
+    '<span class="rec-meta"><span>' + (r.country ? r.country + ' · ' : '') + m.name + '</span><span>' + toAr(m.surahs.length) + ' سورة</span></span></span>' +
     '<span class="chev">‹</span></a>';
 }
 
@@ -762,7 +762,7 @@ function renderReciter(rid, mi) {
   app.innerHTML =
     '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
     '<div><h2 class="page-title">' + r.name + '</h2>' +
-    '<p class="page-sub">' + toAr(m.surahs.length) + ' سورة · ' + m.name + (total ? ' · ' + fmtBytes(total) : '') +
+    '<p class="page-sub">' + toAr(m.surahs.length) + ' سورة · ' + m.name + (r.country ? ' · ' + r.country : '') + (total ? ' · ' + fmtBytes(total) : '') +
     (r.deceased ? ' · رحمه الله' : '') + '</p>' +
     (r.stream ? '<p class="page-sub stream-note">السور دي بتشتغل بالنت بس — مش بتتحفظ على التليفون</p>' : '') +
     '</div></div>' +
@@ -1407,7 +1407,7 @@ function loadTafsir(sn) {
   window.QTAFSIR = window.QTAFSIR || {};
   if (window.QTAFSIR[sn]) return Promise.resolve(window.QTAFSIR[sn]);
   if (TF_LOADING[sn]) return TF_LOADING[sn];
-  TF_LOADING[sn] = loadScript('./tafsir/' + String(sn).padStart(3, '0') + '.js?v=61')
+  TF_LOADING[sn] = loadScript('./tafsir/' + String(sn).padStart(3, '0') + '.js?v=62')
     .then(() => window.QTAFSIR[sn] || null)
     .catch(() => { TF_LOADING[sn] = null; return null; });
   return TF_LOADING[sn];
@@ -1454,8 +1454,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=61'),
-      window.QPAGES ? null : loadScript('./pages.js?v=61')
+      window.QTEXT ? null : loadScript('./text.js?v=62'),
+      window.QPAGES ? null : loadScript('./pages.js?v=62')
     ]).then(() => true);
   }
   return textPromise;
