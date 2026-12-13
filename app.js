@@ -734,8 +734,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=49'),
-      window.QPAGES ? null : loadScript('./pages.js?v=49')
+      window.QTEXT ? null : loadScript('./text.js?v=50'),
+      window.QPAGES ? null : loadScript('./pages.js?v=50')
     ]).then(() => true);
   }
   return textPromise;
@@ -932,8 +932,8 @@ window.addEventListener('hashchange', route);
    gates the app: it leaves when the list is ready or at 1.5s, whichever comes first */
 const splashEl = document.getElementById('splash');
 const splashAt = Date.now();
-const SPLASH_MIN_MS = 700;      // long enough to read, short enough not to be a wall
-const SPLASH_MAX_MS = 1500;     // hard cap: the app is never held behind it
+const SPLASH_MIN_MS = 2500;     // stays up long enough to read, per his request
+const SPLASH_MAX_MS = 3000;     // hard cap: the app is never held behind it
 let splashGone = false;
 function hideSplash() {
   if (!splashEl || splashGone) return;
