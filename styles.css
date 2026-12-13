@@ -65,6 +65,24 @@ a{color:inherit;text-decoration:none}
   padding:6px 10px;font-size:12px;font-family:inherit;cursor:pointer;
 }
 .store button:active{border-color:var(--gold-dim);color:var(--gold)}
+.store-btns{display:flex;gap:8px;flex:0 0 auto}
+
+/* ---------- download the whole mushaf ---------- */
+.dlbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:0 0 16px;
+  background:var(--card);font-size:13px;color:var(--dim);
+}
+.dlbar b{color:var(--ink);font-weight:600}
+.dlbar.on{border-color:var(--gold-dim);background:var(--bg2)}
+.dlbar.done{border-color:var(--gold-dim);color:var(--gold)}
+.dlbar button{
+  background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:10px;
+  padding:6px 12px;font-size:12.5px;font-family:inherit;cursor:pointer;flex:0 0 auto;
+}
+.dlbar.on button{border-color:var(--gold-dim);color:var(--gold)}
+.dlbar button:active{border-color:var(--gold);color:var(--gold)}
+
 
 /* ---------- reciter page ---------- */
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}

@@ -10,7 +10,7 @@ D.reciters.sort((a, b) => COLL.compare(sortKey(a.name), sortKey(b.name)));
 const SUR = {};
 D.surahs.forEach(s => { SUR[s.n] = s; });
 const pad3 = n => String(n).padStart(3, '0');
-const CAP = 900 * 1024 * 1024;
+const CAP = 6 * 1024 * 1024 * 1024;   // generous: an explicit mushaf download needs ~1.5GB
 
 function fmtBytes(b) {
   if (!b) return '—';
@@ -70,6 +70,14 @@ function tx(store, mode, fn) {
 const idbGet = k => tx(ST, 'readonly', s => s.get(k));
 const idbAllIdx = () => tx(IX, 'readonly', s => s.getAll());
 const idbClear = () => Promise.all([tx(ST, 'readwrite', s => s.clear()), tx(IX, 'readwrite', s => s.clear())]);
+function idbDeleteKeys(keys) {
+  return db().then(d => new Promise((res, rej) => {
+    const t = d.transaction([ST, IX], 'readwrite');
+    keys.forEach(k => { t.objectStore(ST).delete(k); t.objectStore(IX).delete(k); });
+    t.oncomplete = () => res(true);
+    t.onerror = () => rej(t.error);
+  }));
+}
 function idbPut(key, blob, meta) {
   return db().then(d => new Promise((res, rej) => {
     const t = d.transaction([ST, IX], 'readwrite');
@@ -367,17 +375,34 @@ function recRow(r) {
     '<span class="chev">‹</span></a>';
 }
 
+let storeRid = null;                 // reciter shown on the storage bar (null on home)
+function reciterKeys(rid) {
+  const pre = rid + ':';
+  const out = [];
+  SAVED.forEach((v, k) => { if (k.indexOf(pre) === 0) out.push(k); });
+  return out;
+}
+function reciterSavedSize(rid) {
+  let t = 0;
+  reciterKeys(rid).forEach(k => { t += SAVED.get(k) || 0; });
+  return t;
+}
 function storeBarHtml() {
   const t = totalSaved();
   const n = SAVED.size;
-  if (!n) return '<div class="store" id="store"><span>المحفوظ على تليفونك: <b>مفيش</b> — أي سورة تسمعها بتتحفظ لوحدها</span></div>';
-  return '<div class="store" id="store"><span>المحفوظ: <b>' + toAr(n) + ' سورة</b> · ' + fmtBytes(t) +
-    '</span><button id="clearStore" type="button">مسح</button></div>';
+  const btns = [];
+  if (storeRid != null && reciterKeys(storeRid).length) btns.push('<button id="clearRec" type="button">مسح القارئ</button>');
+  if (n) btns.push('<button id="clearStore" type="button">مسح الكل</button>');
+  const body = n
+    ? 'المحفوظ: <b>' + toAr(n) + ' سورة</b> · ' + fmtBytes(t)
+    : 'المحفوظ على تليفونك: <b>مفيش</b> — أي سورة تسمعها بتتحفظ لوحدها';
+  return '<div class="store" id="store"><span>' + body + '</span><span class="store-btns">' + btns.join('') + '</span></div>';
 }
 
 function renderHome() {
   view = 'home';
   currentRid = null;
+  storeRid = null;
   const list = tabList();
   const isEg = tab === 'eg';
   app.innerHTML =
@@ -409,18 +434,34 @@ function renderHome() {
   bindClear();
 }
 
+function confirmButton(btn, label, action) {
+  btn.textContent = 'متأكد؟';
+  btn.onclick = async ev => {
+    ev.stopPropagation();
+    await action();
+    refreshStoreBar();
+  };
+  setTimeout(() => { if (btn.isConnected && btn.textContent === 'متأكد؟') { btn.textContent = label; btn.onclick = null; } }, 3500);
+}
 function bindClear() {
-  const b = document.getElementById('clearStore');
-  if (!b) return;
-  b.addEventListener('click', async () => {
-    b.textContent = 'متأكد؟';
-    b.onclick = async () => {
-      await idbClear();
-      SAVED.clear();
-      refreshStoreBar();
-    };
-    setTimeout(() => { if (b.isConnected) { b.textContent = 'مسح'; b.onclick = null; bindClear(); } }, 3500);
-  });
+  const all = document.getElementById('clearStore');
+  if (all) all.addEventListener('click', () => confirmButton(all, 'مسح الكل', async () => { await idbClear(); SAVED.clear(); }));
+  const one = document.getElementById('clearRec');
+  if (one) one.addEventListener('click', () => confirmButton(one, 'مسح القارئ', async () => {
+    const rid = storeRid;
+    const keys = reciterKeys(rid);
+    await idbDeleteKeys(keys);
+    keys.forEach(k => SAVED.delete(k));
+    document.querySelectorAll('.surah').forEach(el => {
+      const key = el.dataset.key;
+      if (key && key.indexOf(rid + ':') === 0) {
+        const st = el.querySelector('.sstate');
+        if (st) { st.textContent = ''; st.className = 'sstate'; }
+        el.classList.remove('saved');
+      }
+    });
+    paintDl(currentRid, currentMi);
+  }));
 }
 
 function refreshStoreBar() {
@@ -462,6 +503,90 @@ function markPlaying() {
   });
 }
 
+/* ---------------- download the whole mushaf ---------------- */
+const DL = new Map();                 // "rid:mi" -> {done,total,running,stop,confirm}
+const dlKey = (rid, mi) => rid + ':' + mi;
+
+function moshafSizeInfo(rid, mi) {
+  const rec = D.reciters.find(r => r.id === rid);
+  const m = rec.moshaf[mi];
+  let sum = 0, known = 0;
+  m.surahs.forEach(sn => { const sz = D.sizes[rid + ':' + sn] || 0; if (sz) { sum += sz; known++; } });
+  return { sum, known, total: m.surahs.length };
+}
+function moshafSizeText(rid, mi) {
+  const { sum, known, total } = moshafSizeInfo(rid, mi);
+  if (known >= total * 0.9 && sum) return fmtBytes(sum);
+  if (known && sum) return 'حوالي ' + fmtBytes(Math.round(sum / known * total));
+  return 'حجم كبير';
+}
+function moshafSavedCount(rid, mi) {
+  const rec = D.reciters.find(r => r.id === rid);
+  let n = 0;
+  rec.moshaf[mi].surahs.forEach(sn => { if (SAVED.has(keyOf(rid, mi, sn))) n++; });
+  return n;
+}
+function dlBarHtml(rid, mi) {
+  const rec = D.reciters.find(r => r.id === rid);
+  const total = rec.moshaf[mi].surahs.length;
+  const savedN = moshafSavedCount(rid, mi);
+  const st = DL.get(dlKey(rid, mi)) || {};
+  if (st.running) {
+    return '<div class="dlbar on"><span>بيتنزّل <b>' + toAr(st.done) + ' من ' + toAr(total) + '</b> سورة</span>' +
+      '<button id="dlStop" type="button">إيقاف</button></div>';
+  }
+  if (savedN === total) {
+    return '<div class="dlbar done"><span>المصحف كله محفوظ على تليفونك ✓ · ' + fmtBytes(reciterSavedSize(rid)) + '</span></div>';
+  }
+  if (st.confirm) {
+    return '<div class="dlbar on"><span>هياخد <b>' + moshafSizeText(rid, mi) + '</b> من مساحة التليفون. تبدأ؟</span>' +
+      '<span class="store-btns"><button id="dlYes" type="button">ابدأ</button><button id="dlNo" type="button">إلغاء</button></span></div>';
+  }
+  const label = savedN ? 'كمّل التنزيل (' + toAr(savedN) + ' من ' + toAr(total) + ')' : 'نزّل المصحف كله';
+  return '<div class="dlbar"><span>' + label + ' · ' + moshafSizeText(rid, mi) + '</span>' +
+    '<button id="dlStart" type="button">' + (savedN ? 'كمّل' : 'نزّل') + '</button></div>';
+}
+function paintDl(rid, mi) {
+  const el = document.getElementById('dlbar');
+  if (!el || currentRid !== rid || currentMi !== mi) return;
+  el.innerHTML = dlBarHtml(rid, mi);
+  bindDl(rid, mi);
+}
+function bindDl(rid, mi) {
+  const k = dlKey(rid, mi);
+  const st = DL.get(k) || {};
+  const start = document.getElementById('dlStart');
+  if (start) start.addEventListener('click', () => { DL.set(k, { confirm: true }); paintDl(rid, mi); });
+  const yes = document.getElementById('dlYes');
+  if (yes) yes.addEventListener('click', () => { DL.delete(k); startMushafDownload(rid, mi); });
+  const no = document.getElementById('dlNo');
+  if (no) no.addEventListener('click', () => { DL.delete(k); paintDl(rid, mi); });
+  const stop = document.getElementById('dlStop');
+  if (stop) stop.addEventListener('click', () => { st.stop = true; paintDl(rid, mi); });
+}
+async function startMushafDownload(rid, mi) {
+  const rec = D.reciters.find(r => r.id === rid);
+  const m = rec.moshaf[mi];
+  const k = dlKey(rid, mi);
+  const st = { done: 0, total: m.surahs.length, running: true, stop: false };
+  DL.set(k, st);
+  paintDl(rid, mi);
+  const todo = m.surahs.filter(sn => !SAVED.has(keyOf(rid, mi, sn)));
+  const worker = async () => {
+    while (todo.length && !st.stop) {
+      const sn = todo.shift();
+      await saveTrack(rid, mi, sn);
+      st.done++;
+      paintDl(rid, mi);
+      refreshStoreBar();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  st.running = false;
+  paintDl(rid, mi);
+  refreshStoreBar();
+}
+
 function renderReciter(rid, mi) {
   const r = D.reciters.find(x => x.id === rid);
   if (!r) { location.hash = '#/'; return; }
@@ -500,10 +625,12 @@ function renderReciter(rid, mi) {
     (r.deceased ? ' · رحمه الله' : '') + '</p>' +
     (r.stream ? '<p class="page-sub stream-note">السور دي بتشتغل بالنت بس — مش بتتحفظ على التليفون</p>' : '') +
     '</div></div>' +
-    chips + storeBarHtml() + '<div class="list">' + rows + '</div>';
+    chips + storeBarHtml() + '<div id="dlbar">' + dlBarHtml(rid, mi) + '</div>' + '<div class="list">' + rows + '</div>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  storeRid = rid;
   bindClear();
+  bindDl(rid, mi);
 
   app.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
     location.hash = '#/r/' + rid + '/' + c.dataset.mi;
