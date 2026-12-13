@@ -322,3 +322,22 @@ html[data-skin="dark"]{
 .tb.on{color:var(--gold)}
 .tb.on svg{stroke:var(--gold)}
 .tb span{line-height:1}
+
+/* ---------- أذكار ---------- */
+.playset{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  border:1px solid var(--gold-dim);background:rgba(214,178,110,.10);color:var(--gold2);
+  border-radius:14px;padding:12px;font-size:14.5px;font-family:inherit;cursor:pointer;margin:0 0 16px;
+}
+.playset .ps-ico{font-size:12px;line-height:1}
+.playset.on{border-color:var(--gold);background:rgba(214,178,110,.18);color:var(--gold)}
+.adh{
+  position:relative;display:flex;gap:10px;align-items:flex-start;
+  border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 12px;
+}
+.adhn{
+  flex:0 0 auto;min-width:26px;height:26px;border-radius:50%;border:1px solid var(--gold-dim);
+  color:var(--gold);font-size:12.5px;display:flex;align-items:center;justify-content:center;
+}
+.adht{margin:0;font-size:18px;line-height:2.05;letter-spacing:0}
+.adhcred{font-size:12px;line-height:1.9;color:#6d6a63}

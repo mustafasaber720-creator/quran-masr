@@ -253,7 +253,7 @@ function scheduleAutoSave() {
 }
 
 function nextTrack(dir) {
-  if (!cur) return;
+  if (!cur || cur.adhkar) return;   // an أذكار recording is a single track, no queue
   let i = qIdx + dir;
   if (i < 0) i = 0;
   if (i >= queue.length) i = queue.length - 1;
@@ -362,7 +362,7 @@ const app = document.getElementById('app');
 let view = 'home';
 let currentRid = null, currentMi = 0;
 const HAS_MUALLEM = D.reciters.some(r => (r.region || 'eg') === 'muallem');
-const TABS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []).concat([['read', 'قراءة']]);
+const TABS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []).concat([['adhkar', 'أذكار'], ['read', 'قراءة']]);
 let tab = 'eg';
 try {
   const t = localStorage.getItem('quran-tab');
@@ -374,6 +374,7 @@ const TAB_ICON = {
   eg: '<svg viewBox="0 0 24 24"><path d="M4 20V12a8 8 0 0 1 16 0v8"/><path d="M4 20h16"/><path d="M12 4v3"/></svg>',
   ar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.4 2.5 13.2 0 16M12 4c-2.5 2.4-2.5 13.2 0 16"/></svg>',
   muallem: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.6V16c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.4"/></svg>',
+  adhkar: '<svg viewBox="0 0 24 24"><path d="M12 4.5c-1.6 0-2.9 1.5-2.9 3.4 0 1.9 1.3 3.4 2.9 3.4s2.9-1.5 2.9-3.4c0-1.9-1.3-3.4-2.9-3.4z"/><path d="M5.2 19.5c0-2.6 3-4.7 6.8-4.7s6.8 2.1 6.8 4.7"/></svg>',
   read: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5.2 8.4 4.7 5 4.7V18c3.4 0 5.5.5 7 1.8 1.5-1.3 3.6-1.8 7-1.8V4.7c-3.4 0-5.5.5-7 1.8z"/><path d="M12 6.5v13.3"/></svg>'
 };
 /* keep page content clear of the fixed bottom chrome: the tab bar, or the player
@@ -390,7 +391,7 @@ function measureBottomPad() {
 function paintTabbar() {
   const el = document.getElementById('tabbar');
   if (!el) return;
-  const show = (view === 'home' || view === 'readlist');
+  const show = (view === 'home' || view === 'readlist' || view === 'adhkar');
   el.hidden = !show;
   if (!show) { el.innerHTML = ''; return; }
   el.innerHTML = TABS.map(t => '<button class="tb' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" type="button">' +
@@ -398,7 +399,8 @@ function paintTabbar() {
   el.querySelectorAll('.tb').forEach(b => b.addEventListener('click', () => {
     tab = b.dataset.tab;
     try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
-    if (tab === 'read') renderReadList(); else renderHome();
+    if (tab !== 'adhkar') stopAdhkar();
+    if (tab === 'adhkar') renderAdhkarList(); else if (tab === 'read') renderReadList(); else renderHome();
     window.scrollTo(0, 0);
   }));
   requestAnimationFrame(measureBottomPad);
@@ -413,7 +415,8 @@ function bindTabs() {
   app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
     tab = b.dataset.tab;
     try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
-    if (tab === 'read') renderReadList(); else renderHome();
+    if (tab !== 'adhkar') stopAdhkar();
+    if (tab === 'adhkar') renderAdhkarList(); else if (tab === 'read') renderReadList(); else renderHome();
     window.scrollTo(0, 0);
   }));
 }
@@ -457,6 +460,7 @@ function renderHome() {
   view = 'home';
   currentRid = null;
   storeRid = null;
+  if (tab === 'adhkar') { renderAdhkarList(); return; }
   if (tab === 'read') { renderReadList(); return; }
   const list = tabList();
   const isEg = tab === 'eg';
@@ -719,6 +723,110 @@ function renderReciter(rid, mi) {
   });
 }
 
+/* ---------------- أذكار ----------------
+   four IslamHouse recordings by Mishary Alafasy, played as-is through the same
+   player as the surahs; the text under each set comes from OpenDua (CC BY 4.0) */
+const ADH = window.ADHKAR || { sets: [], creditAudio: '', creditText: '' };
+function adhSet(id) { return ADH.sets.find(s => s.id === id); }
+function adhPlayBtnHtml() { return '<span class="ps-ico">▶</span><span>اسمع الأذكار كاملة</span>'; }
+function renderAdhkarList() {
+  view = 'adhkar';
+  currentRid = null;
+  storeRid = null;
+  const rows = ADH.sets.map(s =>
+    '<a class="srow" href="#/a/' + s.id + '"><span class="snum">' + toAr(s.entries.length) + '</span>' +
+    '<span class="sbody"><span class="sname">' + s.title + '</span>' +
+    '<span class="smeta">' + s.sub + ' · ' + fmtTime(s.dur) + ' · ' + toAr(s.entries.length) + ' ذكر</span></span>' +
+    '<span class="chev">‹</span></a>').join('');
+  app.innerHTML =
+    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<p class="brand-sub">أذكار الصباح والمساء والنوم والاستيقاظ · بصوت مشاري راشد العفاسي</p></div></header>' +
+    '<div class="orn"></div>' +
+    '<div class="list">' + rows + '</div>' +
+    '<p class="foot">الصوت من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a><br>' +
+    'النص من <a href="https://opendua.org" target="_blank" rel="noopener">OpenDua</a> · رخصة CC BY 4.0</p>';
+  bindTabs();
+  paintTabbar();
+}
+function renderAdhkarSet(id) {
+  const tb = document.getElementById('tabbar');
+  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
+  requestAnimationFrame(measureBottomPad);
+  const s = adhSet(id);
+  if (!s) { location.hash = '#/'; return; }
+  view = 'adhkarset';
+  currentRid = null;
+  const playing = !!(cur && cur.adhkar === id);
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">' + s.title + '</h2>' +
+    '<p class="page-sub">' + s.sub + ' · ' + toAr(s.entries.length) + ' ذكر · ' + fmtTime(s.dur) + '</p></div></div>' +
+    '<button class="playset' + (playing ? ' on' : '') + '" id="playSet" type="button">' + adhPlayBtnHtml() + '</button>' +
+    '<div class="list">' + s.entries.map((t, i) =>
+      '<div class="adh"><span class="adhn">' + toAr(i + 1) + '</span><p class="adht">' + t + '</p></div>').join('') + '</div>' +
+    '<p class="foot adhcred">الصوت: مشاري راشد العفاسي — من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام (IslamHouse)</a>، بدون تعديل.<br>' +
+    'النص: OpenDua dataset v0.0.5 (<a href="https://opendua.org" target="_blank" rel="noopener">opendua.org</a>)، من Ihsan Labs بمؤسسة Human Development Fund، ' +
+    'مبني على «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني. نص OpenDua وبنيته والتلاوة بصوت محمد جمعة مرخَّصة بموجب CC BY 4.0. ' +
+    'OpenDua لا تدّعي ملكية النصوص الدينية الأصلية.</p>';
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  const pb = document.getElementById('playSet');
+  pb.addEventListener('click', () => {
+    if (cur && cur.adhkar === id && !audio.paused) { audio.pause(); pb.classList.remove('on'); return; }
+    if (cur && cur.adhkar === id) { audio.play(); pb.classList.add('on'); return; }
+    playAdhkar(id);
+  });
+}
+async function playAdhkar(id) {
+  const s = adhSet(id);
+  if (!s) return;
+  stopSplashAudio();                 // an أذكار recording wins over the splash verse
+  if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+  queue = [];
+  qIdx = -1;
+  autosaveFor = null;
+  cur = { adhkar: id, rid: 0, mi: 0, sn: 0 };
+  audio.src = './' + s.file;
+  playerEl.hidden = false;
+  requestAnimationFrame(measureBottomPad);
+  document.getElementById('pSurah').textContent = s.title;
+  document.getElementById('pReciter').textContent = 'مشاري راشد العفاسي';
+  document.getElementById('pCur').textContent = '٠:٠٠';
+  document.getElementById('pDur').textContent = fmtTime(s.dur);
+  setPlayerState('من دار الإسلام — IslamHouse');
+  markPlaying();
+  adhMediaSession(s);
+  const pb = document.getElementById('playSet');
+  if (pb) pb.classList.add('on');
+  try { await audio.play(); } catch (e) { setPlayerState('دوس تشغيل ▶'); }
+}
+function adhMediaSession(s) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: s.title,
+      artist: 'مشاري راشد العفاسي',
+      album: 'أذكار — دار الإسلام',
+      artwork: [
+        { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png' }
+      ]
+    });
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', null);
+    navigator.mediaSession.setActionHandler('nexttrack', null);
+    navigator.mediaSession.setActionHandler('seekbackward', () => { audio.currentTime = Math.max(0, audio.currentTime - 15); });
+    navigator.mediaSession.setActionHandler('seekforward', () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15); });
+  } catch (e) { /* ignore */ }
+}
+/* leaving the أذكار tab or its pages stops the recording */
+function stopAdhkar() {
+  if (cur && cur.adhkar) closePlayer();
+}
+/* keep the play button on the set page honest when the sheet is used instead */
+audio.addEventListener('play', () => { const pb = document.getElementById('playSet'); if (pb && cur && cur.adhkar) pb.classList.add('on'); });
+audio.addEventListener('pause', () => { const pb = document.getElementById('playSet'); if (pb) pb.classList.remove('on'); });
+
 /* ---------------- reading (مصحف مكتوب) ---------------- */
 const MARKS = /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\u08F0-\u08FF]/;
 /* splits the basmala off ayah 1 using the source's own characters:
@@ -749,8 +857,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=57'),
-      window.QPAGES ? null : loadScript('./pages.js?v=57')
+      window.QTEXT ? null : loadScript('./text.js?v=58'),
+      window.QPAGES ? null : loadScript('./pages.js?v=58')
     ]).then(() => true);
   }
   return textPromise;
@@ -932,10 +1040,14 @@ function renderPage(p) {
 /* ---------------- router ---------------- */
 function route() {
   const h = location.hash || '#/';
+  const ma = h.match(/^#\/a\/([a-z]+)/);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
   const mp = h.match(/^#\/p\/(\d+)/);
-  if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
+  /* leaving the أذكار pages stops the recording, never plays on in the background */
+  if (!ma) stopAdhkar();
+  if (ma) renderAdhkarSet(ma[1]);
+  else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
   else if (mp) renderPage(+mp[1]);
   else if (ms) { loadText().then(() => { location.replace('#/p/' + pageOfSurah(+ms[1])); }).catch(() => {}); }
   else renderHome();
