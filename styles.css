@@ -139,3 +139,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .foot a{color:#7b7568;text-decoration:underline}
 .surah.saved .dl{display:none}
 .stream-note{color:var(--gold-dim)}
+.tabs{display:flex;gap:8px;margin:0 0 14px}
+.tab{
+  flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--dim);font-family:inherit;font-size:14.5px;cursor:pointer;
+}
+.tab.on{border-color:var(--gold-dim);color:var(--gold2);background:rgba(214,178,110,.12);font-weight:600}

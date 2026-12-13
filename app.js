@@ -300,6 +300,9 @@ seekEl.addEventListener('change', () => {
 const app = document.getElementById('app');
 let view = 'home';
 let currentRid = null, currentMi = 0;
+let tab = 'eg';
+try { const t = localStorage.getItem('quran-tab'); if (t === 'eg' || t === 'ar') tab = t; } catch (e) { /* ignore */ }
+const tabList = () => D.reciters.filter(r => (r.region || 'eg') === tab);
 
 function recRow(r) {
   const m = r.moshaf[r.default];
@@ -323,21 +326,34 @@ function storeBarHtml() {
 function renderHome() {
   view = 'home';
   currentRid = null;
+  const list = tabList();
+  const isEg = tab === 'eg';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا مصريًا · تلاوات كاملة</p></div></header>' +
+    '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : ' قارئًا عربيًا') + ' · تلاوات كاملة</p></div></header>' +
     '<div class="orn"></div>' +
+    '<div class="tabs" role="tablist">' +
+    '<button class="tab' + (isEg ? ' on' : '') + '" data-tab="eg" role="tab">مصر</button>' +
+    '<button class="tab' + (isEg ? '' : ' on') + '" data-tab="ar" role="tab">العرب</button>' +
+    '</div>' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
-    '<div class="list" id="recList">' + D.reciters.map(recRow).join('') + '</div>' +
+    '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
     'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
+
+  app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
+    renderHome();
+    window.scrollTo(0, 0);
+  }));
 
   const q = document.getElementById('q');
   q.addEventListener('input', () => {
     const v = norm(q.value);
-    const list = D.reciters.filter(r => !v || norm(r.name).indexOf(v) >= 0);
-    document.getElementById('recList').innerHTML = list.length ? list.map(recRow).join('') : '<div class="empty">مفيش قارئ بالاسم ده</div>';
+    const cur = tabList().filter(r => !v || norm(r.name).indexOf(v) >= 0);
+    document.getElementById('recList').innerHTML = cur.length ? cur.map(recRow).join('') : '<div class="empty">مفيش قارئ بالاسم ده</div>';
   });
   bindClear();
 }
