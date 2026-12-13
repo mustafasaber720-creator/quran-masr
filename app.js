@@ -289,7 +289,10 @@ audio.addEventListener('play', () => { document.getElementById('pPlay').innerHTM
 audio.addEventListener('playing', () => { scheduleAutoSave(); });
 audio.addEventListener('timeupdate', () => { if (cur && !SAVED.has(keyOf(cur.rid, cur.mi, cur.sn))) scheduleAutoSave(); });
 audio.addEventListener('pause', () => { document.getElementById('pPlay').innerHTML = ICON.play; });
-audio.addEventListener('ended', () => { nextTrack(1); });
+audio.addEventListener('ended', () => {
+  if (qIdx >= queue.length - 1) { closePlayer(); return; }
+  nextTrack(1);
+});
 audio.addEventListener('error', () => {
   if (!cur) return;
   const key = keyOf(cur.rid, cur.mi, cur.sn);
@@ -302,11 +305,31 @@ document.getElementById('pPlay').addEventListener('click', () => {
 });
 document.getElementById('pNext').addEventListener('click', () => nextTrack(1));
 document.getElementById('pPrev').addEventListener('click', () => nextTrack(-1));
-document.getElementById('pClose').addEventListener('click', () => {
+function clearMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = null;
+    ['play', 'pause', 'stop', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'seekto'].forEach(a => {
+      try { navigator.mediaSession.setActionHandler(a, null); } catch (e) { /* unsupported action */ }
+    });
+    if (navigator.mediaSession.playbackState) navigator.mediaSession.playbackState = 'none';
+  } catch (e) { /* ignore */ }
+}
+
+/* X means closed: playback stops and the media notification goes with it */
+function closePlayer() {
   audio.pause();
+  audio.removeAttribute('src');
+  try { audio.load(); } catch (e) { /* ignore */ }
+  clearMediaSession();
   playerEl.hidden = true;
+  cur = null;
+  queue = [];
+  qIdx = -1;
   document.querySelectorAll('.surah.playing').forEach(el => el.classList.remove('playing'));
-});
+}
+
+document.getElementById('pClose').addEventListener('click', closePlayer);
 const seekEl = document.getElementById('pSeek');
 seekEl.addEventListener('input', () => {
   scrubbing = true;
