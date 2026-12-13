@@ -437,16 +437,16 @@ function reciterSavedSize(rid) {
   reciterKeys(rid).forEach(k => { t += SAVED.get(k) || 0; });
   return t;
 }
-function storeBarHtml() {
-  const t = totalSaved();
-  const n = SAVED.size;
-  const btns = [];
-  if (storeRid != null && reciterKeys(storeRid).length) btns.push('<button id="clearRec" type="button">مسح القارئ</button>');
-  if (n) btns.push('<button id="clearStore" type="button">مسح الكل</button>');
-  const body = n
-    ? 'المحفوظ: <b>' + toAr(n) + ' سورة</b> · ' + fmtBytes(t)
-    : 'المحفوظ على تليفونك: <b>مفيش</b> — أي سورة تسمعها بتتحفظ لوحدها';
-  return '<div class="store" id="store"><span>' + body + '</span><span class="store-btns">' + btns.join('') + '</span></div>';
+/* quiet clearing controls, only at the bottom of a reciter page: no bar on the
+   home list at all */
+function storeFootHtml(rid) {
+  const one = rid != null && reciterKeys(rid).length;
+  const any = SAVED.size > 0;
+  if (!one && !any) return '';
+  return '<div class="storefoot" id="storefoot">' +
+    (one ? '<button id="clearRec" type="button">مسح القارئ</button>' : '') +
+    (any ? '<button id="clearStore" type="button">مسح كل المحفوظ</button>' : '') +
+    '</div>';
 }
 
 function renderHome() {
@@ -462,7 +462,6 @@ function renderHome() {
     '<div class="orn"></div>' +
     '' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
-    storeBarHtml() +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
     'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
@@ -476,7 +475,6 @@ function renderHome() {
     const cur = list.filter(r => !v || norm(r.name).indexOf(v) >= 0);
     document.getElementById('recList').innerHTML = cur.length ? cur.map(recRow).join('') : '<div class="empty">مفيش قارئ بالاسم ده</div>';
   });
-  bindClear();
 }
 
 function confirmButton(btn, label, action) {
@@ -510,11 +508,16 @@ function bindClear() {
 }
 
 function refreshStoreBar() {
-  const el = document.getElementById('store');
-  if (!el) return;
-  const wrap = document.createElement('div');
-  wrap.innerHTML = storeBarHtml();
-  el.replaceWith(wrap.firstChild);
+  const el = document.getElementById('storefoot');
+  const rid = currentRid != null ? currentRid : storeRid;
+  const html = storeFootHtml(rid);
+  if (el) {
+    if (html) el.outerHTML = html; else el.remove();
+  } else if (html && view === 'reciter') {
+    app.insertAdjacentHTML('beforeend', html);
+  } else {
+    return;
+  }
   bindClear();
 }
 
@@ -684,7 +687,7 @@ function renderReciter(rid, mi) {
     (r.deceased ? ' · رحمه الله' : '') + '</p>' +
     (r.stream ? '<p class="page-sub stream-note">السور دي بتشتغل بالنت بس — مش بتتحفظ على التليفون</p>' : '') +
     '</div></div>' +
-    chips + storeBarHtml() + '<div id="dlbar">' + dlBarHtml(rid, mi) + '</div>' + '<div class="list">' + rows + '</div>';
+    chips + '<div id="dlbar">' + dlBarHtml(rid, mi) + '</div>' + '<div class="list">' + rows + '</div>' + storeFootHtml(rid);
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
   storeRid = rid;
@@ -730,8 +733,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=44'),
-      window.QPAGES ? null : loadScript('./pages.js?v=44')
+      window.QTEXT ? null : loadScript('./text.js?v=45'),
+      window.QPAGES ? null : loadScript('./pages.js?v=45')
     ]).then(() => true);
   }
   return textPromise;
