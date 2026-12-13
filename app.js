@@ -85,7 +85,7 @@ function totalSaved() { let t = 0; SAVED.forEach(v => { t += v; }); return t; }
 const keyOf = (rid, mi, sn) => rid + ':' + mi + ':' + sn;
 const urlOf = (rid, mi, sn) => {
   const m = D.reciters.find(r => r.id === rid).moshaf[mi];
-  return m.tmpl ? m.tmpl.replace('{s}', sn) : m.server + pad3(sn) + '.mp3';
+  return m.tmpl ? m.tmpl.replace('{s3}', pad3(sn)).replace('{s}', sn) : m.server + pad3(sn) + '.mp3';
 };
 const knownSize = (rid, mi, sn) => (mi === D.reciters.find(r => r.id === rid).default ? D.sizes[rid + ':' + sn] || 0 : 0);
 
