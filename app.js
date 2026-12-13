@@ -1,0 +1,452 @@
+(() => {
+'use strict';
+
+const D = window.QURAN;
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
+const SUR = {};
+D.surahs.forEach(s => { SUR[s.n] = s; });
+const pad3 = n => String(n).padStart(3, '0');
+const CAP = 900 * 1024 * 1024;
+
+function fmtBytes(b) {
+  if (!b) return '—';
+  const mb = b / 1048576;
+  if (mb >= 1024) return toAr((mb / 1024).toFixed(1)) + ' جيجا';
+  if (mb >= 1) return toAr(mb.toFixed(mb < 10 ? 1 : 0)) + ' ميجا';
+  return toAr(Math.round(b / 1024)) + ' كيلو';
+}
+function fmtTime(s) {
+  if (!isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60), x = Math.floor(s % 60);
+  return toAr(m) + ':' + toAr(String(x).padStart(2, '0'));
+}
+function norm(s) {
+  return (s || '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/* ---------------- storage ---------------- */
+const DB = 'quran-masr', ST = 'audio', IX = 'idx';
+let dbp = null;
+function db() {
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains(ST)) d.createObjectStore(ST, { keyPath: 'key' });
+      if (!d.objectStoreNames.contains(IX)) d.createObjectStore(IX, { keyPath: 'key' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+function tx(store, mode, fn) {
+  return db().then(d => new Promise((res, rej) => {
+    const t = d.transaction(store, mode);
+    const q = fn(t.objectStore(store));
+    t.oncomplete = () => res(q && q.result);
+    t.onerror = () => rej(t.error);
+  }));
+}
+const idbGet = k => tx(ST, 'readonly', s => s.get(k));
+const idbAllIdx = () => tx(IX, 'readonly', s => s.getAll());
+const idbClear = () => Promise.all([tx(ST, 'readwrite', s => s.clear()), tx(IX, 'readwrite', s => s.clear())]);
+function idbPut(key, blob, meta) {
+  return db().then(d => new Promise((res, rej) => {
+    const t = d.transaction([ST, IX], 'readwrite');
+    t.objectStore(ST).put({ key, blob });
+    t.objectStore(IX).put(Object.assign({ key, size: blob.size, ts: Date.now() }, meta));
+    t.oncomplete = () => res(true);
+    t.onerror = () => rej(t.error);
+  }));
+}
+
+const SAVED = new Map();       // key -> size
+const INFLIGHT = new Map();    // key -> promise
+const PROGRESS = new Map();    // key -> 0..1
+function totalSaved() { let t = 0; SAVED.forEach(v => { t += v; }); return t; }
+const keyOf = (rid, mi, sn) => rid + ':' + mi + ':' + sn;
+const urlOf = (rid, mi, sn) => {
+  const m = D.reciters.find(r => r.id === rid).moshaf[mi];
+  return m.server + pad3(sn) + '.mp3';
+};
+const knownSize = (rid, mi, sn) => (mi === D.reciters.find(r => r.id === rid).default ? D.sizes[rid + ':' + sn] || 0 : 0);
+
+async function loadSaved() {
+  try {
+    const rows = await idbAllIdx();
+    SAVED.clear();
+    rows.forEach(r => SAVED.set(r.key, r.size));
+  } catch (e) { /* storage unavailable */ }
+}
+
+function isWifi() {
+  const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (!c) return false;
+  if (c.saveData) return false;
+  return c.type === 'wifi';
+}
+
+async function saveTrack(rid, mi, sn, opts) {
+  opts = opts || {};
+  const key = keyOf(rid, mi, sn);
+  if (SAVED.has(key)) return true;
+  if (INFLIGHT.has(key)) return INFLIGHT.get(key);
+  const p = (async () => {
+    const known = knownSize(rid, mi, sn);
+    if (known && totalSaved() + known > CAP) {
+      setState(key, 'cap');
+      return false;
+    }
+    PROGRESS.set(key, 0);
+    paintState(key);
+    try {
+      const resp = await fetch(urlOf(rid, mi, sn), { mode: 'cors' });
+      if (!resp.ok) throw new Error('http ' + resp.status);
+      const len = +(resp.headers.get('Content-Length') || 0);
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const r = await reader.read();
+        if (r.done) break;
+        chunks.push(r.value);
+        got += r.value.length;
+        if (len) { PROGRESS.set(key, got / len); paintState(key); }
+      }
+      const blob = new Blob(chunks, { type: 'audio/mpeg' });
+      await idbPut(key, blob, { rid, mi, sn });
+      SAVED.set(key, blob.size);
+      PROGRESS.delete(key);
+      paintState(key);
+      refreshStoreBar();
+      if (cur && keyOf(cur.rid, cur.mi, cur.sn) === key) setPlayerState('محفوظة على تليفونك ✓');
+      return true;
+    } catch (e) {
+      PROGRESS.delete(key);
+      ERR.add(key);
+      paintState(key);
+      return false;
+    } finally { INFLIGHT.delete(key); }
+  })();
+  INFLIGHT.set(key, p);
+  return p;
+}
+
+const ERR = new Set();
+
+/* ---------------- player ---------------- */
+const audio = document.getElementById('audio');
+const playerEl = document.getElementById('player');
+let cur = null;               // {rid, mi, sn}
+let queue = [];               // surah numbers
+let qIdx = -1;
+let objUrl = null;
+let scrubbing = false;
+
+function trackUrlNow() { return cur ? urlOf(cur.rid, cur.mi, cur.sn) : ''; }
+
+async function play(rid, mi, sn) {
+  const rec = D.reciters.find(r => r.id === rid);
+  if (!rec) return;
+  const m = rec.moshaf[mi];
+  if (queue.join(',') !== m.surahs.join(',') || !cur || cur.rid !== rid || cur.mi !== mi) {
+    queue = m.surahs.slice();
+  }
+  qIdx = queue.indexOf(sn);
+  cur = { rid: rid, mi: mi, sn: sn };
+
+  const key = keyOf(rid, mi, sn);
+  if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+
+  let src = null, cached = null;
+  try { cached = await idbGet(key); } catch (e) { cached = null; }
+  if (cached && cached.blob) {
+    objUrl = URL.createObjectURL(cached.blob);
+    src = objUrl;
+  } else {
+    src = urlOf(rid, mi, sn);
+  }
+  audio.src = src;
+  playerEl.hidden = false;
+  document.getElementById('pSurah').textContent = 'سورة ' + SUR[sn].name;
+  document.getElementById('pReciter').textContent = rec.name;
+  document.getElementById('pCur').textContent = '٠:٠٠';
+  document.getElementById('pDur').textContent = '٠:٠٠';
+  setPlayerState(cached ? 'محفوظة على تليفونك ✓' : 'بيتشغّل من النت…');
+  markPlaying();
+  updateMediaSession(rec, sn);
+  try { await audio.play(); } catch (e) { setPlayerState('دوس تشغيل ▶'); }
+
+  if (!cached) {
+    saveTrack(rid, mi, sn).then(ok => {
+      if (ok) {
+        const nxt = queue[qIdx + 1];
+        if (nxt && isWifi() && !SAVED.has(keyOf(rid, mi, nxt))) saveTrack(rid, mi, nxt);
+      }
+    });
+  } else {
+    const nxt = queue[qIdx + 1];
+    if (nxt && isWifi() && !SAVED.has(keyOf(rid, mi, nxt))) saveTrack(rid, mi, nxt);
+  }
+}
+
+function nextTrack(dir) {
+  if (!cur) return;
+  let i = qIdx + dir;
+  if (i < 0) i = 0;
+  if (i >= queue.length) i = queue.length - 1;
+  if (i === qIdx && dir !== 0) return;
+  play(cur.rid, cur.mi, queue[i]);
+}
+
+function setPlayerState(t) {
+  document.getElementById('pState').textContent = t || '';
+}
+
+function updateMediaSession(rec, sn) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: 'سورة ' + SUR[sn].name,
+      artist: rec.name,
+      album: 'مصحف مصر',
+      artwork: [
+        { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png' }
+      ]
+    });
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', () => nextTrack(-1));
+    navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack(1));
+    navigator.mediaSession.setActionHandler('seekbackward', () => { audio.currentTime = Math.max(0, audio.currentTime - 15); });
+    navigator.mediaSession.setActionHandler('seekforward', () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15); });
+  } catch (e) { /* ignore */ }
+}
+
+audio.addEventListener('loadedmetadata', () => {
+  document.getElementById('pDur').textContent = fmtTime(audio.duration);
+});
+audio.addEventListener('timeupdate', () => {
+  if (scrubbing) return;
+  const d = audio.duration || 0;
+  const p = d ? (audio.currentTime / d) * 1000 : 0;
+  const sk = document.getElementById('pSeek');
+  sk.value = String(Math.round(p));
+  sk.style.setProperty('--p', (p / 10) + '%');
+  document.getElementById('pCur').textContent = fmtTime(audio.currentTime);
+});
+audio.addEventListener('play', () => { document.getElementById('pPlay').textContent = '❚❚'; });
+audio.addEventListener('pause', () => { document.getElementById('pPlay').textContent = '▶'; });
+audio.addEventListener('ended', () => { nextTrack(1); });
+audio.addEventListener('error', () => {
+  if (!cur) return;
+  const key = keyOf(cur.rid, cur.mi, cur.sn);
+  setPlayerState(SAVED.has(key) ? 'في مشكلة في الملف المحفوظ' : 'مفيش نت — الملف مش محفوظ');
+});
+
+document.getElementById('pPlay').addEventListener('click', () => {
+  if (!cur) return;
+  if (audio.paused) audio.play(); else audio.pause();
+});
+document.getElementById('pNext').addEventListener('click', () => nextTrack(1));
+document.getElementById('pPrev').addEventListener('click', () => nextTrack(-1));
+document.getElementById('pClose').addEventListener('click', () => { audio.pause(); playerEl.hidden = true; });
+document.getElementById('pSave').addEventListener('click', () => {
+  if (!cur) return;
+  const key = keyOf(cur.rid, cur.mi, cur.sn);
+  if (SAVED.has(key)) { setPlayerState('محفوظة على تليفونك ✓'); return; }
+  saveTrack(cur.rid, cur.mi, cur.sn, { force: true });
+});
+const seekEl = document.getElementById('pSeek');
+seekEl.addEventListener('input', () => {
+  scrubbing = true;
+  const d = audio.duration || 0;
+  document.getElementById('pCur').textContent = fmtTime((seekEl.value / 1000) * d);
+  seekEl.style.setProperty('--p', (seekEl.value / 10) + '%');
+});
+seekEl.addEventListener('change', () => {
+  const d = audio.duration || 0;
+  audio.currentTime = (seekEl.value / 1000) * d;
+  scrubbing = false;
+});
+
+/* ---------------- rendering ---------------- */
+const app = document.getElementById('app');
+let view = 'home';
+let currentRid = null, currentMi = 0;
+
+function recRow(r) {
+  const m = r.moshaf[r.default];
+  const initial = r.name.replace(/^(الشيخ|القارئ)\s+/, '').charAt(0);
+  return '<a class="rec" href="#/r/' + r.id + '">' +
+    '<span class="rec-badge">' + initial + '</span>' +
+    '<span class="rec-body"><span class="rec-name">' + r.name +
+    (r.deceased ? ' <span class="tag dead">رحمه الله</span>' : '') + '</span>' +
+    '<span class="rec-meta"><span>' + toAr(m.surahs.length) + ' سورة</span><span>·</span><span>' + m.name + '</span></span></span>' +
+    '<span class="chev">‹</span></a>';
+}
+
+function storeBarHtml() {
+  const t = totalSaved();
+  const n = SAVED.size;
+  if (!n) return '<div class="store" id="store"><span>المحفوظ على تليفونك: <b>مفيش</b> — أي سورة تسمعها بتتحفظ لوحدها</span></div>';
+  return '<div class="store" id="store"><span>المحفوظ: <b>' + toAr(n) + ' سورة</b> · ' + fmtBytes(t) +
+    '</span><button id="clearStore" type="button">مسح</button></div>';
+}
+
+function renderHome() {
+  view = 'home';
+  currentRid = null;
+  app.innerHTML =
+    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا مصريًا · تلاوات كاملة</p></div></header>' +
+    '<div class="orn"></div>' +
+    '<div class="search"><span class="mag">⌕</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
+    storeBarHtml() +
+    '<div class="list" id="recList">' + D.reciters.map(recRow).join('') + '</div>' +
+    '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
+    'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
+
+  const q = document.getElementById('q');
+  q.addEventListener('input', () => {
+    const v = norm(q.value);
+    const list = D.reciters.filter(r => !v || norm(r.name).indexOf(v) >= 0);
+    document.getElementById('recList').innerHTML = list.length ? list.map(recRow).join('') : '<div class="empty">مفيش قارئ بالاسم ده</div>';
+  });
+  bindClear();
+}
+
+function bindClear() {
+  const b = document.getElementById('clearStore');
+  if (!b) return;
+  b.addEventListener('click', async () => {
+    b.textContent = 'متأكد؟';
+    b.onclick = async () => {
+      await idbClear();
+      SAVED.clear();
+      refreshStoreBar();
+    };
+    setTimeout(() => { if (b.isConnected) { b.textContent = 'مسح'; b.onclick = null; bindClear(); } }, 3500);
+  });
+}
+
+function refreshStoreBar() {
+  const el = document.getElementById('store');
+  if (!el) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = storeBarHtml();
+  el.replaceWith(wrap.firstChild);
+  bindClear();
+}
+
+function stateText(key) {
+  if (SAVED.has(key)) return 'محفوظة ✓';
+  if (PROGRESS.has(key)) return toAr(Math.round(PROGRESS.get(key) * 100)) + '٪';
+  if (ERR.has(key)) return 'فشل';
+  return '';
+}
+
+function paintState(key) {
+  const nodes = document.querySelectorAll('[data-key="' + key + '"] .sstate');
+  nodes.forEach(n => {
+    const t = stateText(key);
+    n.textContent = t;
+    n.className = 'sstate' + (SAVED.has(key) ? ' saved' : (ERR.has(key) ? ' err' : ''));
+  });
+}
+
+function setState(key, why) {
+  if (why === 'cap') setPlayerState('مساحة الحفظ امتلأت — امسح شوية من المحفوظ');
+}
+
+function markPlaying() {
+  document.querySelectorAll('.surah').forEach(el => {
+    const on = cur && el.dataset.key === keyOf(cur.rid, cur.mi, cur.sn);
+    el.classList.toggle('playing', !!on);
+  });
+}
+
+function renderReciter(rid, mi) {
+  const r = D.reciters.find(x => x.id === rid);
+  if (!r) { location.hash = '#/'; return; }
+  view = 'reciter';
+  currentRid = rid;
+  mi = (mi == null || !r.moshaf[mi]) ? r.default : mi;
+  currentMi = mi;
+  const m = r.moshaf[mi];
+  let total = 0;
+  if (mi === r.default) m.surahs.forEach(sn => { total += D.sizes[rid + ':' + sn] || 0; });
+
+  const chips = r.moshaf.length > 1
+    ? '<div class="chips">' + r.moshaf.map((mm, i) =>
+        '<button class="chip' + (i === mi ? ' on' : '') + '" data-mi="' + i + '">' + mm.name + '</button>').join('') + '</div>'
+    : '';
+
+  const rows = m.surahs.map(sn => {
+    const s = SUR[sn];
+    const key = keyOf(rid, mi, sn);
+    const size = mi === r.default ? D.sizes[rid + ':' + sn] : 0;
+    const st = stateText(key);
+    return '<div class="surah' + (cur && cur.rid === rid && cur.mi === mi && cur.sn === sn ? ' playing' : '') +
+      '" data-sn="' + sn + '" data-key="' + key + '">' +
+      '<span class="snum">' + toAr(sn) + '</span>' +
+      '<span class="sbody"><span class="sname">' + s.name + '</span>' +
+      '<span class="smeta">' + toAr(s.ayahs) + ' آية · ' + s.type + (size ? ' · ' + fmtBytes(size) : '') + '</span></span>' +
+      '<span class="sstate' + (SAVED.has(key) ? ' saved' : '') + '">' + st + '</span>' +
+      '<button class="icon-btn dl" data-dl="' + key + '" type="button" aria-label="حفظ السورة">⤓</button>' +
+      '</div>';
+  }).join('');
+
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">' + r.name + '</h2>' +
+    '<p class="page-sub">' + toAr(m.surahs.length) + ' سورة · ' + m.name + (total ? ' · ' + fmtBytes(total) : '') +
+    (r.deceased ? ' · رحمه الله' : '') + '</p></div></div>' +
+    chips + '<div class="list">' + rows + '</div>';
+
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+
+  app.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+    location.hash = '#/r/' + rid + '/' + c.dataset.mi;
+  }));
+
+  app.querySelectorAll('.surah').forEach(row => {
+    row.addEventListener('click', ev => {
+      if (ev.target.closest('[data-dl]')) return;
+      play(rid, mi, +row.dataset.sn);
+    });
+  });
+  app.querySelectorAll('[data-dl]').forEach(b => {
+    b.addEventListener('click', async ev => {
+      ev.stopPropagation();
+      const key = b.dataset.dl;
+      if (SAVED.has(key)) return;
+      const parts = key.split(':');
+      const ok = await saveTrack(+parts[0], +parts[1], +parts[2], { force: true });
+      if (!ok && ERR.has(key)) setPlayerState('فشل التنزيل — جرّب تاني');
+    });
+  });
+}
+
+/* ---------------- router ---------------- */
+function route() {
+  const h = location.hash || '#/';
+  const m = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
+  if (m) renderReciter(+m[1], m[2] != null ? +m[2] : null);
+  else renderHome();
+}
+window.addEventListener('hashchange', route);
+
+/* ---------------- boot ---------------- */
+(async function boot() {
+  await loadSaved();
+  route();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+})();
