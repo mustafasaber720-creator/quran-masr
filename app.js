@@ -444,7 +444,7 @@ function renderHome() {
   const isEg = tab === 'eg';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : (tab === 'ar' ? ' قارئًا عربيًا' : ' مصحفًا معلمًا')) + ' · ' + (tab === 'muallem' ? 'المصحف المعلم' : 'تلاوات كاملة') + '</p></div></header>' +
+    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div></header>' +
     '<div class="orn"></div>' +
     '' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
@@ -715,8 +715,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=40'),
-      window.QPAGES ? null : loadScript('./pages.js?v=40')
+      window.QTEXT ? null : loadScript('./text.js?v=41'),
+      window.QPAGES ? null : loadScript('./pages.js?v=41')
     ]).then(() => true);
   }
   return textPromise;
@@ -788,19 +788,18 @@ function renderPage(p) {
   const skin = currentSkin();
   app.innerHTML =
     '<div class="rtop"><button class="back" id="back" aria-label="رجوع">→</button>' +
-    '<span class="rtitle" id="pageSub">الجزء ١</span>' +
+    '<span class="rtitle"></span>' +
     '<span class="rbtns">' +
     '<button id="skinBtn" type="button" aria-label="تبديل الوضع">' + (skin === 'light' ? '☾' : '☀') + '</button>' +
     '<button id="fsMinus" type="button" aria-label="تصغير الخط">أ−</button>' +
     '<button id="fsPlus" type="button" aria-label="تكبير الخط">أ+</button>' +
     '</span></div>' +
     '<div class="reader"><div class="page" id="pageEl">' +
-    '<div class="phead"><span id="headJuz">الجزء ١</span><span id="pNum">' + toAr(p) + ' / ٦٠٤</span></div>' +
+    '<div class="phead"><span id="headJuz">الجزء ١</span><span id="footSurah">—</span></div>' +
     '<div class="pbody" id="qtext" style="font-size:' + fontSize() + 'px">جارٍ تحضير الصفحة…</div>' +
-    '<div class="pfoot"><span id="footSurah">—</span><span>صفحة ' + toAr(p) + '</span></div>' +
+    '<div class="pfoot"><span>صفحة ' + toAr(p) + '</span></div>' +
     '</div></div>' +
     '<div class="pnav"><button id="pPrev" type="button">الصفحة السابقة</button>' +
-    '<span id="pMid">' + toAr(p) + ' / ٦٠٤</span>' +
     '<button id="pNext" type="button">الصفحة التالية</button></div>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
@@ -823,7 +822,6 @@ function renderPage(p) {
     const T = window.QTEXT, P = window.QPAGES, J = window.QJUZ;
     const ranges = P[p - 1];
     const juzTxt = 'الجزء ' + toAr(J[p - 1]);
-    document.getElementById('pageSub').textContent = juzTxt;
     document.getElementById('headJuz').textContent = juzTxt;
     const names = ranges.map(rg => SUR[rg[0]].name.replace('سُورَةُ ', ''));
     document.getElementById('footSurah').textContent = names.join(' · ');
