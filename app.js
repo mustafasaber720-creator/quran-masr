@@ -928,6 +928,8 @@ function prayerCfg() {
     place: c.place || 'الجيزة',
     auto: !!c.auto,
     adhan: c.adhan || ADHAN[0][0],
+    adhanFajr: c.adhanFajr || c.adhan || ADHAN[0][0],
+    favs: Array.isArray(c.favs) ? c.favs.filter(f => ADHAN.some(a => a[0] === f)) : [],
     on: Object.assign({}, ADHAN_ON, c.on || {})
   };
 }
@@ -1017,8 +1019,11 @@ function prayerPayload() {
     Object.keys(t).forEach(k => { if (t[k] != null) ms[k] = base + t[k] * 60000; });
     days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), times: ms, on: cfg.on });
   }
+  /* الأذان العادي والفجر منفصلين: التطبيق بياخد الملفين ويختار حسب الصلاة */
   return { method: 'egas', place: cfg.place, lat: cfg.lat, lon: cfg.lon,
-    adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) }, days: days };
+    adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) },
+    adhanFajr: { file: 'audio/adhans/' + cfg.adhanFajr, title: adhanName(cfg.adhanFajr) },
+    days: days };
 }
 /* التطبيق الأصلي هو اللي يضبط التنبيهات؛ الويب يسلّمه الجدول فقط */
 function pushPrayerSchedule() {
@@ -1038,6 +1043,7 @@ function renderPrayer() {
   currentRid = null;
   storeRid = null;
   const cfg = prayerCfg();
+  adhMode = '';
   const t = timesFor(new Date(), cfg.lat, cfg.lon);
   const nx = nextPrayerInfo(cfg);
   const rows = PRAYER_NAMES.map(p => {
@@ -1071,29 +1077,23 @@ function renderPrayer() {
   paintTabbar();
   pushPrayerSchedule();
 }
-function renderAdhanPicker() {
+function renderAdhanPicker(mode) {
+  adhMode = mode === 'fajr' ? 'fajr' : 'gen';
   const tb = document.getElementById('tabbar');
   if (tb) { tb.hidden = true; tb.innerHTML = ''; }
   requestAnimationFrame(measureBottomPad);
   view = 'adhanpick';
   const cfg = prayerCfg();
-  const rows = ADHAN.map(a =>
-    '<button class="arow' + (cfg.adhan === a[0] ? ' on' : '') + '" data-f="' + a[0] + '" type="button">' +
-    '<span class="acheck">' + (cfg.adhan === a[0] ? '✓' : '') + '</span>' +
-    '<span class="abody"><span class="aname">' + a[1] + '</span>' +
-    '<span class="ameta">' + fmtTime(a[2]) + '</span></span></button>').join('');
+  const title = adhMode === 'fajr' ? 'أذان الفجر' : 'أذان باقي الصلوات';
   app.innerHTML =
     '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
-    '<div><h2 class="page-title">صوت الأذان</h2><p class="page-sub">' + toAr(ADHAN.length) + ' أذانًا من دار الإسلام</p></div></div>' +
-    '<div class="list">' + rows + '</div>' +
+    '<div><h2 class="page-title">' + title + '</h2><p class="page-sub">دوس ▶ تسمع المؤذن، ودوس على اسمه تختاره هنا</p></div></div>' +
+    '<div id="adhanWrap">' + adhanChips(cfg) +
+    '<div class="list alist" id="adhanList">' + adhRows(cfg).map(a => adhanRowHtml(a, cfg, adhMode)).join('') + '</div>' +
+    '<p class="aempty" id="adhanEmpty"' + (adhRows(cfg).length ? ' hidden' : '') + '>مفيش حاجة في القايمة دي لسه.</p></div>' +
     '<p class="foot">التسجيلات من <a href="https://www.islamhouse.com/ar/audios/808260/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a>، بدون تعديل.</p>';
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/prayer'; });
-  app.querySelectorAll('.arow').forEach(b => b.addEventListener('click', () => {
-    const c = prayerCfg();
-    c.adhan = b.dataset.f;
-    savePrayerCfg(c);
-    location.hash = '#/prayer';
-  }));
+  bindAdhanRows();
 }
 /* ---------------- صوت الأذان جوه تاب الصلاة ----------------
    نفس ملفات الأذان اللي في التطبيق، بتتشغّل زي ما هي: بدون قص ولا إعادة ترميز.
@@ -1130,32 +1130,194 @@ function adhanAudio() {
   });
   return adhanPrev;
 }
-function adhanRowHtml(a, cfg) {
-  const on = cfg.adhan === a[0];
-  const playing = adhanPlaying === a[0] && !!adhanPrev && !adhanPrev.paused;
-  return '<div class="adrow' + (on ? ' sel' : '') + (playing ? ' playing' : '') + '" data-f="' + a[0] + '">' +
-    '<button class="apick" data-f="' + a[0] + '" type="button">' +
-    '<span class="aname">' + a[1] + '</span>' +
-    '<span class="admeta"><span class="adur">' + fmtTime(a[2]) + '</span><span class="adsel">مختار</span></span>' +
-    '</button>' +
-    '<button class="aprev" data-f="' + a[0] + '" type="button" aria-label="اسمع أذان ' + a[1] + '">' +
+/* ---------- مكتبة الأذان: مفضلة، أذان فجر لوحده، وتحميل يشتغل من غير نت ---------- */
+const ADH_CACHE = 'masr-adhan-v1';
+const ICON_STAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.9l5.4-.8z"/></svg>';
+const ICON_STAR_ON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.9l5.4-.8z"/></svg>';
+const ICON_DL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 4.5v9.5m0 0l-3.5-3.5M12 14l3.5-3.5M5 18.5h14"/></svg>';
+const ICON_SAVED = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let adhFilter = 'all';                 /* all | fav | off */
+let adhMode = '';                      /* '' = تاب الصلاة، 'fajr' / 'gen' = شاشة الاختيار */
+let adhSaved = {};                     /* f -> true بعد ما نتأكد إنه محفوظ */
+let adhBusy = {};                      /* f -> نسبة التحميل */
+let adhBlob = {};                      /* f -> object URL من النسخة المحفوظة */
+
+function adhCanCache() { return typeof caches !== 'undefined' && !!caches && typeof caches.open === 'function'; }
+function adhUrl(f) { return new URL('audio/adhans/' + f, location.href).href; }
+async function adhIsSaved(f) {
+  if (!adhCanCache()) return false;
+  try { const c = await caches.open(ADH_CACHE); return !!(await c.match(adhUrl(f))); } catch (e) { return false; }
+}
+async function adhSave(f, tick) {
+  const res = await fetch(adhUrl(f), { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const total = Number(res.headers.get('content-length') || 0);
+  let blob;
+  if (res.body && total && typeof res.body.getReader === 'function') {
+    const rd = res.body.getReader(); const parts = []; let got = 0;
+    for (;;) {
+      const r = await rd.read();
+      if (r.done) break;
+      parts.push(r.value); got += r.value.length;
+      if (tick) tick(got, total);
+    }
+    blob = new Blob(parts, { type: 'audio/mpeg' });
+  } else {
+    blob = await res.blob();
+  }
+  const c = await caches.open(ADH_CACHE);
+  await c.put(adhUrl(f), new Response(blob, { headers: { 'content-type': 'audio/mpeg', 'content-length': String(blob.size) } }));
+  return blob.size;
+}
+async function adhForget(f) {
+  delete adhBlob[f];
+  if (!adhCanCache()) return;
+  try { const c = await caches.open(ADH_CACHE); await c.delete(adhUrl(f)); } catch (e) { /* ignore */ }
+}
+async function adhPlayableSrc(f) {
+  if (adhBlob[f]) return adhBlob[f];
+  if (adhCanCache()) {
+    try {
+      const c = await caches.open(ADH_CACHE);
+      const hit = await c.match(adhUrl(f));
+      if (hit) { adhBlob[f] = URL.createObjectURL(await hit.blob()); return adhBlob[f]; }
+    } catch (e) { /* ignore */ }
+  }
+  return adhanSrc(f);
+}
+function adhSize(n) {
+  if (n > 1048576) return toAr(String((n / 1048576).toFixed(1))) + ' م.ب';
+  return toAr(String(Math.round(n / 1024))) + ' ك.ب';
+}
+function adhRows(cfg) {
+  return ADHAN.filter(a => adhFilter === 'fav' ? cfg.favs.indexOf(a[0]) >= 0 : adhFilter === 'off' ? !!adhSaved[a[0]] : true);
+}
+function adhanRowHtml(a, cfg, mode) {
+  const f = a[0];
+  const gen = cfg.adhan === f, fajr = cfg.adhanFajr === f;
+  const fav = cfg.favs.indexOf(f) >= 0;
+  const playing = adhanPlaying === f && !!adhanPrev && !adhanPrev.paused;
+  const sel = mode === 'fajr' ? fajr : mode ? gen : (gen || fajr);
+  const saved = !!adhSaved[f];
+  return '<div class="adrow' + (sel ? ' sel' : '') + (playing ? ' playing' : '') + (saved ? ' saved' : '') + '" data-f="' + f + '">' +
+    '<button class="aprev" data-f="' + f + '" type="button" aria-label="اسمع أذان ' + a[1] + '">' +
     (playing ? ICON_PAUSE : ICON_PLAY) + '</button>' +
+    '<button class="apick" data-f="' + f + '" type="button">' +
+    '<span class="aname">' + a[1] + '</span>' +
+    '<span class="admeta"><span class="adur">' + fmtTime(a[2]) + '</span>' +
+    (gen ? '<span class="adsel">أذان التنبيه</span>' : '') +
+    (fajr ? '<span class="adsel fajr">الفجر</span>' : '') +
+    '<span class="adlbl" data-l="' + f + '">' + (adhBusy[f] ? 'بيتحمّل ' + toAr(String(adhBusy[f])) + '٪' : saved ? 'محفوظ' : '') + '</span>' +
+    '</span></button>' +
+    '<button class="afav' + (fav ? ' on' : '') + '" data-f="' + f + '" type="button" aria-label="' + (fav ? 'شيل من المفضلة' : 'ضيف للمفضلة') + '">' +
+    (fav ? ICON_STAR_ON : ICON_STAR) + '</button>' +
+    '<button class="adl' + (saved ? ' on' : '') + '" data-f="' + f + '" type="button" aria-label="' + (saved ? 'امسح التحميل' : 'حمّل الأذان على تليفونك') + '">' +
+    (saved ? ICON_SAVED : ICON_DL) + '</button>' +
+    '</div>';
+}
+function adhanChips(cfg) {
+  const offCount = Object.keys(adhSaved).filter(f => adhSaved[f]).length;
+  return '<div class="achips" role="tablist">' +
+    '<button class="achip' + (adhFilter === 'all' ? ' on' : '') + '" data-fil="all" role="tab" type="button">الكل ' + toAr(String(ADHAN.length)) + '</button>' +
+    '<button class="achip' + (adhFilter === 'fav' ? ' on' : '') + '" data-fil="fav" role="tab" type="button">المفضلة ' + toAr(String(cfg.favs.length)) + '</button>' +
+    '<button class="achip' + (adhFilter === 'off' ? ' on' : '') + '" data-fil="off" role="tab" type="button">على تليفونك ' + toAr(String(offCount)) + '</button>' +
+    '</div>';
+}
+function adhanChoices(cfg) {
+  return '<div class="achoices">' +
+    '<a class="achoice" href="#/adhan/fajr"><span class="ac-l">أذان الفجر</span>' +
+    '<span class="ac-v">' + adhanName(cfg.adhanFajr) + '</span><span class="chev">‹</span></a>' +
+    '<a class="achoice" href="#/adhan"><span class="ac-l">باقي الصلوات</span>' +
+    '<span class="ac-v">' + adhanName(cfg.adhan) + '</span><span class="chev">‹</span></a>' +
     '</div>';
 }
 function adhanSectionHtml(cfg) {
   return '<div class="sect"><h3 class="sect-t">صوت الأذان</h3>' +
-    '<p class="sect-s">دوس ▶ تسمع المؤذن، ودوس على اسمه تختاره لأذان التنبيه</p></div>' +
+    '<p class="sect-s">دوس ▶ تسمع المؤذن، ودوس على اسمه يبقى أذان التنبيه · ⭐ مفضلة · ⤓ تحميل يشتغل من غير نت</p></div>' +
+    adhanChoices(cfg) +
     '<p class="pmsg" id="adhanMsg" hidden></p>' +
-    '<div class="list alist" id="adhanList">' + ADHAN.map(a => adhanRowHtml(a, cfg)).join('') + '</div>';
+    '<div id="adhanWrap">' + adhanChips(cfg) +
+    '<div class="list alist" id="adhanList">' + adhRows(cfg).map(a => adhanRowHtml(a, cfg, '')).join('') + '</div>' +
+    '<p class="aempty" id="adhanEmpty"' + (adhRows(cfg).length ? ' hidden' : '') + '>' +
+    (adhFilter === 'fav' ? 'مفيش مؤذن في المفضلة لسه — دوس ⭐ جنب أي اسم.' : adhFilter === 'off' ? 'مفيش أذان محمّل لسه — دوس ⤓ جنب أي اسم.' : '') + '</p></div>';
 }
-function bindAdhanRows() {
+function paintAdhanList() {
+  const wrap = document.getElementById('adhanWrap');
+  if (!wrap) return;
+  const cfg = prayerCfg();
+  const rows = adhRows(cfg);
+  wrap.innerHTML = adhanChips(cfg) +
+    '<div class="list alist" id="adhanList">' + rows.map(a => adhanRowHtml(a, cfg, '')).join('') + '</div>' +
+    '<p class="aempty" id="adhanEmpty"' + (rows.length ? ' hidden' : '') + '>' +
+    (adhFilter === 'fav' ? 'مفيش مؤذن في المفضلة لسه — دوس ⭐ جنب أي اسم.' : adhFilter === 'off' ? 'مفيش أذان محمّل لسه — دوس ⤓ جنب أي اسم.' : '') + '</p>';
+  bindAdhanRows();
+  refreshAdhSaved();
+}
+async function refreshAdhSaved() {
   const list = document.getElementById('adhanList');
   if (!list) return;
-  list.querySelectorAll('.aprev').forEach(b => b.addEventListener('click', ev => {
-    ev.stopPropagation();
-    adhanPlay(b.dataset.f);
-  }));
-  list.querySelectorAll('.apick').forEach(b => b.addEventListener('click', () => adhanPick(b.dataset.f)));
+  const files = Array.from(list.querySelectorAll('.adrow')).map(r => r.dataset.f);
+  await Promise.all(files.map(async f => { if (!(f in adhSaved)) adhSaved[f] = await adhIsSaved(f); }));
+  list.querySelectorAll('.adrow').forEach(row => {
+    const f = row.dataset.f;
+    const on = !!adhSaved[f];
+    row.classList.toggle('saved', on);
+    const b = row.querySelector('.adl');
+    if (b) { b.classList.toggle('on', on); b.innerHTML = on ? ICON_SAVED : ICON_DL; b.setAttribute('aria-label', on ? 'امسح التحميل' : 'حمّل الأذان على تليفونك'); }
+    const lbl = row.querySelector('.adlbl');
+    if (lbl && !adhBusy[f] && !lbl.textContent) lbl.textContent = on ? 'محفوظ' : '';
+  });
+  const chip = document.querySelector('.achip[data-fil="off"]');
+  if (chip) chip.textContent = 'على تليفونك ' + toAr(String(Object.keys(adhSaved).filter(k => adhSaved[k]).length));
+}
+async function adhToggleDownload(f) {
+  if (adhBusy[f]) return;
+  const lbl = document.querySelector('.adlbl[data-l="' + f + '"]');
+  if (adhSaved[f]) {
+    await adhForget(f);
+    adhSaved[f] = false;
+    if (lbl) lbl.textContent = '';
+    const row = document.querySelector('.adrow[data-f="' + f + '"]');
+    if (row) { row.classList.remove('saved'); const b = row.querySelector('.adl'); if (b) { b.classList.remove('on'); b.innerHTML = ICON_DL; } }
+    if (adhFilter === 'off') paintAdhanList();
+    return;
+  }
+  adhBusy[f] = 1;
+  if (lbl) lbl.textContent = 'بيتحمّل…';
+  try {
+    const size = await adhSave(f, (got, total) => {
+      adhBusy[f] = Math.min(99, Math.round(got * 100 / total));
+      const l2 = document.querySelector('.adlbl[data-l="' + f + '"]');
+      if (l2) l2.textContent = 'بيتحمّل ' + toAr(String(adhBusy[f])) + '٪';
+    });
+    adhSaved[f] = true;
+    const l3 = document.querySelector('.adlbl[data-l="' + f + '"]');
+    if (l3) l3.textContent = 'محفوظ · ' + adhSize(size);
+    const row = document.querySelector('.adrow[data-f="' + f + '"]');
+    if (row) { row.classList.add('saved'); const b = row.querySelector('.adl'); if (b) { b.classList.add('on'); b.innerHTML = ICON_SAVED; } }
+  } catch (e) {
+    const l4 = document.querySelector('.adlbl[data-l="' + f + '"]');
+    if (l4) l4.textContent = 'مش عارف يحمّل دلوقتي';
+  }
+  delete adhBusy[f];
+  refreshAdhSaved();
+}
+function adhToggleFav(f) {
+  const c = prayerCfg();
+  const i = c.favs.indexOf(f);
+  if (i >= 0) c.favs.splice(i, 1); else c.favs.push(f);
+  savePrayerCfg(c);
+  paintAdhanList();
+}
+function bindAdhanRows() {
+  const wrap = document.getElementById('adhanWrap');
+  if (!wrap) return;
+  wrap.querySelectorAll('.aprev').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); adhanPlay(b.dataset.f); }));
+  wrap.querySelectorAll('.apick').forEach(b => b.addEventListener('click', () => adhanPick(b.dataset.f)));
+  wrap.querySelectorAll('.afav').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); adhToggleFav(b.dataset.f); }));
+  wrap.querySelectorAll('.adl').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); adhToggleDownload(b.dataset.f); }));
+  wrap.querySelectorAll('.achip').forEach(b => b.addEventListener('click', () => { adhFilter = b.dataset.fil; paintAdhanList(); }));
+  refreshAdhSaved();
 }
 function adhanPlay(f) {
   const a = adhanAudio();
@@ -1168,16 +1330,24 @@ function adhanPlay(f) {
   if (cur) { try { audio.pause(); } catch (e) { /* ignore */ } }
   adhanTriedCdn = false;
   adhanPlaying = f;
-  a.src = adhanSrc(f);
-  a.play().catch(() => {});
   paintAdhanRows();
+  adhPlayableSrc(f).then(src => {
+    if (adhanPlaying !== f) return;   /* he moved on before the file was ready */
+    a.src = src;
+    a.play().catch(() => {});
+    paintAdhanRows();
+  });
 }
 function adhanPick(f) {
   const c = prayerCfg();
-  if (c.adhan === f) return;
-  c.adhan = f;
-  savePrayerCfg(c);                       // and the native side gets the new file
-  paintAdhanRows();
+  const mode = adhMode === 'fajr' ? 'fajr' : 'gen';
+  const key = mode === 'fajr' ? 'adhanFajr' : 'adhan';
+  if (c[key] !== f) {
+    c[key] = f;
+    savePrayerCfg(c);                     // and the native side gets the new file
+  }
+  if (adhMode) { location.hash = '#/prayer'; return; }
+  paintAdhanList();
   const m = document.getElementById('adhanMsg');
   if (m) {
     m.textContent = 'بقى ده أذان التنبيه · ' + adhanName(f);
@@ -1189,18 +1359,18 @@ function adhanPick(f) {
 function paintAdhanRows() {
   const list = document.getElementById('adhanList');
   if (!list) return;
-  const cfg = prayerCfg();
+  let playingRow = null;
   list.querySelectorAll('.adrow').forEach(row => {
     const f = row.dataset.f;
     const playing = !!adhanPlaying && adhanPlaying === f && !!adhanPrev && !adhanPrev.paused;
-    if (playing) adhanRowEl = row;
+    if (playing) playingRow = row;
     row.classList.toggle('playing', playing);
-    row.classList.toggle('sel', cfg.adhan === f);
     const b = row.querySelector('.aprev');
     if (b) b.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
     const d = row.querySelector('.adur');
     if (d && !playing) d.textContent = fmtTime(adhanDur(f));
   });
+  adhanRowEl = playingRow;
 }
 /* نغمة التنبيه اللي بعتها هو بنفسه، بتتشغّل زي ما هي */
 let salawatPrev = null;
@@ -1696,7 +1866,7 @@ function route() {
   if (ma) renderAdhkarSet(ma[1]);
   else if (mpray) renderPrayer();
   else if (mqib) renderQibla();
-  else if (madh) renderAdhanPicker();
+  else if (madh) renderAdhanPicker(h.indexOf('/fajr') > 0 ? 'fajr' : 'gen');
   else if (mrec) renderReciters();
   else if (mread) renderReadList();
   else if (madhk) renderAdhkarList();

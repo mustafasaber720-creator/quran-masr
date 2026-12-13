@@ -453,6 +453,31 @@ html[data-skin="dark"]{
   padding:0;cursor:pointer;
 }
 .adrow.playing .aprev{border-color:var(--gold);color:var(--gold);background:rgba(214,178,110,.18)}
+/* مكتبة الأذان: اختيار الفجر وباقي الصلوات، مفضلة، وتحميل */
+.achoices{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px}
+.achoice{
+  display:flex;align-items:center;gap:10px;text-decoration:none;
+  border:1px solid var(--gold-dim);background:rgba(214,178,110,.07);border-radius:var(--r);padding:11px 12px;
+}
+.achoice .ac-l{color:var(--gold2);font-size:13px;flex:0 0 auto}
+.achoice .ac-v{flex:1;min-width:0;color:var(--ink);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.achoice .chev{color:var(--dim);font-size:16px}
+.achips{display:flex;gap:7px;margin:4px 0 10px;flex-wrap:wrap}
+.achip{
+  border:1px solid var(--line);background:var(--card);color:var(--dim);
+  border-radius:999px;padding:6px 12px;font-family:inherit;font-size:12.5px;cursor:pointer;
+}
+.achip.on{border-color:var(--gold);color:var(--gold2);background:rgba(214,178,110,.14)}
+.adsel.fajr{color:#9fd6b4;border-color:rgba(159,214,180,.45)}
+.adlbl{color:var(--gold2);font-size:11px}
+.afav,.adl{
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
+  background:#12251c;color:var(--dim);display:flex;align-items:center;justify-content:center;
+  padding:0;cursor:pointer;
+}
+.afav.on{color:var(--gold);border-color:var(--gold-dim);background:rgba(214,178,110,.12)}
+.adl.on{color:#9fd6b4;border-color:rgba(159,214,180,.4);background:rgba(159,214,180,.10)}
+.aempty{color:var(--dim);font-size:13px;text-align:center;line-height:1.9;margin:10px 0}
 .cont-s{color:var(--dim);font-size:12px}
 .cont span{line-height:1.6}
 .rpline{display:flex;align-items:center;gap:10px;margin:2px 0 8px;flex-wrap:wrap}
