@@ -203,28 +203,40 @@ async function play(rid, mi, sn) {
   if (cached) prefetchNext();
 }
 
-/* auto-cache: only after sound is actually coming out, so streaming is never starved */
+/* auto-cache: fired the moment a track actually starts playing (tap, auto-advance,
+   next/previous or the queue all end up here), so nothing depends on a tap */
 let autosaveFor = null;
+const PLAYED = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem('quran-played') || '[]')); }
+  catch (e) { return new Set(); }
+})();
+function markPlayed(key) {
+  if (PLAYED.has(key)) return;
+  PLAYED.add(key);
+  try { localStorage.setItem('quran-played', JSON.stringify([...PLAYED].slice(-500))); } catch (e) { /* ignore */ }
+}
 function prefetchNext() {
-  if (!cur || !isWifi()) return;
+  if (!cur) return;
   const nxt = queue[qIdx + 1];
   if (!nxt) return;
   const k = keyOf(cur.rid, cur.mi, nxt);
-  if (!SAVED.has(k) && !INFLIGHT.has(k)) saveTrack(cur.rid, cur.mi, nxt);
+  if (SAVED.has(k) || INFLIGHT.has(k)) return;
+  const curKey = keyOf(cur.rid, cur.mi, cur.sn);
+  // wifi always; on mobile data only when the current surah is already saved
+  // or this one has been played before
+  if (!(isWifi() || SAVED.has(curKey) || PLAYED.has(k))) return;
+  saveTrack(cur.rid, cur.mi, nxt);
 }
 function scheduleAutoSave() {
   if (!cur) return;
   const rec = D.reciters.find(r => r.id === cur.rid);
   if (!rec || rec.stream) return;
   const key = keyOf(cur.rid, cur.mi, cur.sn);
-  if (SAVED.has(key) || INFLIGHT.has(key) || autosaveFor === key) return;
+  markPlayed(key);
+  if (SAVED.has(key) || INFLIGHT.has(key)) { prefetchNext(); return; }
+  if (autosaveFor === key) return;
   autosaveFor = key;
-  setTimeout(() => {
-    if (!cur) return;
-    if (keyOf(cur.rid, cur.mi, cur.sn) !== key) return;
-    if (SAVED.has(key) || INFLIGHT.has(key)) return;
-    saveTrack(cur.rid, cur.mi, cur.sn).then(ok => { if (ok) prefetchNext(); });
-  }, 1800);
+  saveTrack(cur.rid, cur.mi, cur.sn).then(ok => { if (ok) prefetchNext(); });
 }
 
 function nextTrack(dir) {
@@ -275,6 +287,7 @@ audio.addEventListener('timeupdate', () => {
 });
 audio.addEventListener('play', () => { document.getElementById('pPlay').innerHTML = ICON.pause; });
 audio.addEventListener('playing', () => { scheduleAutoSave(); });
+audio.addEventListener('timeupdate', () => { if (cur && !SAVED.has(keyOf(cur.rid, cur.mi, cur.sn))) scheduleAutoSave(); });
 audio.addEventListener('pause', () => { document.getElementById('pPlay').innerHTML = ICON.play; });
 audio.addEventListener('ended', () => { nextTrack(1); });
 audio.addEventListener('error', () => {
