@@ -549,7 +549,8 @@ function dlBarHtml(rid, mi) {
     return '<div class="dlbar done"><span>المصحف كله محفوظ على تليفونك ✓ · ' + fmtBytes(reciterSavedSize(rid)) + '</span></div>';
   }
   if (st.confirm) {
-    return '<div class="dlbar on"><span>هياخد <b>' + moshafSizeText(rid, mi) + '</b> من مساحة التليفون. تبدأ؟</span>' +
+    return '<div class="dlbar on"><span><span class="dlmain">هياخد <b>' + moshafSizeText(rid, mi) + '</b> من مساحة التليفون. تبدأ؟</span>' +
+      '<span class="dlnote">هيتحفظ جوه التطبيق، مش في ملفات التليفون، ولو مسحت التطبيق بيمسح معاه.</span></span>' +
       '<span class="store-btns"><button id="dlYes" type="button">ابدأ</button><button id="dlNo" type="button">إلغاء</button></span></div>';
   }
   const label = savedN ? 'كمّل التنزيل (' + toAr(savedN) + ' من ' + toAr(total) + ')' : 'نزّل المصحف كله';
@@ -680,7 +681,7 @@ function loadText() {
   if (!textPromise) {
     textPromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
-      sc.src = './text.js?v=35';
+      sc.src = './text.js?v=36';
       sc.onload = () => res(window.QTEXT);
       sc.onerror = () => rej(new Error('text'));
       document.head.appendChild(sc);

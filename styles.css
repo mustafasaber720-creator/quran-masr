@@ -74,6 +74,8 @@ a{color:inherit;text-decoration:none}
   background:var(--card);font-size:13px;color:var(--dim);
 }
 .dlbar b{color:var(--ink);font-weight:600}
+.dlmain{display:block}
+.dlnote{display:block;font-size:11.5px;color:#8a8478;margin-top:4px;line-height:1.6}
 .dlbar.on{border-color:var(--gold-dim);background:var(--bg2)}
 .dlbar.done{border-color:var(--gold-dim);color:var(--gold)}
 .dlbar button{
