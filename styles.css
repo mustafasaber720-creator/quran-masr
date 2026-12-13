@@ -30,7 +30,7 @@ a{color:inherit;text-decoration:none}
   background:var(--card);color:var(--ink);font-size:15px;font-family:inherit;outline:none;
 }
 .search input:focus{border-color:var(--gold-dim)}
-.search .mag{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--gold-dim);font-size:15px;pointer-events:none}
+.search .mag{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--gold-dim);display:flex;pointer-events:none}
 
 /* ---------- reciter rows ---------- */
 .list{display:flex;flex-direction:column;gap:10px}
@@ -84,7 +84,11 @@ a{color:inherit;text-decoration:none}
 .surah{
   display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:13px;
   border:1px solid transparent;background:var(--card);cursor:pointer;
+  width:100%;font-family:inherit;font-size:inherit;color:inherit;text-align:start;
 }
+.icon-btn svg,.play-btn svg{display:block}
+.mag svg{display:block}
+.surah .dl{flex:0 0 auto;padding:7px;color:var(--gold-dim)}
 .surah:hover{border-color:var(--line)}
 .surah.playing{background:rgba(214,178,110,.09);border-color:var(--gold-dim)}
 .snum{

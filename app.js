@@ -25,6 +25,18 @@ function norm(s) {
   return (s || '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
     .replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s+/g, ' ').trim();
 }
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5.2v13.6L19 12z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v9"/><path d="M8.5 10.5L12 14l3.5-3.5"/><path d="M5 18.5h14"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>'
+};
+function ayahWord(n) {
+  if (n === 1) return 'آية واحدة';
+  if (n === 2) return 'آيتان';
+  if (n >= 3 && n <= 10) return toAr(n) + ' آيات';
+  return toAr(n) + ' آية';
+}
 
 /* ---------------- storage ---------------- */
 const DB = 'quran-masr', ST = 'audio', IX = 'idx';
@@ -239,8 +251,8 @@ audio.addEventListener('timeupdate', () => {
   sk.style.setProperty('--p', (p / 10) + '%');
   document.getElementById('pCur').textContent = fmtTime(audio.currentTime);
 });
-audio.addEventListener('play', () => { document.getElementById('pPlay').textContent = '❚❚'; });
-audio.addEventListener('pause', () => { document.getElementById('pPlay').textContent = '▶'; });
+audio.addEventListener('play', () => { document.getElementById('pPlay').innerHTML = ICON.pause; });
+audio.addEventListener('pause', () => { document.getElementById('pPlay').innerHTML = ICON.play; });
 audio.addEventListener('ended', () => { nextTrack(1); });
 audio.addEventListener('error', () => {
   if (!cur) return;
@@ -305,7 +317,7 @@ function renderHome() {
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا مصريًا · تلاوات كاملة</p></div></header>' +
     '<div class="orn"></div>' +
-    '<div class="search"><span class="mag">⌕</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
+    '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
     '<div class="list" id="recList">' + D.reciters.map(recRow).join('') + '</div>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
@@ -391,14 +403,14 @@ function renderReciter(rid, mi) {
     const key = keyOf(rid, mi, sn);
     const size = mi === r.default ? D.sizes[rid + ':' + sn] : 0;
     const st = stateText(key);
-    return '<div class="surah' + (cur && cur.rid === rid && cur.mi === mi && cur.sn === sn ? ' playing' : '') +
-      '" data-sn="' + sn + '" data-key="' + key + '">' +
+    return '<button class="surah' + (cur && cur.rid === rid && cur.mi === mi && cur.sn === sn ? ' playing' : '') +
+      '" data-sn="' + sn + '" data-key="' + key + '" type="button">' +
       '<span class="snum">' + toAr(sn) + '</span>' +
       '<span class="sbody"><span class="sname">' + s.name + '</span>' +
-      '<span class="smeta">' + toAr(s.ayahs) + ' آية · ' + s.type + (size ? ' · ' + fmtBytes(size) : '') + '</span></span>' +
+      '<span class="smeta">' + ayahWord(s.ayahs) + ' · ' + s.type + (size ? ' · ' + fmtBytes(size) : '') + '</span></span>' +
       '<span class="sstate' + (SAVED.has(key) ? ' saved' : '') + '">' + st + '</span>' +
-      '<button class="icon-btn dl" data-dl="' + key + '" type="button" aria-label="حفظ السورة">⤓</button>' +
-      '</div>';
+      '<span class="icon-btn dl" data-dl="' + key + '" role="button" aria-label="حفظ السورة">' + ICON.dl + '</span>' +
+      '</button>';
   }).join('');
 
   app.innerHTML =
