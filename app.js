@@ -1006,6 +1006,24 @@ function prayerName(k) {
   const p = PRAYER_NAMES.find(x => x[0] === k);
   return p ? p[1] : k;
 }
+/* ملف صوت التنبيه: تسجيل واحد لكل صلاة ولكل وقت، بيتشحن مع التطبيق */
+function reminderClip(key, minutes) {
+  return 'audio/reminders/' + key + '-' + minutes + '.wav';
+}
+/* حالة إذن عدم الإزعاج بتيجي من الطرف الأصلي؛ في المتصفح تفضل مجهولة */
+function dndState() {
+  const api = window.MasrPlayer;
+  if (api && typeof api.dndAccess === 'function') {
+    try { return String(api.dndAccess()); } catch (e) { return 'unknown'; }
+  }
+  return 'unknown';
+}
+function dndLine() {
+  const st = dndState();
+  if (st === 'granted') return 'الإشعار بيرنّ بصوت عالي حتى لو التليفون على صامت، وبيعدّي وضع عدم الإزعاج.';
+  if (st === 'denied') return 'الإشعار بيرنّ بصوت عالي، بس مش هيعدّي وضع عدم الإزعاج. تقدر تسمح له من إعدادات التطبيق.';
+  return 'الإشعار بيرنّ بصوت عالي حتى لو التليفون على صامت. لو وضع عدم الإزعاج شغال، محتاج تسمح للتطبيق.';
+}
 /* نص التنبيه اللي قبل الصلاة، بالعربي، بيتحسب هنا وبيتبعت جاهز للتطبيق */
 function remindBody(key, minutes) {
   return 'صلاة ' + prayerName(key) + ' فاضل عليها ' + toAr(minutes) + ' دقايق';
@@ -1024,7 +1042,7 @@ function prayerPayload() {
     /* التنبيه اللي قبل الصلاة: وقت الإشعار واسم الصلاة ونصه، جاهزين للطرف الأصلي */
     const reminders = cfg.remind.on ? ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
       .filter(k => ms[k] != null)
-      .map(k => ({ key: k, at: ms[k] - lead * 60000, title: 'تنبيه الصلاة', body: remindBody(k, lead) })) : [];
+      .map(k => ({ key: k, at: ms[k] - lead * 60000, title: 'تنبيه الصلاة', body: remindBody(k, lead), clip: reminderClip(k, lead) })) : [];
     days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), times: ms, on: cfg.on, reminders: reminders });
   }
   return { method: 'egas', place: cfg.place, lat: cfg.lat, lon: cfg.lon,
@@ -1078,6 +1096,9 @@ function renderPrayer() {
     '<div class="filters ltime' + (cfg.remind.on ? '' : ' off') + '" id="remindLead">' +
     [5, 10, 15].map(m => '<button class="fchip' + (cfg.remind.minutes === m ? ' on' : '') + '" data-m="' + m + '" type="button">' + toAr(m) + ' دقايق</button>').join('') +
     '</div>' +
+    '<div class="rpline"><button class="rprev" id="remindPlay" type="button">' + ICON_PLAY + ' اسمع التنبيه</button>' +
+    '<span class="rp-note" id="rpNote"></span></div>' +
+    '<p class="pnote dndline">' + dndLine() + '</p>' +
     adhanSectionHtml(cfg) +
     '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a> — ٤١ أذانًا، بدون تعديل.</p>';
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
@@ -1101,6 +1122,11 @@ function bindReminder() {
     savePrayerCfg(c);
     sw.classList.toggle('on', c.remind.on);
     if (lead) lead.classList.toggle('off', !c.remind.on);
+  });
+  const rp = document.getElementById('remindPlay');
+  if (rp) rp.addEventListener('click', () => {
+    const c = prayerCfg();
+    playReminderClip(nextPrayerInfo(c).key, c.remind.minutes);
   });
   if (lead) lead.querySelectorAll('.fchip').forEach(b => b.addEventListener('click', () => {
     const c = prayerCfg();
@@ -1242,8 +1268,25 @@ function paintAdhanRows() {
     if (d && !playing) d.textContent = fmtTime(adhanDur(f));
   });
 }
+let remindPrev = null;
+function playReminderClip(key, minutes) {
+  if (!remindPrev) {
+    remindPrev = new Audio();
+    remindPrev.preload = 'none';
+  }
+  stopAdhanPreview();
+  stopSplashAudio();
+  if (cur) { try { audio.pause(); } catch (e) { /* ignore */ } }
+  const note = document.getElementById('rpNote');
+  if (note) note.textContent = '';
+  remindPrev.onerror = () => { if (note) note.textContent = 'التسجيل لسه مش محمّل'; };
+  remindPrev.src = reminderClip(key, minutes);
+  remindPrev.play().catch(() => { if (note) note.textContent = 'التسجيل لسه مش محمّل'; });
+}
+
 /* leaving the page stops the preview; nothing plays on in the background */
 function stopAdhanPreview() {
+  if (remindPrev) { try { if (!remindPrev.paused) remindPrev.pause(); } catch (e) { /* ignore */ } }
   const was = adhanPlaying;
   adhanPlaying = null;
   adhanRowEl = null;
