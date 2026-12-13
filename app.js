@@ -95,6 +95,9 @@ function totalSaved() { let t = 0; SAVED.forEach(v => { t += v; }); return t; }
 const keyOf = (rid, mi, sn) => rid + ':' + mi + ':' + sn;
 const urlOf = (rid, mi, sn) => {
   const m = D.reciters.find(r => r.id === rid).moshaf[mi];
+  /* some sources have no usable pattern (the surah name is inside the filename),
+     so a moshaf may carry an explicit list of 114 URLs instead of a template */
+  if (m.urls && m.urls[sn - 1]) return m.urls[sn - 1];
   return m.tmpl ? m.tmpl.replace('{s3}', pad3(sn)).replace('{s}', sn) : m.server + pad3(sn) + '.mp3';
 };
 const knownSize = (rid, mi, sn) => (mi === D.reciters.find(r => r.id === rid).default ? D.sizes[rid + ':' + sn] || 0 : 0);
@@ -735,8 +738,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=53'),
-      window.QPAGES ? null : loadScript('./pages.js?v=53')
+      window.QTEXT ? null : loadScript('./text.js?v=54'),
+      window.QPAGES ? null : loadScript('./pages.js?v=54')
     ]).then(() => true);
   }
   return textPromise;
