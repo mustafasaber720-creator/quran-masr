@@ -733,8 +733,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=45'),
-      window.QPAGES ? null : loadScript('./pages.js?v=45')
+      window.QTEXT ? null : loadScript('./text.js?v=46'),
+      window.QPAGES ? null : loadScript('./pages.js?v=46')
     ]).then(() => true);
   }
   return textPromise;
@@ -782,7 +782,7 @@ function renderReadList() {
     '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div></header>' +
     '<div class="orn"></div>' +
     tabsHtml() + cont + '<div class="list">' + rows + '</div>' +
-    '<p class="foot">النص العثماني من <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a> · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
+    '<p class="foot">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0 · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
   bindTabs();
   paintTabbar();
 }
@@ -819,7 +819,8 @@ function renderPage(p) {
     '<div class="pfoot"><span>صفحة ' + toAr(p) + '</span></div>' +
     '</div></div>' +
     '<div class="pnav"><button id="pPrev" type="button">الصفحة السابقة</button>' +
-    '<button id="pNext" type="button">الصفحة التالية</button></div>';
+    '<button id="pNext" type="button">الصفحة التالية</button></div>' +
+    '<p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0</p>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
   document.getElementById('skinBtn').addEventListener('click', () => {

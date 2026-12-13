@@ -140,3 +140,11 @@
 - مصادر مرفوضة: assabile.com (robots يمنع الصوت)، islamweb (إعادة توجيه)، everyayah.com (آية بآية)، tvquran.com (شهادة SSL غير صالحة)، جزاع الصويلح/أحمد خضر الطرابلسي/سمير بلعشية (سيرفر alquran.cloud يرد بملفات بديلة لا تسجيلاتهم)، عبد الفتاح الشعشاعي وكامل يوسف البهتيمي (مقاطع لا سور كاملة).
 - كيف يُكمَل الناقص: صفحة كل قارئ على lifebyislam.com تكشف سيرفر mp3quran القديم والمسار (مثال: محمد رفعت ← server14.mp3quran.net/refat/، إسلام صبحي ← server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/).
 
+## حقوق النص القرآني (رخصة Tanzil)
+
+النص القرآني في `text.js` منقول حرفيًا من **Tanzil Quran Text (Uthmani, Version 1.1)**، حقوقه محفوظة لـ Tanzil Project، برخصة Creative Commons Attribution 3.0. الترخيص الكامل بالصيغة اللي يشترطها Tanzil موجود في `TANZIL-LICENSE.txt`، ونفس الإشعار مكتوب في أول `text.js` نفسه، ومتاح وقت التشغيل في `window.QTEXT_LICENSE`.
+
+- **تغيير النص ممنوع**: نسخ وتوزيع نسخ حرفية مسموح، والتعديل ممنوع. التطبيق يعرض النص كما هو، وأي فصل للبسملة يخصّ طريقة العرض فقط، والآية كاملة تفضل موجودة في `text.js` كما نزلت.
+- **المصدر مذكور وواصل**: سطر تحت صفحة القراءة «النص العثماني من Tanzil Project · رخصة CC BY 3.0» بلينك https://tanzil.net/، وسطر تاني في آخر صفحة فهرس القراءة، ولينك `TANZIL-LICENSE.txt` في المستودع.
+- **لينك تتبّع التحديثات**: https://tanzil.net/updates/ (زي ما الإشعار بيطلب).
+- التحميل الأصلي: https://tanzil.net/pub/download/?quranType=uthmani&outType=txt-2 (اتحمّل في ١٣ ديسمبر ٢٠٢٦، ١٬٣٧٠٬٨٧٨ بايت، ١١٤ سورة و٦٢٣٦ آية). صفحة الترخيص: https://tanzil.net/docs/text_license
