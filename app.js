@@ -85,7 +85,7 @@ function totalSaved() { let t = 0; SAVED.forEach(v => { t += v; }); return t; }
 const keyOf = (rid, mi, sn) => rid + ':' + mi + ':' + sn;
 const urlOf = (rid, mi, sn) => {
   const m = D.reciters.find(r => r.id === rid).moshaf[mi];
-  return m.server + pad3(sn) + '.mp3';
+  return m.tmpl ? m.tmpl.replace('{s}', sn) : m.server + pad3(sn) + '.mp3';
 };
 const knownSize = (rid, mi, sn) => (mi === D.reciters.find(r => r.id === rid).default ? D.sizes[rid + ':' + sn] || 0 : 0);
 
@@ -190,10 +190,13 @@ async function play(rid, mi, sn) {
   document.getElementById('pReciter').textContent = rec.name;
   document.getElementById('pCur').textContent = '٠:٠٠';
   document.getElementById('pDur').textContent = '٠:٠٠';
-  setPlayerState(cached ? 'محفوظة على تليفونك ✓' : 'بيتشغّل من النت…');
+  setPlayerState(rec.stream ? 'بيتشغّل من النت' : (cached ? 'محفوظة على تليفونك ✓' : 'بيتشغّل من النت…'));
+  document.getElementById('pSave').style.display = rec.stream ? 'none' : '';
   markPlaying();
   updateMediaSession(rec, sn);
   try { await audio.play(); } catch (e) { setPlayerState('دوس تشغيل ▶'); }
+
+  if (rec.stream) return;
 
   if (!cached) {
     saveTrack(rid, mi, sn).then(ok => {
@@ -420,7 +423,7 @@ function renderReciter(rid, mi) {
       '<span class="sbody"><span class="sname">' + s.name + '</span>' +
       '<span class="smeta">' + ayahWord(s.ayahs) + ' · ' + s.type + (size ? ' · ' + fmtBytes(size) : '') + '</span></span>' +
       '<span class="sstate' + (SAVED.has(key) ? ' saved' : '') + '">' + st + '</span>' +
-      '<span class="icon-btn dl" data-dl="' + key + '" role="button" aria-label="حفظ السورة">' + ICON.dl + '</span>' +
+      (r.stream ? '' : '<span class="icon-btn dl" data-dl="' + key + '" role="button" aria-label="حفظ السورة">' + ICON.dl + '</span>') +
       '</button>';
   }).join('');
 
@@ -428,7 +431,9 @@ function renderReciter(rid, mi) {
     '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
     '<div><h2 class="page-title">' + r.name + '</h2>' +
     '<p class="page-sub">' + toAr(m.surahs.length) + ' سورة · ' + m.name + (total ? ' · ' + fmtBytes(total) : '') +
-    (r.deceased ? ' · رحمه الله' : '') + '</p></div></div>' +
+    (r.deceased ? ' · رحمه الله' : '') + '</p>' +
+    (r.stream ? '<p class="page-sub stream-note">السور دي بتشتغل بالنت بس — مش بتتحفظ على التليفون</p>' : '') +
+    '</div></div>' +
     chips + '<div class="list">' + rows + '</div>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
