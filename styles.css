@@ -137,3 +137,4 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .empty{color:var(--dim);text-align:center;padding:36px 10px;font-size:14px}
 .foot{color:#5f5b54;font-size:11px;text-align:center;margin-top:26px;line-height:1.8}
 .foot a{color:#7b7568;text-decoration:underline}
+.surah.saved .dl{display:none}

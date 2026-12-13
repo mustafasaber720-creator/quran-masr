@@ -367,10 +367,13 @@ function stateText(key) {
 
 function paintState(key) {
   const nodes = document.querySelectorAll('[data-key="' + key + '"] .sstate');
+  const saved = SAVED.has(key);
   nodes.forEach(n => {
     const t = stateText(key);
     n.textContent = t;
-    n.className = 'sstate' + (SAVED.has(key) ? ' saved' : (ERR.has(key) ? ' err' : ''));
+    n.className = 'sstate' + (saved ? ' saved' : (ERR.has(key) ? ' err' : ''));
+    const row = n.closest('.surah');
+    if (row) row.classList.toggle('saved', saved);
   });
 }
 
@@ -407,6 +410,7 @@ function renderReciter(rid, mi) {
     const size = mi === r.default ? D.sizes[rid + ':' + sn] : 0;
     const st = stateText(key);
     return '<button class="surah' + (cur && cur.rid === rid && cur.mi === mi && cur.sn === sn ? ' playing' : '') +
+      (SAVED.has(key) ? ' saved' : '') +
       '" data-sn="' + sn + '" data-key="' + key + '" type="button">' +
       '<span class="snum">' + toAr(sn) + '</span>' +
       '<span class="sbody"><span class="sname">' + s.name + '</span>' +
