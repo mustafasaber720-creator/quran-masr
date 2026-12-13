@@ -311,8 +311,13 @@ seekEl.addEventListener('change', () => {
 const app = document.getElementById('app');
 let view = 'home';
 let currentRid = null, currentMi = 0;
+const HAS_MUALLEM = D.reciters.some(r => (r.region || 'eg') === 'muallem');
+const TABS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
 let tab = 'eg';
-try { const t = localStorage.getItem('quran-tab'); if (t === 'eg' || t === 'ar') tab = t; } catch (e) { /* ignore */ }
+try {
+  const t = localStorage.getItem('quran-tab');
+  if (TABS.some(x => x[0] === t)) tab = t;
+} catch (e) { /* ignore */ }
 const tabList = () => D.reciters.filter(r => (r.region || 'eg') === tab);
 
 function recRow(r) {
@@ -341,11 +346,10 @@ function renderHome() {
   const isEg = tab === 'eg';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : ' قارئًا عربيًا') + ' · تلاوات كاملة</p></div></header>' +
+    '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : (tab === 'ar' ? ' قارئًا عربيًا' : ' مصحفًا معلمًا')) + ' · ' + (tab === 'muallem' ? 'المصحف المعلم' : 'تلاوات كاملة') + '</p></div></header>' +
     '<div class="orn"></div>' +
     '<div class="tabs" role="tablist">' +
-    '<button class="tab' + (isEg ? ' on' : '') + '" data-tab="eg" role="tab">مصر</button>' +
-    '<button class="tab' + (isEg ? '' : ' on') + '" data-tab="ar" role="tab">العرب</button>' +
+    TABS.map(t => '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>').join('') +
     '</div>' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
