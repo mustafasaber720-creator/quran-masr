@@ -1077,6 +1077,39 @@ function renderPlace(msg) {
   }));
 }
 
+/* ---------------- التفسير الميسر ----------------
+   نص التفسير الميسر لمجمع الملك فهد لطباعة المصحف الشريف، كما هو بلا أي تعديل،
+   ملف لكل سورة يُحمَّل عند الحاجة فقط. نص المصحف نفسه لا يُمس. */
+const TAFSIR_KEY = 'quran-tafsir';
+const TAFSIR_SRC = 'التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف · جميع الحقوق محفوظة له';
+const TAFSIR_MODES = [['off', 'مخفي'], ['tap', 'عند الطلب'], ['always', 'دائمًا']];
+function tafsirMode() {
+  try { const v = localStorage.getItem(TAFSIR_KEY); if (TAFSIR_MODES.some(m => m[0] === v)) return v; } catch (e) { /* ignore */ }
+  return 'tap';
+}
+function setTafsirMode(m) { try { localStorage.setItem(TAFSIR_KEY, m); } catch (e) { /* ignore */ } }
+const TF_LOADING = {};
+function loadTafsir(sn) {
+  window.QTAFSIR = window.QTAFSIR || {};
+  if (window.QTAFSIR[sn]) return Promise.resolve(window.QTAFSIR[sn]);
+  if (TF_LOADING[sn]) return TF_LOADING[sn];
+  TF_LOADING[sn] = loadScript('./tafsir/' + String(sn).padStart(3, '0') + '.js?v=61')
+    .then(() => window.QTAFSIR[sn] || null)
+    .catch(() => { TF_LOADING[sn] = null; return null; });
+  return TF_LOADING[sn];
+}
+function tafsirText(sn, a) {
+  const arr = window.QTAFSIR && window.QTAFSIR[sn];
+  return arr ? (arr[a - 1] || '') : '';
+}
+function fillTafsir(el) {
+  const sn = +el.dataset.s, a = +el.dataset.a;
+  const t = tafsirText(sn, a);
+  el.innerHTML = t ? t + '<span class="tfsrc">' + TAFSIR_SRC + '</span>'
+    : '<span class="tfsrc">التفسير مش موجود في النسخة دي</span>';
+  el.classList.add('filled');
+}
+
 /* ---------------- reading (مصحف مكتوب) ---------------- */
 const MARKS = /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\u08F0-\u08FF]/;
 /* splits the basmala off ayah 1 using the source's own characters:
@@ -1107,8 +1140,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=60'),
-      window.QPAGES ? null : loadScript('./pages.js?v=60')
+      window.QTEXT ? null : loadScript('./text.js?v=61'),
+      window.QPAGES ? null : loadScript('./pages.js?v=61')
     ]).then(() => true);
   }
   return textPromise;
@@ -1156,7 +1189,8 @@ function renderReadList() {
     '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div></header>' +
     '<div class="orn"></div>' +
     tabsHtml() + cont + '<div class="list">' + rows + '</div>' +
-    '<p class="foot">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0 · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
+    '<p class="foot">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0 · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a><br>' +
+    'التفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف — جميع الحقوق محفوظة لمجمع الملك فهد لطباعة المصحف الشريف</p>';
   bindTabs();
   paintTabbar();
 }
@@ -1171,6 +1205,34 @@ function applySkin(sk) {
 
 let turnDir = 0;                       // 1 = next page, -1 = previous
 
+function bindTafsir(ranges, mode) {
+  const btns = document.querySelectorAll('#qtext .tfbtn');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const el = document.getElementById('tf_' + b.dataset.s + '_' + b.dataset.a);
+    if (!el) return;
+    if (!el.classList.contains('filled')) {
+      b.classList.add('busy');
+      loadTafsir(+b.dataset.s).then(() => { b.classList.remove('busy'); fillTafsir(el); el.classList.add('open'); b.classList.add('on'); });
+      return;
+    }
+    const open = el.classList.toggle('open');
+    b.classList.toggle('on', open);
+  }));
+  if (mode === 'always') {
+    const sns = [];
+    ranges.forEach(rg => { if (sns.indexOf(rg[0]) < 0) sns.push(rg[0]); });
+    Promise.all(sns.map(loadTafsir)).then(() => {
+      document.querySelectorAll('#qtext .tfb').forEach(el => { if (!el.classList.contains('filled')) fillTafsir(el); el.classList.add('open'); });
+      document.querySelectorAll('#qtext .tfbtn').forEach(b => b.classList.add('on'));
+    });
+  }
+}
+function tafsirBar(p) {
+  const mode = tafsirMode();
+  return '<div class="tfbar">' + TAFSIR_MODES.map(m =>
+    '<button class="tfchip' + (mode === m[0] ? ' on' : '') + '" data-m="' + m[0] + '" type="button">' + m[1] + '</button>').join('') +
+    '<span class="tfbar-l">التفسير</span></div>';
+}
 function renderPage(p) {
   const tb = document.getElementById('tabbar');
   if (tb) { tb.hidden = true; tb.innerHTML = ''; }
@@ -1194,7 +1256,9 @@ function renderPage(p) {
     '</div></div>' +
     '<div class="pnav"><button id="pPrev" type="button">الصفحة السابقة</button>' +
     '<button id="pNext" type="button">الصفحة التالية</button></div>' +
-    '<p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0</p>';
+    tafsirBar(p) +
+    '<p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0' +
+    (tafsirMode() === 'off' ? '' : '<br>' + TAFSIR_SRC) + '</p>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
   document.getElementById('skinBtn').addEventListener('click', () => {
@@ -1211,6 +1275,10 @@ function renderPage(p) {
   document.getElementById('fsPlus').addEventListener('click', () => setFs(2));
   document.getElementById('pPrev').addEventListener('click', () => { if (p > 1) { turnDir = -1; location.hash = '#/p/' + (p - 1); } });
   document.getElementById('pNext').addEventListener('click', () => { if (p < 604) { turnDir = 1; location.hash = '#/p/' + (p + 1); } });
+  app.querySelectorAll('.tfchip').forEach(b => b.addEventListener('click', () => {
+    setTafsirMode(b.dataset.m);
+    renderPage(p);
+  }));
 
   loadText().then(() => {
     const T = window.QTEXT, P = window.QPAGES, J = window.QJUZ;
@@ -1221,6 +1289,7 @@ function renderPage(p) {
     document.getElementById('footSurah').textContent = names.join(' · ');
 
     let html = '';
+    const tfMode = tafsirMode();
     ranges.forEach(rg => {
       const sn = rg[0], a1 = rg[1], a2 = rg[2];
       if (a1 === 1) {
@@ -1239,10 +1308,13 @@ function renderPage(p) {
           if (sp && sp.rest) body = sp.rest;
         }
         html += '<span class="ayah" id="a' + sn + '_' + a + '">' + body +
-          ' <span class="anum">' + toAr(a) + '</span></span> ';
+          ' <span class="anum">' + toAr(a) + '</span></span>' +
+          (tfMode === 'off' ? '' : '<span class="tfbtn" data-s="' + sn + '" data-a="' + a + '">تفسير</span>' +
+            '<span class="tfb" id="tf_' + sn + '_' + a + '" data-s="' + sn + '" data-a="' + a + '"></span>') + ' ';
       }
     });
     document.getElementById('qtext').innerHTML = html;
+    bindTafsir(ranges, tfMode);
 
     const pageEl = document.getElementById('pageEl');
     if (turnDir) {
