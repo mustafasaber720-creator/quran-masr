@@ -11,9 +11,32 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="./styles.css?v=46">
+<style>
+/* critical paint: the splash and the dark background come before any stylesheet,
+   so a slow phone never sees an unstyled white page */
+html,body{background:#0a1a13;margin:0}
+#splash{
+  position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  background:#0a1a13;color:#f2efe6;pointer-events:none;
+  font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+  opacity:1;transition:opacity .4s ease;
+}
+#splash.out{opacity:0}
+#splash img{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+#splash .t{font-size:30px;font-weight:700;margin:18px 0 0;letter-spacing:.4px;line-height:1.5}
+#splash .t span{color:#d6b26e}
+#splash .v{font-size:14px;color:#8a7346;margin:8px 0 0;letter-spacing:.2px}
+@media (prefers-reduced-motion:reduce){#splash{transition:none}}
+</style>
+<link rel="stylesheet" href="./styles.css?v=47">
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <img src="./icons/icon-192.png" width="112" height="112" alt="">
+  <p class="t">مصحف <span>مصر</span></p>
+  <p class="v">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
+</div>
 <div id="app" class="app"></div>
 
 <section id="player" class="player" hidden aria-label="المشغّل">
@@ -40,7 +63,7 @@
 <nav id="tabbar" class="tabbar" hidden aria-label="الأقسام"></nav>
 
 <audio id="audio" preload="metadata" playsinline></audio>
-<script src="./data.js?v=46"></script>
-<script src="./app.js?v=46"></script>
+<script src="./data.js?v=47"></script>
+<script src="./app.js?v=47"></script>
 </body>
 </html>

@@ -733,8 +733,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=46'),
-      window.QPAGES ? null : loadScript('./pages.js?v=46')
+      window.QTEXT ? null : loadScript('./text.js?v=47'),
+      window.QPAGES ? null : loadScript('./pages.js?v=47')
     ]).then(() => true);
   }
   return textPromise;
@@ -926,10 +926,32 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 
+/* ---------------- welcome splash ----------------
+   painted by index.html before any stylesheet, shown once per launch, and it never
+   gates the app: it leaves when the list is ready or at 1.5s, whichever comes first */
+const splashEl = document.getElementById('splash');
+const splashAt = Date.now();
+const SPLASH_MIN_MS = 700;      // long enough to read, short enough not to be a wall
+const SPLASH_MAX_MS = 1500;     // hard cap: the app is never held behind it
+let splashGone = false;
+function hideSplash() {
+  if (!splashEl || splashGone) return;
+  splashGone = true;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { splashEl.remove(); return; }
+  splashEl.classList.add('out');
+  setTimeout(() => { if (splashEl.parentNode) splashEl.remove(); }, 450);
+}
+function splashListReady() {
+  setTimeout(hideSplash, Math.max(0, SPLASH_MIN_MS - (Date.now() - splashAt)));
+}
+setTimeout(hideSplash, SPLASH_MAX_MS);
+
 /* ---------------- boot ---------------- */
 (function boot() {
   applySkin(currentSkin());
   route();                       // show the app at once, never wait on storage
+  splashListReady();
   loadSaved().then(() => { route(); }).catch(() => {});
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
