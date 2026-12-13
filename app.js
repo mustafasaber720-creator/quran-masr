@@ -129,7 +129,7 @@ async function saveTrack(rid, mi, sn, opts) {
     paintState(key);
     if (cur && keyOf(cur.rid, cur.mi, cur.sn) === key && !SAVED.has(key)) setPlayerState('بيتشغّل من النت · بيتحفظ في الخلفية…');
     try {
-      const resp = await fetch(urlOf(rid, mi, sn), { mode: 'cors' });
+      const resp = await fetch(urlOf(rid, mi, sn), { mode: 'cors', signal: opts.signal });
       if (!resp.ok) throw new Error('http ' + resp.status);
       const len = +(resp.headers.get('Content-Length') || 0);
       const reader = resp.body.getReader();
@@ -532,7 +532,9 @@ function dlBarHtml(rid, mi) {
   const savedN = moshafSavedCount(rid, mi);
   const st = DL.get(dlKey(rid, mi)) || {};
   if (st.running) {
-    return '<div class="dlbar on"><span>بيتنزّل <b>' + toAr(st.done) + ' من ' + toAr(total) + '</b> سورة</span>' +
+    const got = reciterSavedSize(rid);
+    return '<div class="dlbar on"><span>بيتنزّل <b>' + toAr(st.done) + ' من ' + toAr(total) + '</b> · ' +
+      fmtBytes(got) + ' من ' + moshafSizeText(rid, mi) + '</span>' +
       '<button id="dlStop" type="button">إيقاف</button></div>';
   }
   if (savedN === total) {
@@ -562,20 +564,28 @@ function bindDl(rid, mi) {
   const no = document.getElementById('dlNo');
   if (no) no.addEventListener('click', () => { DL.delete(k); paintDl(rid, mi); });
   const stop = document.getElementById('dlStop');
-  if (stop) stop.addEventListener('click', () => { st.stop = true; paintDl(rid, mi); });
+  if (stop) stop.addEventListener('click', () => {
+    st.stop = true;
+    st.running = false;
+    if (st.ac) { try { st.ac.abort(); } catch (e) { /* ignore */ } }
+    paintDl(rid, mi);
+    refreshStoreBar();
+  });
 }
 async function startMushafDownload(rid, mi) {
   const rec = D.reciters.find(r => r.id === rid);
   const m = rec.moshaf[mi];
   const k = dlKey(rid, mi);
-  const st = { done: 0, total: m.surahs.length, running: true, stop: false };
+  const ac = new AbortController();
+  const st = { done: 0, total: m.surahs.length, running: true, stop: false, ac: ac };
   DL.set(k, st);
   paintDl(rid, mi);
   const todo = m.surahs.filter(sn => !SAVED.has(keyOf(rid, mi, sn)));
   const worker = async () => {
     while (todo.length && !st.stop) {
       const sn = todo.shift();
-      await saveTrack(rid, mi, sn);
+      await saveTrack(rid, mi, sn, { signal: ac.signal });
+      if (st.stop) break;
       st.done++;
       paintDl(rid, mi);
       refreshStoreBar();
