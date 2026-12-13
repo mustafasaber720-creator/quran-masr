@@ -735,8 +735,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=52'),
-      window.QPAGES ? null : loadScript('./pages.js?v=52')
+      window.QTEXT ? null : loadScript('./text.js?v=53'),
+      window.QPAGES ? null : loadScript('./pages.js?v=53')
     ]).then(() => true);
   }
   return textPromise;
@@ -938,7 +938,16 @@ let splashAudioStarted = false;
 function playSplashAudio() {
   if (!splashAudio || splashAudioStarted) return;
   splashAudioStarted = true;
-  try { splashAudio.play().catch(() => {}); } catch (e) { /* ignore */ }
+  try {
+    const p = splashAudio.play();
+    /* a browser that blocks autoplay rejects here: allow one retry from a gesture,
+       but only while the splash is still on screen */
+    if (p && p.catch) p.catch(() => { splashAudioStarted = false; });
+  } catch (e) { splashAudioStarted = false; }
+}
+function splashGestureRetry() {
+  if (splashGone || !splashEl || !splashEl.isConnected) return;
+  playSplashAudio();
 }
 function stopSplashAudio() {
   if (!splashAudio) return;
@@ -952,6 +961,8 @@ function hideSplash() {
   if (!splashEl || splashGone) return;
   splashGone = true;
   stopSplashAudio();
+  document.removeEventListener('touchstart', splashGestureRetry);
+  document.removeEventListener('click', splashGestureRetry);
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { splashEl.remove(); return; }
   splashEl.classList.add('out');
@@ -966,6 +977,8 @@ setTimeout(hideSplash, SPLASH_MAX_MS);
 (function boot() {
   applySkin(currentSkin());
   playSplashAudio();
+  document.addEventListener('touchstart', splashGestureRetry, { passive: true });
+  document.addEventListener('click', splashGestureRetry);
   route();                       // show the app at once, never wait on storage
   splashListReady();
   loadSaved().then(() => { route(); }).catch(() => {});
