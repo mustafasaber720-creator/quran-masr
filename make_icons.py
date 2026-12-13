@@ -41,7 +41,7 @@ def artwork(W, bg=True, shrink=1.0):
         o = X(0.035) * k
         d.line([(X(0.50) - o * 0.15, spine_top + o), (X(0.205), out_top + o * 0.9)], fill=GOLD3, width=max(1, lw // 3))
         d.line([(X(0.50) + o * 0.15, spine_top + o), (X(0.795), out_top + o * 0.9)], fill=GOLD3, width=max(1, lw // 3))
-    rosette(d, X(0.50), X(0.235), X(0.048), GOLD2, 8, max(2, lw // 2))
+    rosette(d, X(0.50), X(0.235), 0.048 * A, GOLD2, 8, max(2, lw // 2))
     return im
 
 def icon(size, shrink=1.0):
