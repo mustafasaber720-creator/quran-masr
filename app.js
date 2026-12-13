@@ -46,14 +46,16 @@ const DB = 'quran-masr', ST = 'audio', IX = 'idx';
 let dbp = null;
 function db() {
   if (!dbp) dbp = new Promise((res, rej) => {
+    const to = setTimeout(() => rej(new Error('idb timeout')), 4000);
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => {
       const d = r.result;
       if (!d.objectStoreNames.contains(ST)) d.createObjectStore(ST, { keyPath: 'key' });
       if (!d.objectStoreNames.contains(IX)) d.createObjectStore(IX, { keyPath: 'key' });
     };
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { clearTimeout(to); res(r.result); };
+    r.onerror = () => { clearTimeout(to); rej(r.error); };
+    r.onblocked = () => { clearTimeout(to); rej(new Error('idb blocked')); };
   });
   return dbp;
 }
@@ -482,9 +484,9 @@ function route() {
 window.addEventListener('hashchange', route);
 
 /* ---------------- boot ---------------- */
-(async function boot() {
-  await loadSaved();
-  route();
+(function boot() {
+  route();                       // show the app at once, never wait on storage
+  loadSaved().then(() => { route(); }).catch(() => {});
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
