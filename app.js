@@ -1012,6 +1012,8 @@ function prayerName(k) {
 }
 /* ملف صوت التنبيه: تسجيل واحد لكل صلاة ولكل وقت، بيتشحن مع التطبيق */
 function reminderClip(key, minutes) {
+  /* الفجر ليه منبه خاص بيه من اختياره، بيشتغل مع أي وقت تنبيه */
+  if (key === 'fajr') return 'audio/reminders/fajr-alarm.mp3';
   return 'audio/reminders/' + key + '-' + minutes + '.wav';
 }
 /* حالة إذن عدم الإزعاج بتيجي من الطرف الأصلي؛ في المتصفح تفضل مجهولة */
