@@ -690,8 +690,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=38'),
-      window.QPAGES ? null : loadScript('./pages.js?v=38')
+      window.QTEXT ? null : loadScript('./text.js?v=39'),
+      window.QPAGES ? null : loadScript('./pages.js?v=39')
     ]).then(() => true);
   }
   return textPromise;
@@ -743,22 +743,44 @@ function renderReadList() {
   bindTabs();
 }
 
+function currentSkin() {
+  try { return localStorage.getItem('quran-skin') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+}
+function applySkin(sk) {
+  document.documentElement.setAttribute('data-skin', sk);
+  try { localStorage.setItem('quran-skin', sk); } catch (e) { /* ignore */ }
+}
+
+let turnDir = 0;                       // 1 = next page, -1 = previous
+
 function renderPage(p) {
   p = Math.min(604, Math.max(1, parseInt(p, 10) || 1));
   view = 'page';
   const pos = readPos();
+  const skin = currentSkin();
   app.innerHTML =
-    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
-    '<div><h2 class="page-title">صفحة ' + toAr(p) + '</h2>' +
-    '<p class="page-sub" id="pageSub">الجزء ١</p></div>' +
-    '<span class="fs"><button id="fsMinus" type="button" aria-label="تصغير الخط">أ−</button>' +
-    '<button id="fsPlus" type="button" aria-label="تكبير الخط">أ+</button></span></div>' +
-    '<div class="qtext" id="qtext" style="font-size:' + fontSize() + 'px">جارٍ تحميل الصفحة…</div>' +
+    '<div class="rtop"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<span class="rtitle" id="pageSub">الجزء ١</span>' +
+    '<span class="rbtns">' +
+    '<button id="skinBtn" type="button" aria-label="تبديل الوضع">' + (skin === 'light' ? '☾' : '☀') + '</button>' +
+    '<button id="fsMinus" type="button" aria-label="تصغير الخط">أ−</button>' +
+    '<button id="fsPlus" type="button" aria-label="تكبير الخط">أ+</button>' +
+    '</span></div>' +
+    '<div class="reader"><div class="page" id="pageEl">' +
+    '<div class="phead"><span id="headJuz">الجزء ١</span><span id="pNum">' + toAr(p) + ' / ٦٠٤</span></div>' +
+    '<div class="pbody" id="qtext" style="font-size:' + fontSize() + 'px">جارٍ تحضير الصفحة…</div>' +
+    '<div class="pfoot"><span id="footSurah">—</span><span>صفحة ' + toAr(p) + '</span></div>' +
+    '</div></div>' +
     '<div class="pnav"><button id="pPrev" type="button">الصفحة السابقة</button>' +
-    '<span id="pNum">' + toAr(p) + ' / ٦٠٤</span>' +
+    '<span id="pMid">' + toAr(p) + ' / ٦٠٤</span>' +
     '<button id="pNext" type="button">الصفحة التالية</button></div>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  document.getElementById('skinBtn').addEventListener('click', () => {
+    const next = currentSkin() === 'light' ? 'dark' : 'light';
+    applySkin(next);
+    document.getElementById('skinBtn').textContent = next === 'light' ? '☾' : '☀';
+  });
   const setFs = d => {
     const v = Math.min(40, Math.max(18, fontSize() + d));
     setFontSize(v);
@@ -766,19 +788,24 @@ function renderPage(p) {
   };
   document.getElementById('fsMinus').addEventListener('click', () => setFs(-2));
   document.getElementById('fsPlus').addEventListener('click', () => setFs(2));
-  document.getElementById('pPrev').addEventListener('click', () => { if (p > 1) location.hash = '#/p/' + (p - 1); });
-  document.getElementById('pNext').addEventListener('click', () => { if (p < 604) location.hash = '#/p/' + (p + 1); });
+  document.getElementById('pPrev').addEventListener('click', () => { if (p > 1) { turnDir = -1; location.hash = '#/p/' + (p - 1); } });
+  document.getElementById('pNext').addEventListener('click', () => { if (p < 604) { turnDir = 1; location.hash = '#/p/' + (p + 1); } });
 
   loadText().then(() => {
     const T = window.QTEXT, P = window.QPAGES, J = window.QJUZ;
     const ranges = P[p - 1];
-    document.getElementById('pageSub').textContent = 'الجزء ' + toAr(J[p - 1]);
+    const juzTxt = 'الجزء ' + toAr(J[p - 1]);
+    document.getElementById('pageSub').textContent = juzTxt;
+    document.getElementById('headJuz').textContent = juzTxt;
+    const names = ranges.map(rg => SUR[rg[0]].name.replace('سُورَةُ ', ''));
+    document.getElementById('footSurah').textContent = names.join(' · ');
+
     let html = '';
     ranges.forEach(rg => {
       const sn = rg[0], a1 = rg[1], a2 = rg[2];
       if (a1 === 1) {
         const s = SUR[sn];
-        html += '<div class="shead"><span class="shead-name">' + s.name.replace('سُورَةُ ', '') + '</span>' +
+        html += '<div class="shead"><span class="shead-name">سورة ' + s.name.replace('سُورَةُ ', '') + '</span>' +
           '<span class="shead-meta">' + s.type + ' · ' + ayahWord(s.ayahs) + '</span></div>';
         if (sn !== 9 && sn !== 1) {
           const sp = splitBasmala(T[sn - 1][0]);
@@ -797,7 +824,12 @@ function renderPage(p) {
     });
     document.getElementById('qtext').innerHTML = html;
 
-    if (pos && pos.page === p && pos.ayah) {
+    const pageEl = document.getElementById('pageEl');
+    if (turnDir) {
+      pageEl.classList.add(turnDir > 0 ? 'turn-next' : 'turn-prev');
+      turnDir = 0;
+    }
+    if (pos && pos.page === p && pos.ayah > 1) {
       const el = document.querySelector('#qtext .ayah');
       if (el) el.scrollIntoView({ block: 'start' });
     }
@@ -827,8 +859,8 @@ function renderPage(p) {
       const t1 = e.changedTouches[0];
       const dx = t1.clientX - sx, dy = t1.clientY - sy;
       if (Math.abs(dx) < 60 || Math.abs(dy) > 60) return;
-      if (dx > 0 && p > 1) location.hash = '#/p/' + (p - 1);
-      else if (dx < 0 && p < 604) location.hash = '#/p/' + (p + 1);
+      if (dx > 0 && p > 1) { turnDir = -1; location.hash = '#/p/' + (p - 1); }
+      else if (dx < 0 && p < 604) { turnDir = 1; location.hash = '#/p/' + (p + 1); }
     }, { passive: true });
   }).catch(() => {
     document.getElementById('qtext').textContent = 'الصفحة مش محمّلة — افتح التطبيق والنت شغال مرة واحدة.';
@@ -850,6 +882,7 @@ window.addEventListener('hashchange', route);
 
 /* ---------------- boot ---------------- */
 (function boot() {
+  applySkin(currentSkin());
   route();                       // show the app at once, never wait on storage
   loadSaved().then(() => { route(); }).catch(() => {});
   if ('serviceWorker' in navigator) {
