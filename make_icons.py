@@ -1,59 +1,61 @@
+"""Launcher icon: gold open mushaf on a rehl, deep green tile (chosen concept 3)."""
 from PIL import Image, ImageDraw
 import math
 
-GREEN = (11, 36, 25, 255)       # deep green base
-GREEN2 = (14, 44, 31, 255)
-GOLD = (214, 178, 110, 255)
-GOLD2 = (240, 214, 160, 255)
+GREEN = (10, 34, 24)
+GOLD = (214, 178, 110)
+GOLD2 = (240, 214, 160)
+GOLD3 = (150, 122, 74)
+SS = 4
 
-def star(d, cx, cy, r, rot, width, col):
-    pts = []
-    for k in range(4):
-        a = rot + math.pi / 2 * k + math.pi / 4
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    d.polygon(pts, outline=col, width=width)
+def rosette(d, cx, cy, r, col=GOLD2, petals=8, lw=None):
+    lw = lw or max(2, int(r * 0.14))
+    for k in range(petals):
+        a = 2 * math.pi * k / petals
+        px, py = cx + r * 0.52 * math.cos(a), cy + r * 0.52 * math.sin(a)
+        rr = r * 0.33
+        d.ellipse([px - rr, py - rr, px + rr, py + rr], outline=col, width=lw)
+    d.ellipse([cx - r * 0.15, cy - r * 0.15, cx + r * 0.15, cy + r * 0.15], fill=col)
 
-def medallion(W, maskable=False):
-    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+def artwork(W, bg=True, shrink=1.0):
+    """W = tile size in px. shrink<1 keeps the art inside the adaptive safe zone."""
+    im = Image.new("RGB", (W, W), GREEN) if bg else Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    cx = cy = W / 2
-    lw = max(2, int(W * 0.018))
-    R = W * (0.30 if maskable else 0.345)      # outer ring
-    d.ellipse([cx - R, cy - R, cx + R, cy + R], outline=GOLD, width=lw)
-    r2 = R * 0.86
-    d.ellipse([cx - r2, cy - r2, cx + r2, cy + r2], outline=GOLD, width=max(1, lw // 2))
-    star(d, cx, cy, R * 0.66, 0, lw, GOLD2)
-    star(d, cx, cy, R * 0.66, math.pi / 4, max(1, lw // 2), GOLD)
-    # small open mushaf: two shallow arcs meeting at the spine
-    bw = R * 0.44
-    bh = R * 0.20
-    d.arc([cx - bw, cy - bh, cx, cy + bh], 200, 340, fill=GOLD2, width=lw)
-    d.arc([cx, cy - bh, cx + bw, cy + bh], 200, 340, fill=GOLD2, width=lw)
-    d.line([cx, cy - bh * 0.9, cx, cy + bh * 0.55], fill=GOLD2, width=max(1, lw // 2))
+    # work in a centred box of size A
+    A = W * shrink
+    ox = (W - A) / 2
+    def X(v): return ox + v * A
+    lw = max(2, int(A * 0.020))
+    # rehl (X stand)
+    d.line([(X(0.36), X(0.84)), (X(0.64), X(0.60))], fill=GOLD, width=lw)
+    d.line([(X(0.64), X(0.84)), (X(0.36), X(0.60))], fill=GOLD, width=lw)
+    d.line([(X(0.30), X(0.88)), (X(0.70), X(0.88))], fill=GOLD3, width=max(2, lw // 2))
+    # open mushaf: two page planes meeting at the spine
+    spine_top, spine_bot, out_top, out_bot = X(0.50), X(0.62), X(0.40), X(0.54)
+    left = [(X(0.50), spine_top), (X(0.20), out_top), (X(0.20), out_bot), (X(0.50), spine_bot)]
+    right = [(X(0.50), spine_top), (X(0.80), out_top), (X(0.80), out_bot), (X(0.50), spine_bot)]
+    d.line(left + [left[0]], fill=GOLD2, width=lw, joint="curve")
+    d.line(right + [right[0]], fill=GOLD2, width=lw, joint="curve")
+    d.line([(X(0.50), spine_top), (X(0.50), spine_bot)], fill=GOLD2, width=max(2, lw // 2))
+    for k in (1, 2):
+        o = X(0.035) * k
+        d.line([(X(0.50) - o * 0.15, spine_top + o), (X(0.205), out_top + o * 0.9)], fill=GOLD3, width=max(1, lw // 3))
+        d.line([(X(0.50) + o * 0.15, spine_top + o), (X(0.795), out_top + o * 0.9)], fill=GOLD3, width=max(1, lw // 3))
+    rosette(d, X(0.50), X(0.235), X(0.048), GOLD2, 8, max(2, lw // 2))
     return im
 
-def icon(size, maskable=False):
-    ss = 4
-    W = size * ss
-    bg = Image.new("RGBA", (W, W), GREEN)
-    # faint inner panel for depth without gradients
-    d = ImageDraw.Draw(bg)
-    pad = int(W * (0.14 if maskable else 0.10))
-    d.rectangle([pad, pad, W - pad, W - pad], outline=GREEN2, width=max(1, int(W * 0.004)))
-    fg = medallion(W, maskable)
-    bg.alpha_composite(fg)
-    return bg.resize((size, size), Image.LANCZOS)
+def icon(size, shrink=1.0):
+    W = size * SS
+    return artwork(W, bg=True, shrink=shrink).resize((size, size), Image.LANCZOS)
 
-# launcher icons
-for s, m, name in [(192, False, "icons/icon-192.png"), (512, False, "icons/icon-512.png"),
-                   (512, True, "icons/icon-maskable-512.png"), (180, False, "icons/apple-touch-icon.png")]:
-    icon(s, m).save(name)
+icon(512).save("icons/icon-512.png")
+icon(192).save("icons/icon-192.png")
+icon(180).save("icons/apple-touch-icon.png")
+icon(512, shrink=0.72).save("icons/icon-maskable-512.png")      # inside the maskable safe zone
 
-# adaptive icon layers (432dp canvas, safe zone = inner 66%)
-W = 432 * 3
-bg = Image.new("RGBA", (W, W), GREEN)
-bg.resize((432, 432), Image.LANCZOS).save("icons/icon-background-432.png")
-fg = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-fg.alpha_composite(medallion(W, maskable=True))
-fg.resize((432, 432), Image.LANCZOS).save("icons/icon-foreground-432.png")
+# adaptive layers (Android: 108dp canvas, 72dp safe zone)
+W = 432 * SS
+Image.new("RGB", (432, 432), GREEN).save("icons/icon-background-432.png")
+fg = artwork(W, bg=False, shrink=0.72).resize((432, 432), Image.LANCZOS)
+fg.save("icons/icon-foreground-432.png")
 print("icons written")

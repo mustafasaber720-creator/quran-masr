@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#08150f",
-  "theme_color": "#08150f",
+  "background_color": "#0a2218",
+  "theme_color": "#0a2218",
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -28,12 +28,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "./icons/icon-foreground-432.png",
-      "sizes": "432x432",
-      "type": "image/png",
-      "purpose": "monochrome"
     }
   ]
 }
