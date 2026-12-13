@@ -734,8 +734,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=48'),
-      window.QPAGES ? null : loadScript('./pages.js?v=48')
+      window.QTEXT ? null : loadScript('./text.js?v=49'),
+      window.QPAGES ? null : loadScript('./pages.js?v=49')
     ]).then(() => true);
   }
   return textPromise;
