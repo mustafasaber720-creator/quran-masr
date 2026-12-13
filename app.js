@@ -660,14 +660,27 @@ function renderReciter(rid, mi) {
 }
 
 /* ---------------- reading (مصحف مكتوب) ---------------- */
-const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+const MARKS = /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\u08F0-\u08FF]/;
+/* splits the basmala off ayah 1 using the source's own characters:
+   counts 19 base letters (بسم الله الرحمن الرحيم) past any marks */
+function splitBasmala(txt) {
+  let count = 0, i = 0;
+  for (; i < txt.length && count < 19; i++) {
+    const ch = txt.charAt(i);
+    if (MARKS.test(ch) || ch === ' ') continue;
+    count++;
+  }
+  if (count < 19) return null;
+  while (i < txt.length && (MARKS.test(txt.charAt(i)) || txt.charAt(i) === ' ')) i++;
+  return { basmala: txt.slice(0, i).trim(), rest: txt.slice(i) };
+}
 let textPromise = null;
 function loadText() {
   if (window.QTEXT) return Promise.resolve(window.QTEXT);
   if (!textPromise) {
     textPromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
-      sc.src = './text.js?v=34';
+      sc.src = './text.js?v=35';
       sc.onload = () => res(window.QTEXT);
       sc.onerror = () => rej(new Error('text'));
       document.head.appendChild(sc);
@@ -736,13 +749,17 @@ function renderSurah(sn) {
   loadText().then(T => {
     const ayahs = T[sn - 1];
     let html = '';
+    let basmala = '';
     ayahs.forEach((txt, i) => {
       let body = txt;
-      if (sn !== 1 && sn !== 9 && i === 0 && body.indexOf(BASMALA) === 0) body = body.slice(BASMALA.length).trim();
+      if (i === 0 && sn !== 9) {
+        const sp = splitBasmala(body);
+        if (sp && sp.rest) { basmala = sp.basmala; body = sp.rest; }
+      }
       html += '<span class="ayah" id="a' + (i + 1) + '">' + body +
         ' <span class="anum">' + toAr(i + 1) + '</span></span> ';
     });
-    const basmala = (sn !== 9 && ayahs.length) ? '<div class="basmala">' + BASMALA + '</div>' : '';
+    basmala = basmala ? '<div class="basmala">' + basmala + '</div>' : '';
     document.getElementById('qtext').innerHTML = basmala + '<div class="ayat">' + html + '</div>';
     if (pos && pos.sn === sn && pos.ayah > 1) {
       const el = document.getElementById('a' + pos.ayah);
