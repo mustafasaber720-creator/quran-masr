@@ -364,6 +364,28 @@ try {
 } catch (e) { /* ignore */ }
 const tabList = () => D.reciters.filter(r => (r.region || 'eg') === tab);
 
+const TAB_ICON = {
+  eg: '<svg viewBox="0 0 24 24"><path d="M4 20V12a8 8 0 0 1 16 0v8"/><path d="M4 20h16"/><path d="M12 4v3"/></svg>',
+  ar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.4 2.5 13.2 0 16M12 4c-2.5 2.4-2.5 13.2 0 16"/></svg>',
+  muallem: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.6V16c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.4"/></svg>',
+  read: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5.2 8.4 4.7 5 4.7V18c3.4 0 5.5.5 7 1.8 1.5-1.3 3.6-1.8 7-1.8V4.7c-3.4 0-5.5.5-7 1.8z"/><path d="M12 6.5v13.3"/></svg>'
+};
+function paintTabbar() {
+  const el = document.getElementById('tabbar');
+  if (!el) return;
+  const show = (view === 'home' || view === 'readlist');
+  el.hidden = !show;
+  if (!show) { el.innerHTML = ''; return; }
+  el.innerHTML = TABS.map(t => '<button class="tb' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" type="button">' +
+    TAB_ICON[t[0]] + '<span>' + t[1] + '</span></button>').join('');
+  el.querySelectorAll('.tb').forEach(b => b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
+    if (tab === 'read') renderReadList(); else renderHome();
+    window.scrollTo(0, 0);
+  }));
+}
+
 function tabsHtml() {
   return '<div class="tabs" role="tablist">' +
     TABS.map(t => '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>').join('') +
@@ -385,7 +407,7 @@ function recRow(r) {
     '<span class="rec-badge">' + initial + '</span>' +
     '<span class="rec-body"><span class="rec-name">' + r.name +
     (r.deceased ? ' <span class="tag dead">رحمه الله</span>' : '') + '</span>' +
-    '<span class="rec-meta"><span>' + m.name + '</span></span></span>' +
+    '<span class="rec-meta"><span>' + m.name + '</span><span>' + toAr(m.surahs.length) + ' سورة</span></span></span>' +
     '<span class="chev">‹</span></a>';
 }
 
@@ -424,7 +446,7 @@ function renderHome() {
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : (tab === 'ar' ? ' قارئًا عربيًا' : ' مصحفًا معلمًا')) + ' · ' + (tab === 'muallem' ? 'المصحف المعلم' : 'تلاوات كاملة') + '</p></div></header>' +
     '<div class="orn"></div>' +
-    tabsHtml() +
+    '' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
@@ -432,6 +454,7 @@ function renderHome() {
     'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
 
   bindTabs();
+  paintTabbar();
 
   const q = document.getElementById('q');
   q.addEventListener('input', () => {
@@ -607,6 +630,8 @@ async function startMushafDownload(rid, mi) {
 }
 
 function renderReciter(rid, mi) {
+  const tb = document.getElementById('tabbar');
+  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
   const r = D.reciters.find(x => x.id === rid);
   if (!r) { location.hash = '#/'; return; }
   view = 'reciter';
@@ -690,8 +715,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=39'),
-      window.QPAGES ? null : loadScript('./pages.js?v=39')
+      window.QTEXT ? null : loadScript('./text.js?v=40'),
+      window.QPAGES ? null : loadScript('./pages.js?v=40')
     ]).then(() => true);
   }
   return textPromise;
@@ -741,6 +766,7 @@ function renderReadList() {
     tabsHtml() + cont + '<div class="list">' + rows + '</div>' +
     '<p class="foot">النص العثماني من <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a> · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
   bindTabs();
+  paintTabbar();
 }
 
 function currentSkin() {
@@ -754,6 +780,8 @@ function applySkin(sk) {
 let turnDir = 0;                       // 1 = next page, -1 = previous
 
 function renderPage(p) {
+  const tb = document.getElementById('tabbar');
+  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
   p = Math.min(604, Math.max(1, parseInt(p, 10) || 1));
   view = 'page';
   const pos = readPos();
