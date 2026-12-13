@@ -356,13 +356,27 @@ const app = document.getElementById('app');
 let view = 'home';
 let currentRid = null, currentMi = 0;
 const HAS_MUALLEM = D.reciters.some(r => (r.region || 'eg') === 'muallem');
-const TABS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
+const TABS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []).concat([['read', 'قراءة']]);
 let tab = 'eg';
 try {
   const t = localStorage.getItem('quran-tab');
   if (TABS.some(x => x[0] === t)) tab = t;
 } catch (e) { /* ignore */ }
 const tabList = () => D.reciters.filter(r => (r.region || 'eg') === tab);
+
+function tabsHtml() {
+  return '<div class="tabs" role="tablist">' +
+    TABS.map(t => '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>').join('') +
+    '</div>';
+}
+function bindTabs() {
+  app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
+    if (tab === 'read') renderReadList(); else renderHome();
+    window.scrollTo(0, 0);
+  }));
+}
 
 function recRow(r) {
   const m = r.moshaf[r.default];
@@ -403,27 +417,21 @@ function renderHome() {
   view = 'home';
   currentRid = null;
   storeRid = null;
+  if (tab === 'read') { renderReadList(); return; }
   const list = tabList();
   const isEg = tab === 'eg';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">' + toAr(list.length) + (isEg ? ' قارئًا مصريًا' : (tab === 'ar' ? ' قارئًا عربيًا' : ' مصحفًا معلمًا')) + ' · ' + (tab === 'muallem' ? 'المصحف المعلم' : 'تلاوات كاملة') + '</p></div></header>' +
     '<div class="orn"></div>' +
-    '<div class="tabs" role="tablist">' +
-    TABS.map(t => '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>').join('') +
-    '</div>' +
+    tabsHtml() +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
     'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
 
-  app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
-    tab = b.dataset.tab;
-    try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
-    renderHome();
-    window.scrollTo(0, 0);
-  }));
+  bindTabs();
 
   const q = document.getElementById('q');
   q.addEventListener('input', () => {
@@ -651,11 +659,121 @@ function renderReciter(rid, mi) {
   });
 }
 
+/* ---------------- reading (مصحف مكتوب) ---------------- */
+const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+let textPromise = null;
+function loadText() {
+  if (window.QTEXT) return Promise.resolve(window.QTEXT);
+  if (!textPromise) {
+    textPromise = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = './text.js?v=34';
+      sc.onload = () => res(window.QTEXT);
+      sc.onerror = () => rej(new Error('text'));
+      document.head.appendChild(sc);
+    });
+  }
+  return textPromise;
+}
+function readPos() {
+  try { return JSON.parse(localStorage.getItem('quran-read') || 'null'); } catch (e) { return null; }
+}
+function saveReadPos(sn, ayah) {
+  try { localStorage.setItem('quran-read', JSON.stringify({ sn: sn, ayah: ayah || 1 })); } catch (e) { /* ignore */ }
+}
+function fontSize() {
+  const v = parseInt(localStorage.getItem('quran-fs') || '24', 10);
+  return (v >= 18 && v <= 40) ? v : 24;
+}
+function setFontSize(v) {
+  try { localStorage.setItem('quran-fs', String(v)); } catch (e) { /* ignore */ }
+}
+
+function renderReadList() {
+  view = 'readlist';
+  currentRid = null;
+  storeRid = null;
+  const pos = readPos();
+  const cont = pos && SUR[pos.sn]
+    ? '<a class="cont" href="#/s/' + pos.sn + '"><span>كمّل القراءة من <b>سورة ' + SUR[pos.sn].name.replace('سُورَةُ ', '') + '</b> · آية ' + toAr(pos.ayah) + '</span><span class="chev">‹</span></a>'
+    : '';
+  const rows = D.surahs.map(s =>
+    '<a class="srow" href="#/s/' + s.n + '"><span class="snum">' + toAr(s.n) + '</span>' +
+    '<span class="sbody"><span class="sname">' + s.name.replace('سُورَةُ ', '') + '</span>' +
+    '<span class="smeta">' + s.type + ' · ' + ayahWord(s.ayahs) + '</span></span>' +
+    '<span class="chev">‹</span></a>').join('');
+  app.innerHTML =
+    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية</p></div></header>' +
+    '<div class="orn"></div>' +
+    tabsHtml() + cont + '<div class="list">' + rows + '</div>' +
+    '<p class="foot">النص العثماني من <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></p>';
+  bindTabs();
+}
+
+function renderSurah(sn) {
+  const s = SUR[sn];
+  if (!s) { location.hash = '#/'; return; }
+  view = 'surah';
+  const pos = readPos();
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">' + s.name.replace('سُورَةُ ', '') + '</h2>' +
+    '<p class="page-sub">' + s.type + ' · ' + ayahWord(s.ayahs) + '</p></div>' +
+    '<span class="fs"><button id="fsMinus" type="button" aria-label="تصغير الخط">أ−</button>' +
+    '<button id="fsPlus" type="button" aria-label="تكبير الخط">أ+</button></span></div>' +
+    '<div class="qtext" id="qtext" style="font-size:' + fontSize() + 'px">جارٍ تحميل النص…</div>';
+
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  const setFs = d => {
+    const v = Math.min(40, Math.max(18, fontSize() + d));
+    setFontSize(v);
+    document.getElementById('qtext').style.fontSize = v + 'px';
+  };
+  document.getElementById('fsMinus').addEventListener('click', () => setFs(-2));
+  document.getElementById('fsPlus').addEventListener('click', () => setFs(2));
+
+  loadText().then(T => {
+    const ayahs = T[sn - 1];
+    let html = '';
+    ayahs.forEach((txt, i) => {
+      let body = txt;
+      if (sn !== 1 && sn !== 9 && i === 0 && body.indexOf(BASMALA) === 0) body = body.slice(BASMALA.length).trim();
+      html += '<span class="ayah" id="a' + (i + 1) + '">' + body +
+        ' <span class="anum">' + toAr(i + 1) + '</span></span> ';
+    });
+    const basmala = (sn !== 9 && ayahs.length) ? '<div class="basmala">' + BASMALA + '</div>' : '';
+    document.getElementById('qtext').innerHTML = basmala + '<div class="ayat">' + html + '</div>';
+    if (pos && pos.sn === sn && pos.ayah > 1) {
+      const el = document.getElementById('a' + pos.ayah);
+      if (el) el.scrollIntoView({ block: 'center' });
+    }
+    let last = 1, t = 0;
+    window.addEventListener('scroll', () => {
+      if (t) return;
+      t = setTimeout(() => {
+        t = 0;
+        const nodes = document.querySelectorAll('#qtext .ayah');
+        let cur = 1;
+        for (let i = 0; i < nodes.length; i++) {
+          if (nodes[i].getBoundingClientRect().top <= 120) cur = i + 1; else break;
+        }
+        if (cur !== last) { last = cur; saveReadPos(sn, cur); }
+      }, 400);
+    });
+    saveReadPos(sn, (pos && pos.sn === sn) ? pos.ayah : 1);
+  }).catch(() => {
+    document.getElementById('qtext').textContent = 'النص مش محمّل — افتح التطبيق والنت شغال مرة واحدة.';
+  });
+}
+
 /* ---------------- router ---------------- */
 function route() {
   const h = location.hash || '#/';
-  const m = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
-  if (m) renderReciter(+m[1], m[2] != null ? +m[2] : null);
+  const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
+  const ms = h.match(/^#\/s\/(\d+)/);
+  if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
+  else if (ms) renderSurah(+ms[1]);
   else renderHome();
 }
 window.addEventListener('hashchange', route);

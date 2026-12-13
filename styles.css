@@ -171,3 +171,43 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .fchip.primary{border-color:var(--gold-dim);color:var(--gold2)}
 .fchip.on{background:rgba(214,178,110,.16);border-color:var(--gold);color:var(--gold2);font-weight:600}
 .rec-count{color:#cfc6b3}
+
+/* ---------- reading view ---------- */
+.srow{
+  display:flex;align-items:center;gap:14px;padding:13px 14px;border-radius:var(--r);
+  background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+  text-decoration:none;color:inherit;
+}
+.srow:hover{border-color:var(--gold-dim)}
+.srow .snum{
+  flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  border:1px solid var(--gold-dim);color:var(--gold2);font-size:15px;font-weight:600;
+  background:radial-gradient(120% 120% at 30% 20%, rgba(214,178,110,.16), rgba(214,178,110,.03));
+}
+.srow .sbody{flex:1;min-width:0}
+.srow .sname{font-size:16.5px;font-weight:600;display:block}
+.srow .smeta{color:var(--dim);font-size:12px;margin-top:2px;display:block}
+.cont{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:1px solid var(--gold-dim);border-radius:14px;padding:12px 14px;margin:0 0 16px;
+  background:var(--bg2);color:var(--ink);font-size:13.5px;text-decoration:none;
+}
+.cont b{color:var(--gold)}
+.fs{display:flex;gap:6px;margin-inline-start:auto;flex:0 0 auto}
+.fs button{
+  border:1px solid var(--line);background:var(--card);color:var(--gold);border-radius:10px;
+  padding:6px 10px;font-size:13px;font-family:inherit;cursor:pointer;
+}
+.qtext{
+  background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+  border-radius:16px;padding:20px 18px;line-height:2.15;color:var(--ink);
+  text-align:justify;word-spacing:.06em;
+}
+.qtext .basmala{text-align:center;color:var(--gold);margin:0 0 16px;font-size:1em}
+.qtext .ayat{display:block}
+.qtext .ayah{display:inline}
+.qtext .anum{
+  display:inline-block;color:var(--gold);font-size:.58em;line-height:1;
+  border:1px solid var(--gold-dim);border-radius:999px;padding:2px 7px;margin:0 3px;
+  vertical-align:middle;white-space:nowrap;
+}
