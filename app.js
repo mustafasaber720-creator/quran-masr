@@ -4,6 +4,9 @@
 const D = window.QURAN;
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
+const COLL = new Intl.Collator('ar', { sensitivity: 'base' });
+const sortKey = n => n.replace(/^ال/, '').trim();
+D.reciters.sort((a, b) => COLL.compare(sortKey(a.name), sortKey(b.name)));
 const SUR = {};
 D.surahs.forEach(s => { SUR[s.n] = s; });
 const pad3 = n => String(n).padStart(3, '0');
