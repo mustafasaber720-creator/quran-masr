@@ -117,6 +117,7 @@ async function saveTrack(rid, mi, sn, opts) {
     }
     PROGRESS.set(key, 0);
     paintState(key);
+    if (cur && keyOf(cur.rid, cur.mi, cur.sn) === key && !SAVED.has(key)) setPlayerState('بيتشغّل من النت · بيتحفظ في الخلفية…');
     try {
       const resp = await fetch(urlOf(rid, mi, sn), { mode: 'cors' });
       if (!resp.ok) throw new Error('http ' + resp.status);
@@ -174,6 +175,7 @@ async function play(rid, mi, sn) {
   cur = { rid: rid, mi: mi, sn: sn };
 
   const key = keyOf(rid, mi, sn);
+  autosaveFor = null;
   if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
 
   let src = null, cached = null;
@@ -197,18 +199,31 @@ async function play(rid, mi, sn) {
   try { await audio.play(); } catch (e) { setPlayerState('دوس تشغيل ▶'); }
 
   if (rec.stream) return;
+  if (cached) prefetchNext();
+}
 
-  if (!cached) {
-    saveTrack(rid, mi, sn).then(ok => {
-      if (ok) {
-        const nxt = queue[qIdx + 1];
-        if (nxt && isWifi() && !SAVED.has(keyOf(rid, mi, nxt))) saveTrack(rid, mi, nxt);
-      }
-    });
-  } else {
-    const nxt = queue[qIdx + 1];
-    if (nxt && isWifi() && !SAVED.has(keyOf(rid, mi, nxt))) saveTrack(rid, mi, nxt);
-  }
+/* auto-cache: only after sound is actually coming out, so streaming is never starved */
+let autosaveFor = null;
+function prefetchNext() {
+  if (!cur || !isWifi()) return;
+  const nxt = queue[qIdx + 1];
+  if (!nxt) return;
+  const k = keyOf(cur.rid, cur.mi, nxt);
+  if (!SAVED.has(k) && !INFLIGHT.has(k)) saveTrack(cur.rid, cur.mi, nxt);
+}
+function scheduleAutoSave() {
+  if (!cur) return;
+  const rec = D.reciters.find(r => r.id === cur.rid);
+  if (!rec || rec.stream) return;
+  const key = keyOf(cur.rid, cur.mi, cur.sn);
+  if (SAVED.has(key) || INFLIGHT.has(key) || autosaveFor === key) return;
+  autosaveFor = key;
+  setTimeout(() => {
+    if (!cur) return;
+    if (keyOf(cur.rid, cur.mi, cur.sn) !== key) return;
+    if (SAVED.has(key) || INFLIGHT.has(key)) return;
+    saveTrack(cur.rid, cur.mi, cur.sn).then(ok => { if (ok) prefetchNext(); });
+  }, 1800);
 }
 
 function nextTrack(dir) {
@@ -258,6 +273,7 @@ audio.addEventListener('timeupdate', () => {
   document.getElementById('pCur').textContent = fmtTime(audio.currentTime);
 });
 audio.addEventListener('play', () => { document.getElementById('pPlay').innerHTML = ICON.pause; });
+audio.addEventListener('playing', () => { scheduleAutoSave(); });
 audio.addEventListener('pause', () => { document.getElementById('pPlay').innerHTML = ICON.play; });
 audio.addEventListener('ended', () => { nextTrack(1); });
 audio.addEventListener('error', () => {
@@ -439,7 +455,6 @@ function renderReciter(rid, mi) {
       '<span class="sbody"><span class="sname">' + s.name + '</span>' +
       '<span class="smeta">' + ayahWord(s.ayahs) + ' · ' + s.type + (size ? ' · ' + fmtBytes(size) : '') + '</span></span>' +
       '<span class="sstate' + (SAVED.has(key) ? ' saved' : '') + '">' + st + '</span>' +
-      (r.stream ? '' : '<span class="icon-btn dl" data-dl="' + key + '" role="button" aria-label="حفظ السورة">' + ICON.dl + '</span>') +
       '</button>';
   }).join('');
 
@@ -450,29 +465,17 @@ function renderReciter(rid, mi) {
     (r.deceased ? ' · رحمه الله' : '') + '</p>' +
     (r.stream ? '<p class="page-sub stream-note">السور دي بتشتغل بالنت بس — مش بتتحفظ على التليفون</p>' : '') +
     '</div></div>' +
-    chips + '<div class="list">' + rows + '</div>';
+    chips + storeBarHtml() + '<div class="list">' + rows + '</div>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  bindClear();
 
   app.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
     location.hash = '#/r/' + rid + '/' + c.dataset.mi;
   }));
 
   app.querySelectorAll('.surah').forEach(row => {
-    row.addEventListener('click', ev => {
-      if (ev.target.closest('[data-dl]')) return;
-      play(rid, mi, +row.dataset.sn);
-    });
-  });
-  app.querySelectorAll('[data-dl]').forEach(b => {
-    b.addEventListener('click', async ev => {
-      ev.stopPropagation();
-      const key = b.dataset.dl;
-      if (SAVED.has(key)) return;
-      const parts = key.split(':');
-      const ok = await saveTrack(+parts[0], +parts[1], +parts[2], { force: true });
-      if (!ok && ERR.has(key)) setPlayerState('فشل التنزيل — جرّب تاني');
-    });
+    row.addEventListener('click', () => play(rid, mi, +row.dataset.sn));
   });
 }
 
