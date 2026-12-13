@@ -50,6 +50,9 @@
 .ded span{display:block}
 .alt{display:inline-block;margin:16px 0 0;color:var(--gold);font-size:16.5px;
     text-decoration:underline;text-underline-offset:4px}
+  .mute{display:block;margin:14px auto 0;background:none;border:1px solid var(--line);color:var(--dim);
+    border-radius:999px;padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer}
+  .mute[hidden]{display:none}
   .tz{color:#6d6a63;font-size:13.5px;margin:26px 0 0;line-height:1.8}
   .tz a{color:#8a8378}
 </style>
@@ -74,7 +77,40 @@
 
   <p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>
 
+
+  <button id="mute" class="mute" type="button" aria-pressed="false" hidden>كتم الصوت</button>
+  <audio id="verse" src="../audio/wirattil.mp3" preload="none" playsinline></audio>
+
   <p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة <a href="../TANZIL-LICENSE.txt">CC BY 3.0</a></p>
 </main>
+<script>
+(function(){
+  var a=document.getElementById('verse'), b=document.getElementById('mute');
+  var started=false, muted=false;
+  function tryPlay(){
+    if(started||!a) return;
+    started=true;
+    a.volume=1;
+    var p=a.play();
+    if(p&&p.catch){ p.catch(function(){ started=false; }); }   // refused: allow the first tap to retry
+  }
+  if(a){
+    a.addEventListener('playing',function(){ if(b) b.hidden=false; });
+    a.addEventListener('error',function(){ if(b) b.hidden=true; });
+  }
+  if(b){
+    b.addEventListener('click',function(ev){
+      ev.stopPropagation(); ev.preventDefault();
+      muted=!muted; a.muted=muted;
+      b.setAttribute('aria-pressed',muted?'true':'false');
+      b.textContent=muted?'شغّل الصوت':'كتم الصوت';
+    });
+  }
+  tryPlay();
+  function firstTouch(){ tryPlay(); }
+  document.addEventListener('touchstart',firstTouch,{once:true,passive:true});
+  document.addEventListener('click',firstTouch,{once:true});
+})();
+</script>
 </body>
 </html>

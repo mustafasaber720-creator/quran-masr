@@ -175,6 +175,7 @@ let scrubbing = false;
 function trackUrlNow() { return cur ? urlOf(cur.rid, cur.mi, cur.sn) : ''; }
 
 async function play(rid, mi, sn) {
+  stopSplashAudio();   // a surah always wins over the splash verse
   const rec = D.reciters.find(r => r.id === rid);
   if (!rec) return;
   const m = rec.moshaf[mi];
@@ -734,8 +735,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=51'),
-      window.QPAGES ? null : loadScript('./pages.js?v=51')
+      window.QTEXT ? null : loadScript('./text.js?v=52'),
+      window.QPAGES ? null : loadScript('./pages.js?v=52')
     ]).then(() => true);
   }
   return textPromise;
@@ -931,6 +932,18 @@ window.addEventListener('hashchange', route);
    painted by index.html before any stylesheet, shown once per launch, and it never
    gates the app: it leaves when the list is ready or at 1.5s, whichever comes first */
 const splashEl = document.getElementById('splash');
+/* the verse, once per launch, only while the splash is up */
+const splashAudio = document.getElementById('splashAudio');
+let splashAudioStarted = false;
+function playSplashAudio() {
+  if (!splashAudio || splashAudioStarted) return;
+  splashAudioStarted = true;
+  try { splashAudio.play().catch(() => {}); } catch (e) { /* ignore */ }
+}
+function stopSplashAudio() {
+  if (!splashAudio) return;
+  try { if (!splashAudio.paused) splashAudio.pause(); } catch (e) { /* ignore */ }
+}
 const splashAt = Date.now();
 const SPLASH_MIN_MS = 5000;     // his call: five seconds, then fade
 const SPLASH_MAX_MS = 5500;     // hard cap: the app is never held behind it
@@ -938,6 +951,7 @@ let splashGone = false;
 function hideSplash() {
   if (!splashEl || splashGone) return;
   splashGone = true;
+  stopSplashAudio();
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { splashEl.remove(); return; }
   splashEl.classList.add('out');
@@ -951,6 +965,7 @@ setTimeout(hideSplash, SPLASH_MAX_MS);
 /* ---------------- boot ---------------- */
 (function boot() {
   applySkin(currentSkin());
+  playSplashAudio();
   route();                       // show the app at once, never wait on storage
   splashListReady();
   loadSaved().then(() => { route(); }).catch(() => {});
