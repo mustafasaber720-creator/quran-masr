@@ -198,6 +198,7 @@ async function play(rid, mi, sn) {
   }
   audio.src = src;
   playerEl.hidden = false;
+  requestAnimationFrame(measureBottomPad);
   document.getElementById('pSurah').textContent = 'سورة ' + SUR[sn].name;
   document.getElementById('pReciter').textContent = rec.name;
   document.getElementById('pCur').textContent = '٠:٠٠';
@@ -331,6 +332,7 @@ function closePlayer() {
   try { audio.load(); } catch (e) { /* ignore */ }
   clearMediaSession();
   playerEl.hidden = true;
+  requestAnimationFrame(measureBottomPad);
   cur = null;
   queue = [];
   qIdx = -1;
@@ -370,6 +372,17 @@ const TAB_ICON = {
   muallem: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.6V16c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.4"/></svg>',
   read: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5.2 8.4 4.7 5 4.7V18c3.4 0 5.5.5 7 1.8 1.5-1.3 3.6-1.8 7-1.8V4.7c-3.4 0-5.5.5-7 1.8z"/><path d="M12 6.5v13.3"/></svg>'
 };
+/* keep page content clear of the fixed bottom chrome: the tab bar, or the player
+   sheet while it is open. Measured, not guessed, so a notch inset or a taller bar
+   can never hide the last row again. */
+function measureBottomPad() {
+  const tb = document.getElementById('tabbar');
+  const bar = (tb && !tb.hidden) ? tb.offsetHeight : 0;
+  const pl = (playerEl && !playerEl.hidden) ? playerEl.offsetHeight : 0;
+  const pad = Math.max(bar, pl, 40) + 26;
+  document.documentElement.style.setProperty('--bottom-pad', pad + 'px');
+}
+
 function paintTabbar() {
   const el = document.getElementById('tabbar');
   if (!el) return;
@@ -384,6 +397,7 @@ function paintTabbar() {
     if (tab === 'read') renderReadList(); else renderHome();
     window.scrollTo(0, 0);
   }));
+  requestAnimationFrame(measureBottomPad);
 }
 
 function tabsHtml() {
@@ -632,6 +646,7 @@ async function startMushafDownload(rid, mi) {
 function renderReciter(rid, mi) {
   const tb = document.getElementById('tabbar');
   if (tb) { tb.hidden = true; tb.innerHTML = ''; }
+  requestAnimationFrame(measureBottomPad);
   const r = D.reciters.find(x => x.id === rid);
   if (!r) { location.hash = '#/'; return; }
   view = 'reciter';
@@ -715,8 +730,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=42'),
-      window.QPAGES ? null : loadScript('./pages.js?v=42')
+      window.QTEXT ? null : loadScript('./text.js?v=43'),
+      window.QPAGES ? null : loadScript('./pages.js?v=43')
     ]).then(() => true);
   }
   return textPromise;
@@ -782,6 +797,7 @@ let turnDir = 0;                       // 1 = next page, -1 = previous
 function renderPage(p) {
   const tb = document.getElementById('tabbar');
   if (tb) { tb.hidden = true; tb.innerHTML = ''; }
+  requestAnimationFrame(measureBottomPad);
   p = Math.min(604, Math.max(1, parseInt(p, 10) || 1));
   view = 'page';
   const pos = readPos();
@@ -916,3 +932,8 @@ window.addEventListener('hashchange', route);
   }
 })();
 })();
+
+/* the bar and the sheet change height with the device inset and orientation */
+addEventListener('resize', measureBottomPad);
+addEventListener('orientationchange', () => setTimeout(measureBottomPad, 250));
+document.addEventListener('DOMContentLoaded', measureBottomPad);
