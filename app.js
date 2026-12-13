@@ -463,6 +463,7 @@ function renderHome() {
     '' +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
+    '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
     'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
 
@@ -733,8 +734,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=47'),
-      window.QPAGES ? null : loadScript('./pages.js?v=47')
+      window.QTEXT ? null : loadScript('./text.js?v=48'),
+      window.QPAGES ? null : loadScript('./pages.js?v=48')
     ]).then(() => true);
   }
   return textPromise;
