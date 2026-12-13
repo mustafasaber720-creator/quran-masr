@@ -362,20 +362,29 @@ const app = document.getElementById('app');
 let view = 'home';
 let currentRid = null, currentMi = 0;
 const HAS_MUALLEM = D.reciters.some(r => (r.region || 'eg') === 'muallem');
-const TABS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []).concat([['adhkar', 'أذكار'], ['read', 'قراءة']]);
-let tab = 'eg';
+/* six tabs, one bar: كل قسم في ضغطة واحدة من أي مكان */
+const TABS = [['home', 'الرئيسية'], ['reciters', 'القراء'], ['read', 'قراءة'], ['adhkar', 'أذكار'], ['qibla', 'القبلة'], ['prayer', 'الصلاة']];
+const TAB_HASH = { home: '#/', reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qibla: '#/qibla', prayer: '#/prayer' };
+const REGIONS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
+let tab = 'home';
+let region = 'eg';
 try {
   const t = localStorage.getItem('quran-tab');
-  if (TABS.some(x => x[0] === t)) tab = t;
+  /* the old bar used the region itself as the tab: keep his place after the update */
+  if (t === 'eg' || t === 'ar' || t === 'muallem') { region = t; tab = 'reciters'; }
+  else if (TABS.some(x => x[0] === t)) tab = t;
+  const rg = localStorage.getItem('quran-region');
+  if (REGIONS.some(x => x[0] === rg)) region = rg;
 } catch (e) { /* ignore */ }
-const tabList = () => D.reciters.filter(r => (r.region || 'eg') === tab);
+const tabList = () => D.reciters.filter(r => (r.region || 'eg') === region);
 
 const TAB_ICON = {
-  eg: '<svg viewBox="0 0 24 24"><path d="M4 20V12a8 8 0 0 1 16 0v8"/><path d="M4 20h16"/><path d="M12 4v3"/></svg>',
-  ar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.4 2.5 13.2 0 16M12 4c-2.5 2.4-2.5 13.2 0 16"/></svg>',
-  muallem: '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.6V16c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.4"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M4 11.4 12 4.4l8 7"/><path d="M6.4 10v9.6h11.2V10"/></svg>',
+  reciters: '<svg viewBox="0 0 24 24"><rect x="9.2" y="3.4" width="5.6" height="9.4" rx="2.8"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0"/><path d="M12 17.4V20.6"/></svg>',
+  read: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5.2 8.4 4.7 5 4.7V18c3.4 0 5.5.5 7 1.8 1.5-1.3 3.6-1.8 7-1.8V4.7c-3.4 0-5.5.5-7 1.8z"/><path d="M12 6.5v13.3"/></svg>',
   adhkar: '<svg viewBox="0 0 24 24"><path d="M12 4.5c-1.6 0-2.9 1.5-2.9 3.4 0 1.9 1.3 3.4 2.9 3.4s2.9-1.5 2.9-3.4c0-1.9-1.3-3.4-2.9-3.4z"/><path d="M5.2 19.5c0-2.6 3-4.7 6.8-4.7s6.8 2.1 6.8 4.7"/></svg>',
-  read: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5.2 8.4 4.7 5 4.7V18c3.4 0 5.5.5 7 1.8 1.5-1.3 3.6-1.8 7-1.8V4.7c-3.4 0-5.5.5-7 1.8z"/><path d="M12 6.5v13.3"/></svg>'
+  qibla: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M15.4 8.6 13.5 13.5 8.6 15.4 10.5 10.5z"/></svg>',
+  prayer: '<svg viewBox="0 0 24 24"><path d="M4 20V12a8 8 0 0 1 16 0v8"/><path d="M4 20h16"/><path d="M12 4v3"/></svg>'
 };
 /* keep page content clear of the fixed bottom chrome: the tab bar, or the player
    sheet while it is open. Measured, not guessed, so a notch inset or a taller bar
@@ -391,32 +400,32 @@ function measureBottomPad() {
 function paintTabbar() {
   const el = document.getElementById('tabbar');
   if (!el) return;
-  const show = (view === 'home' || view === 'readlist' || view === 'adhkar');
+  const show = (view === 'home' || view === 'reciters' || view === 'readlist' ||
+    view === 'adhkar' || view === 'qibla' || view === 'prayer');
   el.hidden = !show;
   if (!show) { el.innerHTML = ''; return; }
-  el.innerHTML = TABS.map(t => '<button class="tb' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" type="button">' +
+  el.innerHTML = TABS.map(t => '<button class="tb' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" type="button" aria-label="' + t[1] + '">' +
     TAB_ICON[t[0]] + '<span>' + t[1] + '</span></button>').join('');
   el.querySelectorAll('.tb').forEach(b => b.addEventListener('click', () => {
-    tab = b.dataset.tab;
-    try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
-    if (tab !== 'adhkar') stopAdhkar();
-    if (tab === 'adhkar') renderAdhkarList(); else if (tab === 'read') renderReadList(); else renderHome();
+    const id = b.dataset.tab;
+    stopAdhanPreview();
+    if (TAB_HASH[id] !== (location.hash || '#/')) location.hash = TAB_HASH[id];
     window.scrollTo(0, 0);
   }));
   requestAnimationFrame(measureBottomPad);
 }
 
-function tabsHtml() {
-  return '<div class="tabs" role="tablist">' +
-    TABS.map(t => '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" role="tab">' + t[1] + '</button>').join('') +
-    '</div>';
+/* the reciters tab keeps the مصر / العرب / المعلم split, as chips inside it */
+function regionChips() {
+  if (REGIONS.length < 2) return '';
+  return '<div class="tabs" role="tablist">' + REGIONS.map(r =>
+    '<button class="tab' + (r[0] === region ? ' on' : '') + '" data-region="' + r[0] + '" role="tab" type="button">' + r[1] + '</button>').join('') + '</div>';
 }
-function bindTabs() {
-  app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
-    tab = b.dataset.tab;
-    try { localStorage.setItem('quran-tab', tab); } catch (e) { /* ignore */ }
-    if (tab !== 'adhkar') stopAdhkar();
-    if (tab === 'adhkar') renderAdhkarList(); else if (tab === 'read') renderReadList(); else renderHome();
+function bindRegionChips() {
+  app.querySelectorAll('.tab[data-region]').forEach(b => b.addEventListener('click', () => {
+    region = b.dataset.region;
+    try { localStorage.setItem('quran-region', region); } catch (e) { /* ignore */ }
+    renderReciters();
     window.scrollTo(0, 0);
   }));
 }
@@ -458,41 +467,29 @@ function storeFootHtml(rid) {
 
 function renderHome() {
   view = 'home';
+  tab = 'home';
   currentRid = null;
   storeRid = null;
-  if (tab === 'adhkar') { renderAdhkarList(); return; }
-  if (tab === 'read') { renderReadList(); return; }
-  const list = tabList();
-  const isEg = tab === 'eg';
+  const cfg = prayerCfg();
+  const nx = nextPrayerInfo(cfg);
+  const inTxt = nx.inMin >= 60
+    ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د'
+    : 'بعد ' + toAr(nx.inMin) + ' د';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div></header>' +
     '<div class="orn"></div>' +
-    '' +
-    '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
-    '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
-    '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
-    '<button class="remind" id="prayerRow" type="button">' +
+    contCards() +
+    '<button class="remind home-first" id="prayerRow" type="button">' +
     '<span class="remind-t">مواقيت الصلاة</span>' +
-    '<span class="remind-s">الأذان في وقته · حسب مكانك</span></button>' +
-    '<button class="remind" id="qiblaRow" type="button">' +
-    '<span class="remind-t">القبلة</span>' +
-    '<span class="remind-s">اتجاه الكعبة من مكانك</span></button>' +
+    '<span class="remind-s">' + nx.name + ' ' + clockAr(nx.at) + ' · ' + inTxt + '</span></button>' +
     '<button class="remind" id="remind" type="button">' +
     '<span class="remind-t">تنبيه الصلاة على النبي</span>' +
     '<span class="remind-s">تذكير كل ساعة</span></button>' +
-    '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
-    'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
-
-  bindTabs();
+    '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>';
   paintTabbar();
-
   const pr = document.getElementById('prayerRow');
   if (pr) pr.addEventListener('click', () => { location.hash = '#/prayer'; });
-
-  const qb = document.getElementById('qiblaRow');
-  if (qb) qb.addEventListener('click', () => { location.hash = '#/qibla'; });
-
   const rb = document.getElementById('remind');
   if (rb) rb.addEventListener('click', () => {
     /* the app's native side opens its own reminder settings; in a browser this is a no-op */
@@ -500,7 +497,53 @@ function renderHome() {
       try { window.MasrPlayer.openReminderSettings(); } catch (e) { /* ignore */ }
     }
   });
+}
 
+/* الرئيسية بتفضل خفيفة، بس فيها اللي بيفتحه كل يوم: كمّل قراءتك، وكمّل سماعك */
+function lastPlayed() {
+  const all = Array.from(PLAYED);
+  if (!all.length) return null;
+  const parts = String(all[all.length - 1]).split(':');
+  const rid = +parts[0], mi = +parts[1], sn = +parts[2];
+  const r = D.reciters.find(x => x.id === rid);
+  const s = D.surahs.find(x => x.n === sn);
+  if (!r || !s) return null;
+  return { rid: rid, mi: mi, name: r.name, surah: s.name.replace('سُورَةُ ', '') };
+}
+function contCards() {
+  let h = '';
+  const pos = readPos();
+  if (pos && pos.page) {
+    h += '<a class="cont" href="#/p/' + pos.page + '"><span>كمّل القراءة من <b>صفحة ' + toAr(pos.page) + '</b>' +
+      (pos.ayah ? ' · آية ' + toAr(pos.ayah) : '') + '</span><span class="chev">‹</span></a>';
+  }
+  const lp = lastPlayed();
+  if (lp) {
+    h += '<a class="cont" href="#/r/' + lp.rid + '/' + lp.mi + '"><span>كمّل سماع <b>سورة ' + lp.surah + '</b>' +
+      '<br><span class="cont-s">' + lp.name + '</span></span><span class="chev">‹</span></a>';
+  }
+  return h;
+}
+
+/* the 95 reciters, with the مصر / العرب / المعلم split as chips inside the tab */
+function renderReciters() {
+  view = 'reciters';
+  tab = 'reciters';
+  currentRid = null;
+  storeRid = null;
+  const list = tabList();
+  app.innerHTML =
+    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div></header>' +
+    '<div class="orn"></div>' +
+    regionChips() +
+    '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
+    '<div class="list" id="recList">' + (list.length ? list.map(recRow).join('') : '<div class="empty">مفيش قراء في القسم ده</div>') + '</div>' +
+    '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
+    '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
+    'أسماء السور وعدد الآيات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
+  bindRegionChips();
+  paintTabbar();
   const q = document.getElementById('q');
   q.addEventListener('input', () => {
     const v = norm(q.value);
@@ -721,7 +764,7 @@ function renderReciter(rid, mi) {
     '</div></div>' +
     chips + '<div id="dlbar">' + dlBarHtml(rid, mi) + '</div>' + '<div class="list">' + rows + '</div>' + storeFootHtml(rid);
 
-  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/reciters'; });
   storeRid = rid;
   bindClear();
   bindDl(rid, mi);
@@ -743,6 +786,7 @@ function adhSet(id) { return ADH.sets.find(s => s.id === id); }
 function adhPlayBtnHtml() { return '<span class="ps-ico">▶</span><span>اسمع الأذكار كاملة</span>'; }
 function renderAdhkarList() {
   view = 'adhkar';
+  tab = 'adhkar';
   currentRid = null;
   storeRid = null;
   const rows = ADH.sets.length ? ADH.sets.map(s =>
@@ -757,7 +801,6 @@ function renderAdhkarList() {
     '<div class="list">' + rows + '</div>' +
     '<p class="foot">الصوت من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a><br>' +
     'النص من <a href="https://opendua.org" target="_blank" rel="noopener">OpenDua</a> · رخصة CC BY 4.0</p>';
-  bindTabs();
   paintTabbar();
 }
 function renderAdhkarSet(id) {
@@ -780,7 +823,7 @@ function renderAdhkarSet(id) {
     'النص: OpenDua dataset v0.0.5 (<a href="https://opendua.org" target="_blank" rel="noopener">opendua.org</a>)، من Ihsan Labs بمؤسسة Human Development Fund، ' +
     'مبني على «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني. نص OpenDua وبنيته والتلاوة بصوت محمد جمعة مرخَّصة بموجب CC BY 4.0. ' +
     'OpenDua لا تدّعي ملكية النصوص الدينية الأصلية.</p>';
-  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/adhkar'; });
   const pb = document.getElementById('playSet');
   pb.addEventListener('click', () => {
     if (cur && cur.adhkar === id && !audio.paused) { audio.pause(); pb.classList.remove('on'); return; }
@@ -881,7 +924,12 @@ function prayerCfg() {
     place: c.place || 'الجيزة',
     auto: !!c.auto,
     adhan: c.adhan || ADHAN[0][0],
-    on: Object.assign({}, ADHAN_ON, c.on || {})
+    on: Object.assign({}, ADHAN_ON, c.on || {}),
+    /* تنبيه قبل الصلاة: شغال افتراضيًا بخمس دقايق، وبيتغيّر لـ١٠ أو ١٥ */
+    remind: {
+      on: !(c.remind && c.remind.on === false),
+      minutes: (c.remind && [5, 10, 15].indexOf(c.remind.minutes) >= 0) ? c.remind.minutes : 5
+    }
   };
 }
 function savePrayerCfg(c) {
@@ -958,8 +1006,13 @@ function prayerName(k) {
   const p = PRAYER_NAMES.find(x => x[0] === k);
   return p ? p[1] : k;
 }
+/* نص التنبيه اللي قبل الصلاة، بالعربي، بيتحسب هنا وبيتبعت جاهز للتطبيق */
+function remindBody(key, minutes) {
+  return 'صلاة ' + prayerName(key) + ' فاضل عليها ' + toAr(minutes) + ' دقايق';
+}
 function prayerPayload() {
   const cfg = prayerCfg();
+  const lead = cfg.remind.minutes;
   const days = [];
   for (let i = 0; i < 3; i++) {
     const d = new Date();
@@ -968,9 +1021,17 @@ function prayerPayload() {
     const base = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const ms = {};
     Object.keys(t).forEach(k => { if (t[k] != null) ms[k] = base + t[k] * 60000; });
-    days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), times: ms, on: cfg.on });
+    /* التنبيه اللي قبل الصلاة: وقت الإشعار واسم الصلاة ونصه، جاهزين للطرف الأصلي */
+    const reminders = cfg.remind.on ? ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
+      .filter(k => ms[k] != null)
+      .map(k => ({ key: k, at: ms[k] - lead * 60000, title: 'تنبيه الصلاة', body: remindBody(k, lead) })) : [];
+    days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), times: ms, on: cfg.on, reminders: reminders });
   }
-  return { method: 'egas', place: cfg.place, lat: cfg.lat, lon: cfg.lon, adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) }, days: days };
+  return { method: 'egas', place: cfg.place, lat: cfg.lat, lon: cfg.lon,
+    adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) },
+    /* القناة في مكان واحد: الافتراضي إشعار عادي بصوت، بيحترم صامت التليفون */
+    remind: { on: cfg.remind.on, minutes: lead, channel: 'prayer_reminder', sound: 'default' },
+    days: days };
 }
 /* التطبيق الأصلي هو اللي يضبط التنبيهات؛ الويب يسلّمه الجدول فقط */
 function pushPrayerSchedule() {
@@ -985,10 +1046,10 @@ window.MasrPrayer = {
   sync: pushPrayerSchedule
 };
 function renderPrayer() {
-  const tb = document.getElementById('tabbar');
-  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
-  requestAnimationFrame(measureBottomPad);
   view = 'prayer';
+  tab = 'prayer';
+  currentRid = null;
+  storeRid = null;
   const cfg = prayerCfg();
   const t = timesFor(new Date(), cfg.lat, cfg.lon);
   const nx = nextPrayerInfo(cfg);
@@ -1009,9 +1070,16 @@ function renderPrayer() {
     '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
     '<div class="list plist">' + rows + '</div>' +
-    '<a class="prow link" href="#/adhan"><span class="pname">صوت الأذان</span><span class="ptime small">' + adhanName(cfg.adhan) + '</span><span class="chev">‹</span></a>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
-    '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a> — ٤١ أذانًا.</p>';
+    '<div class="sect"><h3 class="sect-t">تنبيه قبل الصلاة</h3>' +
+    '<p class="sect-s">إشعار بصوت قبل كل صلاة، بالوقت اللي تختاره. بيشتغل لو التطبيق مسموح له بالإشعارات.</p></div>' +
+    '<div class="prow"><span class="pname">تنبيه قبل كل صلاة</span>' +
+    '<button class="psw' + (cfg.remind.on ? ' on' : '') + '" id="remindSw" type="button" aria-label="تنبيه قبل كل صلاة"><span></span></button></div>' +
+    '<div class="filters ltime' + (cfg.remind.on ? '' : ' off') + '" id="remindLead">' +
+    [5, 10, 15].map(m => '<button class="fchip' + (cfg.remind.minutes === m ? ' on' : '') + '" data-m="' + m + '" type="button">' + toAr(m) + ' دقايق</button>').join('') +
+    '</div>' +
+    adhanSectionHtml(cfg) +
+    '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a> — ٤١ أذانًا، بدون تعديل.</p>';
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
   app.querySelectorAll('.psw').forEach(b => b.addEventListener('click', () => {
     const c = prayerCfg();
@@ -1019,7 +1087,29 @@ function renderPrayer() {
     savePrayerCfg(c);
     b.classList.toggle('on', c.on[b.dataset.k]);
   }));
+  bindAdhanRows();
+  bindReminder();
+  paintTabbar();
   pushPrayerSchedule();
+}
+function bindReminder() {
+  const sw = document.getElementById('remindSw');
+  const lead = document.getElementById('remindLead');
+  if (sw) sw.addEventListener('click', () => {
+    const c = prayerCfg();
+    c.remind = { on: !c.remind.on, minutes: c.remind.minutes };
+    savePrayerCfg(c);
+    sw.classList.toggle('on', c.remind.on);
+    if (lead) lead.classList.toggle('off', !c.remind.on);
+  });
+  if (lead) lead.querySelectorAll('.fchip').forEach(b => b.addEventListener('click', () => {
+    const c = prayerCfg();
+    c.remind = { on: true, minutes: +b.dataset.m };
+    savePrayerCfg(c);
+    lead.querySelectorAll('.fchip').forEach(x => x.classList.toggle('on', x === b));
+    lead.classList.remove('off');
+    if (sw) sw.classList.add('on');
+  }));
 }
 function renderAdhanPicker() {
   const tb = document.getElementById('tabbar');
@@ -1045,6 +1135,122 @@ function renderAdhanPicker() {
     location.hash = '#/prayer';
   }));
 }
+/* ---------------- صوت الأذان جوه تاب الصلاة ----------------
+   نفس ملفات الأذان اللي في التطبيق، بتتشغّل زي ما هي: بدون قص ولا إعادة ترميز.
+   اللي تختاره بيتحفظ في إعدادات الصلاة وبيتبعت للتطبيق الأصلي في نفس اللحظة. */
+const ICON_PLAY = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M8 5.2v13.6L19 12z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><rect x="7" y="5" width="3.4" height="14" rx="1"/><rect x="13.6" y="5" width="3.4" height="14" rx="1"/></svg>';
+let adhanPrev = null, adhanPlaying = null, adhanRowEl = null, adhanTriedCdn = false, adhanMsgT = null;
+
+function adhanSrc(f) {
+  return (adhanTriedCdn ? ADH_CDN : './') + 'audio/adhans/' + f;
+}
+function adhanDur(f) {
+  const a = ADHAN.find(x => x[0] === f);
+  return a ? a[2] : 0;
+}
+function adhanAudio() {
+  if (adhanPrev) return adhanPrev;
+  adhanPrev = new Audio();
+  adhanPrev.preload = 'none';
+  adhanPrev.addEventListener('timeupdate', () => {
+    if (!adhanRowEl || !adhanPrev) return;
+    const d = adhanRowEl.querySelector('.adur');
+    if (d) d.textContent = 'بيتشغّل ' + fmtTime(adhanPrev.currentTime);
+  });
+  adhanPrev.addEventListener('ended', () => { adhanPlaying = null; paintAdhanRows(); });
+  adhanPrev.addEventListener('play', paintAdhanRows);
+  adhanPrev.addEventListener('pause', paintAdhanRows);
+  adhanPrev.addEventListener('error', () => {
+    /* the recordings ship inside the app; if this copy has no adhans folder, the published one plays */
+    if (adhanTriedCdn || !adhanPlaying) return;
+    adhanTriedCdn = true;
+    adhanPrev.src = ADH_CDN + 'audio/adhans/' + adhanPlaying;
+    adhanPrev.play().catch(() => {});
+  });
+  return adhanPrev;
+}
+function adhanRowHtml(a, cfg) {
+  const on = cfg.adhan === a[0];
+  const playing = adhanPlaying === a[0] && !!adhanPrev && !adhanPrev.paused;
+  return '<div class="adrow' + (on ? ' sel' : '') + (playing ? ' playing' : '') + '" data-f="' + a[0] + '">' +
+    '<button class="apick" data-f="' + a[0] + '" type="button">' +
+    '<span class="aname">' + a[1] + '</span>' +
+    '<span class="admeta"><span class="adur">' + fmtTime(a[2]) + '</span><span class="adsel">مختار</span></span>' +
+    '</button>' +
+    '<button class="aprev" data-f="' + a[0] + '" type="button" aria-label="اسمع أذان ' + a[1] + '">' +
+    (playing ? ICON_PAUSE : ICON_PLAY) + '</button>' +
+    '</div>';
+}
+function adhanSectionHtml(cfg) {
+  return '<div class="sect"><h3 class="sect-t">صوت الأذان</h3>' +
+    '<p class="sect-s">دوس ▶ تسمع المؤذن، ودوس على اسمه تختاره لأذان التنبيه</p></div>' +
+    '<p class="pmsg" id="adhanMsg" hidden></p>' +
+    '<div class="list alist" id="adhanList">' + ADHAN.map(a => adhanRowHtml(a, cfg)).join('') + '</div>';
+}
+function bindAdhanRows() {
+  const list = document.getElementById('adhanList');
+  if (!list) return;
+  list.querySelectorAll('.aprev').forEach(b => b.addEventListener('click', ev => {
+    ev.stopPropagation();
+    adhanPlay(b.dataset.f);
+  }));
+  list.querySelectorAll('.apick').forEach(b => b.addEventListener('click', () => adhanPick(b.dataset.f)));
+}
+function adhanPlay(f) {
+  const a = adhanAudio();
+  if (adhanPlaying === f) {
+    if (a.paused) a.play().catch(() => {}); else a.pause();
+    return;
+  }
+  stopSplashAudio();
+  /* a surah or أذكار playing in the sheet is paused, never mixed with the adhan */
+  if (cur) { try { audio.pause(); } catch (e) { /* ignore */ } }
+  adhanTriedCdn = false;
+  adhanPlaying = f;
+  a.src = adhanSrc(f);
+  a.play().catch(() => {});
+  paintAdhanRows();
+}
+function adhanPick(f) {
+  const c = prayerCfg();
+  if (c.adhan === f) return;
+  c.adhan = f;
+  savePrayerCfg(c);                       // and the native side gets the new file
+  paintAdhanRows();
+  const m = document.getElementById('adhanMsg');
+  if (m) {
+    m.textContent = 'بقى ده أذان التنبيه · ' + adhanName(f);
+    m.hidden = false;
+    clearTimeout(adhanMsgT);
+    adhanMsgT = setTimeout(() => { m.hidden = true; }, 3200);
+  }
+}
+function paintAdhanRows() {
+  const list = document.getElementById('adhanList');
+  if (!list) return;
+  const cfg = prayerCfg();
+  list.querySelectorAll('.adrow').forEach(row => {
+    const f = row.dataset.f;
+    const playing = !!adhanPlaying && adhanPlaying === f && !!adhanPrev && !adhanPrev.paused;
+    if (playing) adhanRowEl = row;
+    row.classList.toggle('playing', playing);
+    row.classList.toggle('sel', cfg.adhan === f);
+    const b = row.querySelector('.aprev');
+    if (b) b.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+    const d = row.querySelector('.adur');
+    if (d && !playing) d.textContent = fmtTime(adhanDur(f));
+  });
+}
+/* leaving the page stops the preview; nothing plays on in the background */
+function stopAdhanPreview() {
+  const was = adhanPlaying;
+  adhanPlaying = null;
+  adhanRowEl = null;
+  if (adhanPrev) { try { if (!adhanPrev.paused) adhanPrev.pause(); } catch (e) { /* ignore */ } }
+  if (was) paintAdhanRows();
+}
+
 function renderPlace(msg) {
   const tb = document.getElementById('tabbar');
   if (tb) { tb.hidden = true; tb.innerHTML = ''; }
@@ -1118,10 +1324,10 @@ function stopCompass() {
   if (api && typeof api.stop === 'function') { try { api.stop(); } catch (e) { /* ignore */ } }
 }
 function renderQibla() {
-  const tb = document.getElementById('tabbar');
-  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
-  requestAnimationFrame(measureBottomPad);
   view = 'qibla';
+  tab = 'qibla';
+  currentRid = null;
+  storeRid = null;
   stopCompass();
   const cfg = prayerCfg();
   const bearing = qiblaBearing(cfg.lat, cfg.lon);
@@ -1174,6 +1380,7 @@ function renderQibla() {
     '<p class="foot">الزاوية محسوبة للكعبة (٢١٫٤٢٢٥° شمال، ٣٩٫٨٢٦٢° شرق) من إحداثيات مكانك.<br>' +
     'البوصلة المغناطيسية بتتصحّح للشمال الحقيقي حسب مكانك.</p>';
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  paintTabbar();
 
   if (!live) return;
   const needle = document.getElementById('qbNeedle');
@@ -1306,6 +1513,7 @@ function pageOfSurah(sn) {
 
 function renderReadList() {
   view = 'readlist';
+  tab = 'read';
   currentRid = null;
   storeRid = null;
   const pos = readPos();
@@ -1322,10 +1530,9 @@ function renderReadList() {
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div></header>' +
     '<div class="orn"></div>' +
-    tabsHtml() + cont + '<div class="list">' + rows + '</div>' +
+    cont + '<div class="list">' + rows + '</div>' +
     '<p class="foot">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0 · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a><br>' +
     'التفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف — جميع الحقوق محفوظة لمجمع الملك فهد لطباعة المصحف الشريف</p>';
-  bindTabs();
   paintTabbar();
 }
 
@@ -1394,7 +1601,7 @@ function renderPage(p) {
     '<p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0' +
     (tafsirMode() === 'off' ? '' : '<br>' + TAFSIR_SRC) + '</p>';
 
-  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/read'; });
   document.getElementById('skinBtn').addEventListener('click', () => {
     const next = currentSkin() === 'light' ? 'dark' : 'light';
     applySkin(next);
@@ -1499,8 +1706,11 @@ function route() {
   const ma = h.match(/^#\/a\/([a-z]+)/);
   const mpray = h.match(/^#\/prayer/);
   const mqib = h.match(/^#\/qibla/);
-  const madh = h.match(/^#\/adhan/);
-  const mplc = h.match(/^#\/place/);
+  const madh = h.match(/^#\/adhan(?:$|\/)/);
+  const mrec = h.match(/^#\/reciters(?:$|\/)/);
+  const mread = h.match(/^#\/read(?:$|\/)/);
+  const madhk = h.match(/^#\/adhkar(?:$|\/)/);
+  const mplc = h.match(/^#\/place(?:$|\/)/);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
   const mp = h.match(/^#\/p\/(\d+)/);
@@ -1508,10 +1718,15 @@ function route() {
   if (!ma) stopAdhkar();
   /* leaving the qibla screen stops the compass, never leaves the sensors on */
   if (!mqib) stopCompass();
+  /* leaving the prayer tab stops an adhan preview */
+  if (!mpray) stopAdhanPreview();
   if (ma) renderAdhkarSet(ma[1]);
   else if (mpray) renderPrayer();
   else if (mqib) renderQibla();
   else if (madh) renderAdhanPicker();
+  else if (mrec) renderReciters();
+  else if (mread) renderReadList();
+  else if (madhk) renderAdhkarList();
   else if (mplc) renderPlace();
   else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
   else if (mp) renderPage(+mp[1]);
@@ -1579,9 +1794,8 @@ setTimeout(hideSplash, SPLASH_MAX_MS);
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 })();
-})();
-
 /* the bar and the sheet change height with the device inset and orientation */
 addEventListener('resize', measureBottomPad);
 addEventListener('orientationchange', () => setTimeout(measureBottomPad, 250));
 document.addEventListener('DOMContentLoaded', measureBottomPad);
+})();
