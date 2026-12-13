@@ -193,7 +193,6 @@ async function play(rid, mi, sn) {
   document.getElementById('pCur').textContent = '٠:٠٠';
   document.getElementById('pDur').textContent = '٠:٠٠';
   setPlayerState(rec.stream ? 'بيتشغّل من النت' : (cached ? 'محفوظة على تليفونك ✓' : 'بيتشغّل من النت…'));
-  document.getElementById('pSave').style.display = rec.stream ? 'none' : '';
   markPlaying();
   updateMediaSession(rec, sn);
   try { await audio.play(); } catch (e) { setPlayerState('دوس تشغيل ▶'); }
@@ -292,12 +291,6 @@ document.getElementById('pClose').addEventListener('click', () => {
   audio.pause();
   playerEl.hidden = true;
   document.querySelectorAll('.surah.playing').forEach(el => el.classList.remove('playing'));
-});
-document.getElementById('pSave').addEventListener('click', () => {
-  if (!cur) return;
-  const key = keyOf(cur.rid, cur.mi, cur.sn);
-  if (SAVED.has(key)) { setPlayerState('محفوظة على تليفونك ✓'); return; }
-  saveTrack(cur.rid, cur.mi, cur.sn, { force: true });
 });
 const seekEl = document.getElementById('pSeek');
 seekEl.addEventListener('input', () => {
