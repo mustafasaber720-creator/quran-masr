@@ -1,5 +1,5 @@
-const V = 'quran-masr-v24';
-const SHELL = ['./', './index.html', './styles.css?v=24', './app.js?v=24', './data.js?v=24', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const V = 'quran-masr-v25';
+const SHELL = ['./', './index.html', './styles.css?v=25', './app.js?v=25', './data.js?v=25', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
