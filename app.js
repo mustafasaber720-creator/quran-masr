@@ -675,25 +675,33 @@ function splitBasmala(txt) {
   while (i < txt.length && (MARKS.test(txt.charAt(i)) || txt.charAt(i) === ' ')) i++;
   return { basmala: txt.slice(0, i).trim(), rest: txt.slice(i) };
 }
+
 let textPromise = null;
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = src;
+    sc.onload = () => res();
+    sc.onerror = () => rej(new Error(src));
+    document.head.appendChild(sc);
+  });
+}
 function loadText() {
-  if (window.QTEXT) return Promise.resolve(window.QTEXT);
+  if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
-    textPromise = new Promise((res, rej) => {
-      const sc = document.createElement('script');
-      sc.src = './text.js?v=36';
-      sc.onload = () => res(window.QTEXT);
-      sc.onerror = () => rej(new Error('text'));
-      document.head.appendChild(sc);
-    });
+    textPromise = Promise.all([
+      window.QTEXT ? null : loadScript('./text.js?v=37'),
+      window.QPAGES ? null : loadScript('./pages.js?v=37')
+    ]).then(() => true);
   }
   return textPromise;
 }
+
 function readPos() {
   try { return JSON.parse(localStorage.getItem('quran-read') || 'null'); } catch (e) { return null; }
 }
-function saveReadPos(sn, ayah) {
-  try { localStorage.setItem('quran-read', JSON.stringify({ sn: sn, ayah: ayah || 1 })); } catch (e) { /* ignore */ }
+function saveReadPos(page, ayah) {
+  try { localStorage.setItem('quran-read', JSON.stringify({ page: page, ayah: ayah || 1 })); } catch (e) { /* ignore */ }
 }
 function fontSize() {
   const v = parseInt(localStorage.getItem('quran-fs') || '24', 10);
@@ -702,41 +710,53 @@ function fontSize() {
 function setFontSize(v) {
   try { localStorage.setItem('quran-fs', String(v)); } catch (e) { /* ignore */ }
 }
+function pageOfSurah(sn) {
+  const P = window.QPAGES;
+  if (!P) return 1;
+  for (let p = 0; p < P.length; p++) {
+    const r = P[p];
+    for (let i = 0; i < r.length; i++) if (r[i][0] === sn && r[i][1] === 1) return p + 1;
+  }
+  return 1;
+}
 
 function renderReadList() {
   view = 'readlist';
   currentRid = null;
   storeRid = null;
   const pos = readPos();
-  const cont = pos && SUR[pos.sn]
-    ? '<a class="cont" href="#/s/' + pos.sn + '"><span>كمّل القراءة من <b>سورة ' + SUR[pos.sn].name.replace('سُورَةُ ', '') + '</b> · آية ' + toAr(pos.ayah) + '</span><span class="chev">‹</span></a>'
+  const cont = pos && pos.page
+    ? '<a class="cont" href="#/p/' + pos.page + '"><span>كمّل القراءة من <b>صفحة ' + toAr(pos.page) + '</b>' +
+      (pos.ayah ? ' · آية ' + toAr(pos.ayah) : '') + '</span><span class="chev">‹</span></a>'
     : '';
   const rows = D.surahs.map(s =>
-    '<a class="srow" href="#/s/' + s.n + '"><span class="snum">' + toAr(s.n) + '</span>' +
+    '<a class="srow" data-sn="' + s.n + '" href="#/s/' + s.n + '"><span class="snum">' + toAr(s.n) + '</span>' +
     '<span class="sbody"><span class="sname">' + s.name.replace('سُورَةُ ', '') + '</span>' +
     '<span class="smeta">' + s.type + ' · ' + ayahWord(s.ayahs) + '</span></span>' +
     '<span class="chev">‹</span></a>').join('');
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية</p></div></header>' +
+    '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div></header>' +
     '<div class="orn"></div>' +
     tabsHtml() + cont + '<div class="list">' + rows + '</div>' +
-    '<p class="foot">النص العثماني من <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></p>';
+    '<p class="foot">النص العثماني من <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a> · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a></p>';
   bindTabs();
 }
 
-function renderSurah(sn) {
-  const s = SUR[sn];
-  if (!s) { location.hash = '#/'; return; }
-  view = 'surah';
+function renderPage(p) {
+  p = Math.min(604, Math.max(1, parseInt(p, 10) || 1));
+  view = 'page';
   const pos = readPos();
   app.innerHTML =
     '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
-    '<div><h2 class="page-title">' + s.name.replace('سُورَةُ ', '') + '</h2>' +
-    '<p class="page-sub">' + s.type + ' · ' + ayahWord(s.ayahs) + '</p></div>' +
+    '<div><h2 class="page-title">صفحة ' + toAr(p) + '</h2>' +
+    '<p class="page-sub" id="pageSub">الجزء ١</p></div>' +
     '<span class="fs"><button id="fsMinus" type="button" aria-label="تصغير الخط">أ−</button>' +
     '<button id="fsPlus" type="button" aria-label="تكبير الخط">أ+</button></span></div>' +
-    '<div class="qtext" id="qtext" style="font-size:' + fontSize() + 'px">جارٍ تحميل النص…</div>';
+    '<div class="qtext" id="qtext" style="font-size:' + fontSize() + 'px">جارٍ تحميل الصفحة…</div>' +
+    '<div class="pnav"><button id="pPrev" type="button">الصفحة السابقة</button>' +
+    '<span id="pNum">' + toAr(p) + ' / ٦٠٤</span>' +
+    '<button id="pNext" type="button">الصفحة التالية</button></div>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
   const setFs = d => {
@@ -746,42 +766,72 @@ function renderSurah(sn) {
   };
   document.getElementById('fsMinus').addEventListener('click', () => setFs(-2));
   document.getElementById('fsPlus').addEventListener('click', () => setFs(2));
+  document.getElementById('pPrev').addEventListener('click', () => { if (p > 1) location.hash = '#/p/' + (p - 1); });
+  document.getElementById('pNext').addEventListener('click', () => { if (p < 604) location.hash = '#/p/' + (p + 1); });
 
-  loadText().then(T => {
-    const ayahs = T[sn - 1];
+  loadText().then(() => {
+    const T = window.QTEXT, P = window.QPAGES, J = window.QJUZ;
+    const ranges = P[p - 1];
+    document.getElementById('pageSub').textContent = 'الجزء ' + toAr(J[p - 1]);
     let html = '';
-    let basmala = '';
-    ayahs.forEach((txt, i) => {
-      let body = txt;
-      if (i === 0 && sn !== 9) {
-        const sp = splitBasmala(body);
-        if (sp && sp.rest) { basmala = sp.basmala; body = sp.rest; }
+    ranges.forEach(rg => {
+      const sn = rg[0], a1 = rg[1], a2 = rg[2];
+      if (a1 === 1) {
+        const s = SUR[sn];
+        html += '<div class="shead"><span class="shead-name">' + s.name.replace('سُورَةُ ', '') + '</span>' +
+          '<span class="shead-meta">' + s.type + ' · ' + ayahWord(s.ayahs) + '</span></div>';
+        if (sn !== 9) {
+          const sp = splitBasmala(T[sn - 1][0]);
+          if (sp) html += '<div class="basmala">' + sp.basmala + '</div>';
+        }
       }
-      html += '<span class="ayah" id="a' + (i + 1) + '">' + body +
-        ' <span class="anum">' + toAr(i + 1) + '</span></span> ';
+      for (let a = a1; a <= a2; a++) {
+        let body = T[sn - 1][a - 1];
+        if (a === 1 && sn !== 9) {
+          const sp = splitBasmala(body);
+          if (sp && sp.rest) body = sp.rest;
+        }
+        html += '<span class="ayah" id="a' + sn + '_' + a + '">' + body +
+          ' <span class="anum">' + toAr(a) + '</span></span> ';
+      }
     });
-    basmala = basmala ? '<div class="basmala">' + basmala + '</div>' : '';
-    document.getElementById('qtext').innerHTML = basmala + '<div class="ayat">' + html + '</div>';
-    if (pos && pos.sn === sn && pos.ayah > 1) {
-      const el = document.getElementById('a' + pos.ayah);
-      if (el) el.scrollIntoView({ block: 'center' });
+    document.getElementById('qtext').innerHTML = html;
+
+    if (pos && pos.page === p && pos.ayah) {
+      const el = document.querySelector('#qtext .ayah');
+      if (el) el.scrollIntoView({ block: 'start' });
     }
-    let last = 1, t = 0;
+    saveReadPos(p, ranges[0][1]);
+
+    let t = 0;
     window.addEventListener('scroll', () => {
       if (t) return;
       t = setTimeout(() => {
         t = 0;
         const nodes = document.querySelectorAll('#qtext .ayah');
-        let cur = 1;
+        let cur = null;
         for (let i = 0; i < nodes.length; i++) {
-          if (nodes[i].getBoundingClientRect().top <= 120) cur = i + 1; else break;
+          if (nodes[i].getBoundingClientRect().top <= 140) cur = nodes[i]; else break;
         }
-        if (cur !== last) { last = cur; saveReadPos(sn, cur); }
+        if (cur && cur.id) {
+          const parts = cur.id.slice(1).split('_');
+          saveReadPos(p, parseInt(parts[1], 10) || 1);
+        }
       }, 400);
     });
-    saveReadPos(sn, (pos && pos.sn === sn) ? pos.ayah : 1);
+
+    let sx = 0, sy = 0;
+    const q = document.getElementById('qtext');
+    q.addEventListener('touchstart', e => { const t0 = e.touches[0]; sx = t0.clientX; sy = t0.clientY; }, { passive: true });
+    q.addEventListener('touchend', e => {
+      const t1 = e.changedTouches[0];
+      const dx = t1.clientX - sx, dy = t1.clientY - sy;
+      if (Math.abs(dx) < 60 || Math.abs(dy) > 60) return;
+      if (dx > 0 && p > 1) location.hash = '#/p/' + (p - 1);
+      else if (dx < 0 && p < 604) location.hash = '#/p/' + (p + 1);
+    }, { passive: true });
   }).catch(() => {
-    document.getElementById('qtext').textContent = 'النص مش محمّل — افتح التطبيق والنت شغال مرة واحدة.';
+    document.getElementById('qtext').textContent = 'الصفحة مش محمّلة — افتح التطبيق والنت شغال مرة واحدة.';
   });
 }
 
@@ -790,8 +840,10 @@ function route() {
   const h = location.hash || '#/';
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
+  const mp = h.match(/^#\/p\/(\d+)/);
   if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
-  else if (ms) renderSurah(+ms[1]);
+  else if (mp) renderPage(+mp[1]);
+  else if (ms) { loadText().then(() => { location.replace('#/p/' + pageOfSurah(+ms[1])); }).catch(() => {}); }
   else renderHome();
 }
 window.addEventListener('hashchange', route);
