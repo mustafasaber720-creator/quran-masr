@@ -475,6 +475,9 @@ function renderHome() {
     '<button class="remind" id="prayerRow" type="button">' +
     '<span class="remind-t">مواقيت الصلاة</span>' +
     '<span class="remind-s">الأذان في وقته · حسب مكانك</span></button>' +
+    '<button class="remind" id="qiblaRow" type="button">' +
+    '<span class="remind-t">القبلة</span>' +
+    '<span class="remind-s">اتجاه الكعبة من مكانك</span></button>' +
     '<button class="remind" id="remind" type="button">' +
     '<span class="remind-t">تنبيه الصلاة على النبي</span>' +
     '<span class="remind-s">تذكير كل ساعة</span></button>' +
@@ -486,6 +489,9 @@ function renderHome() {
 
   const pr = document.getElementById('prayerRow');
   if (pr) pr.addEventListener('click', () => { location.hash = '#/prayer'; });
+
+  const qb = document.getElementById('qiblaRow');
+  if (qb) qb.addEventListener('click', () => { location.hash = '#/qibla'; });
 
   const rb = document.getElementById('remind');
   if (rb) rb.addEventListener('click', () => {
@@ -1077,6 +1083,134 @@ function renderPlace(msg) {
   }));
 }
 
+/* ---------------- القبلة ----------------
+   الاتجاه من نفس مكان المواقيت اللي شاشة الصلاة بتستخدمه، فمفيش إذن موقع جديد
+   ولا إعداد تاني. الحساب كله على الجهاز: زاوية الكعبة من الشمال الحقيقي،
+   والمسافة بالكيلومتر. المؤشر بيتحرك ببوصلة التليفون، ولو التليفون مفيهوش
+   بوصلة بنقول كده بصراحة ونعرض الزاوية كرقم بدل مؤشر بيدّعي إنه شغال. */
+const KAABA = { lat: 21.422487, lon: 39.826206 };
+const EARTH_KM = 6371.0088;
+function rad(d) { return d * Math.PI / 180; }
+/* زاوية الدائرة العظمى من الشمال الحقيقي */
+function qiblaBearing(lat, lon) {
+  const p1 = rad(lat), p2 = rad(KAABA.lat), dl = rad(KAABA.lon - lon);
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function qiblaDistance(lat, lon) {
+  const p1 = rad(lat), p2 = rad(KAABA.lat), dp = p2 - p1, dl = rad(KAABA.lon - lon);
+  const a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  return 2 * EARTH_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function compassBridge() {
+  const c = window.MasrCompass;
+  return c && typeof c.snapshot === 'function' ? c : null;
+}
+function qbGroup(n) {
+  const s = String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+  return toAr(s);
+}
+let qbTick = null;
+function stopCompass() {
+  if (qbTick) { clearInterval(qbTick); qbTick = null; }
+  const api = compassBridge();
+  if (api && typeof api.stop === 'function') { try { api.stop(); } catch (e) { /* ignore */ } }
+}
+function renderQibla() {
+  const tb = document.getElementById('tabbar');
+  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
+  requestAnimationFrame(measureBottomPad);
+  view = 'qibla';
+  stopCompass();
+  const cfg = prayerCfg();
+  const bearing = qiblaBearing(cfg.lat, cfg.lon);
+  const km = qiblaDistance(cfg.lat, cfg.lon);
+  const api = compassBridge();
+  let live = false;
+  if (api && typeof api.available === 'function') {
+    try { live = !!api.available(); } catch (e) { live = false; }
+  }
+  let ticks = '';
+  for (let i = 0; i < 72; i++) {
+    const big = i % 6 === 0;
+    const rIn = big ? 77 : 83;
+    ticks += '<line x1="100" y1="' + (100 - 88) + '" x2="100" y2="' + (100 - rIn) +
+      '" transform="rotate(' + (i * 5) + ' 100 100)" class="qbtick' + (big ? ' big' : '') + '"/>';
+  }
+  const dial =
+    '<svg class="qbdial" id="qbDial" viewBox="0 0 200 200" role="img" aria-label="بوصلة القبلة">' +
+    '<circle cx="100" cy="100" r="92" class="qbring"/>' +
+    ticks +
+    '<text x="100" y="46" class="qbcard">ش</text>' +
+    '<text x="158" y="105" class="qbcard">ق</text>' +
+    '<text x="100" y="168" class="qbcard">ج</text>' +
+    '<text x="42" y="105" class="qbcard">غ</text>' +
+    '<g id="qbMark" class="qbmark' + (live ? ' qbhide' : '') + '" transform="rotate(' + bearing.toFixed(1) + ' 100 100)">' +
+    '<line x1="100" y1="18" x2="100" y2="100" class="qbmline"/>' +
+    '<polygon points="100,14 107,30 93,30" class="qbmhead"/></g>' +
+    '<g id="qbNeedle" class="qbneedle' + (live ? '' : ' qbhide') + '" transform="rotate(' + bearing.toFixed(1) + ' 100 100)">' +
+    '<polygon points="100,20 107,100 100,118 93,100" class="qbarrow"/>' +
+    '<polygon points="100,180 95,150 105,150" class="qbtail"/></g>' +
+    '<rect x="91" y="87" width="18" height="21" rx="2" class="qbkaaba"/>' +
+    '<rect x="91" y="93" width="18" height="3.5" class="qbkaababand"/>' +
+    '</svg>';
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">القبلة</h2>' +
+    '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div></div>' +
+    '<div class="qbwrap">' + dial +
+    '<div class="qbread"><b id="qbDeg">' + toAr(Math.round(bearing)) + '°</b>' +
+    '<span>اتجاه الكعبة من الشمال</span></div>' +
+    '<div class="qbdist">المسافة للكعبة <b>' + qbGroup(km) + '</b> كم</div>' +
+    '<p class="qbhint" id="qbHint">' +
+    (live ? 'قرّب التليفون من جسم بعيد عن الحديد، وحرّكه شوية لو المؤشر مش ثابت.'
+      : (api ? 'التليفون ده مفيهوش بوصلة، فالخط الدهبي فوق هو زاوية الكعبة من الشمال. اقيسها ببوصلة عادية أو من الشمس.'
+        : 'البوصلة بتلف جوه التطبيق بس، وهنا بنعرض زاوية الكعبة من الشمال كرقم.')) +
+    '</p>' +
+    '<a class="prow link qbplace" href="#/place"><span class="pname">الموقع</span>' +
+    '<span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
+    '</div>' +
+    '<p class="foot">الزاوية محسوبة للكعبة (٢١٫٤٢٢٥° شمال، ٣٩٫٨٢٦٢° شرق) من إحداثيات مكانك.<br>' +
+    'البوصلة المغناطيسية بتتصحّح للشمال الحقيقي حسب مكانك.</p>';
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+
+  if (!live) return;
+  const needle = document.getElementById('qbNeedle');
+  const hint = document.getElementById('qbHint');
+  if (api && typeof api.location === 'function') {
+    try { api.location(cfg.lat, cfg.lon); } catch (e) { /* ignore */ }
+  }
+  if (typeof api.start === 'function') { try { api.start(); } catch (e) { /* ignore */ } }
+  let prevRel = null;
+  let hintState = '';
+  qbTick = setInterval(() => {
+    let s = null;
+    try { s = JSON.parse(api.snapshot()); } catch (e) { return; }
+    if (!s || s.heading == null) return;
+    const trueHeading = s.heading + (s.declination || 0);
+    let rel = bearing - trueHeading;
+    if (prevRel != null) {
+      while (rel - prevRel > 180) rel -= 360;
+      while (rel - prevRel < -180) rel += 360;
+    }
+    prevRel = rel;
+    if (needle) needle.setAttribute('transform', 'rotate(' + rel.toFixed(1) + ' 100 100)');
+    const st = s.accuracy <= 1 ? 'bad' : 'ok';
+    if (st !== hintState && hint) {
+      hintState = st;
+      hint.textContent = st === 'bad'
+        ? 'البوصلة مش مظبوطة دلوقتي — حرّك التليفون على شكل ٨ كام مرة، وخليه بعيد عن أي حديد أو مغناطيس.'
+        : 'المؤشر بيشاور على الكعبة. حرّك التليفون لحد ما السهم يثبت.';
+    }
+  }, 33);
+}
+window.MasrQibla = {
+  bearing: function () { const c = prayerCfg(); return qiblaBearing(c.lat, c.lon); },
+  distance: function () { const c = prayerCfg(); return qiblaDistance(c.lat, c.lon); },
+  coords: prayerCfg
+};
+
 /* ---------------- التفسير الميسر ----------------
    نص التفسير الميسر لمجمع الملك فهد لطباعة المصحف الشريف، كما هو بلا أي تعديل،
    ملف لكل سورة يُحمَّل عند الحاجة فقط. نص المصحف نفسه لا يُمس. */
@@ -1364,6 +1498,7 @@ function route() {
   const h = location.hash || '#/';
   const ma = h.match(/^#\/a\/([a-z]+)/);
   const mpray = h.match(/^#\/prayer/);
+  const mqib = h.match(/^#\/qibla/);
   const madh = h.match(/^#\/adhan/);
   const mplc = h.match(/^#\/place/);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
@@ -1371,8 +1506,11 @@ function route() {
   const mp = h.match(/^#\/p\/(\d+)/);
   /* leaving the أذكار pages stops the recording, never plays on in the background */
   if (!ma) stopAdhkar();
+  /* leaving the qibla screen stops the compass, never leaves the sensors on */
+  if (!mqib) stopCompass();
   if (ma) renderAdhkarSet(ma[1]);
   else if (mpray) renderPrayer();
+  else if (mqib) renderQibla();
   else if (madh) renderAdhanPicker();
   else if (mplc) renderPlace();
   else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);

@@ -402,3 +402,25 @@ html[data-skin="dark"]{
   background:rgba(214,178,110,.06);border-radius:10px;font-size:15px;line-height:1.95;color:#dfe6e0}
 .tfb.open{display:block}
 .tfsrc{display:block;margin-top:6px;font-size:11.5px;color:#6d6a63;line-height:1.7}
+
+/* ---------- القبلة ---------- */
+.qbhide{display:none}
+.qbwrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 0}
+.qbdial{width:min(74vw,290px);height:auto;display:block}
+.qbring{fill:rgba(15,38,29,.85);stroke:var(--gold-dim);stroke-width:1.5}
+.qbtick{stroke:#3c5a4b;stroke-width:1}
+.qbtick.big{stroke:var(--gold-dim);stroke-width:1.6}
+.qbcard{fill:var(--gold-dim);font-size:12px;text-anchor:middle;font-family:inherit}
+.qbneedle .qbarrow{fill:var(--gold)}
+.qbneedle .qbtail{fill:#3c5a4b}
+.qbmark .qbmline{stroke:var(--gold);stroke-width:1.4;stroke-dasharray:5 4}
+.qbmark .qbmhead{fill:var(--gold)}
+.qbkaaba{fill:#12100d;stroke:var(--gold);stroke-width:1}
+.qbkaababand{fill:var(--gold)}
+.qbread{display:flex;flex-direction:column;align-items:center;line-height:1.4}
+.qbread b{font-size:34px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.qbread span{color:var(--dim);font-size:13px}
+.qbdist{color:var(--ink);font-size:14.5px}
+.qbdist b{color:var(--gold)}
+.qbhint{margin:2px 0 6px;color:var(--dim);font-size:13px;text-align:center;line-height:1.9;max-width:340px}
+.qbplace{width:100%;margin-top:6px}
