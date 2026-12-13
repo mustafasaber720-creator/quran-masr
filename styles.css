@@ -36,9 +36,13 @@ a{color:inherit;text-decoration:none}
 /* ---------- search ---------- */
 .search{position:relative;margin:0 0 16px}
 .search input{
-  width:100%;padding:13px 44px 13px 16px;border-radius:14px;border:1px solid var(--line);
+  width:100%;min-width:0;border-radius:14px;border:1px solid var(--line);
   background:var(--card);color:var(--ink);font-size:15px;font-family:inherit;outline:none;
+  /* icon side gets room for the magnifier, the other side never clips the last letter */
+  padding-block:13px;padding-inline:46px 20px;
+  text-overflow:ellipsis;
 }
+.search input::placeholder{color:var(--dim);opacity:1}
 .search input:focus{border-color:var(--gold-dim)}
 .search .mag{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--gold-dim);display:flex;pointer-events:none}
 

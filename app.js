@@ -461,7 +461,7 @@ function renderHome() {
     '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div></header>' +
     '<div class="orn"></div>' +
     '' +
-    '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دوّر على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
+    '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     storeBarHtml() +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a><br>' +
@@ -730,8 +730,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=43'),
-      window.QPAGES ? null : loadScript('./pages.js?v=43')
+      window.QTEXT ? null : loadScript('./text.js?v=44'),
+      window.QPAGES ? null : loadScript('./pages.js?v=44')
     ]).then(() => true);
   }
   return textPromise;
