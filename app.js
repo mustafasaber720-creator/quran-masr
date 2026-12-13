@@ -472,6 +472,9 @@ function renderHome() {
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
     '<div class="list" id="recList">' + list.map(recRow).join('') + '</div>' +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
+    '<button class="remind" id="prayerRow" type="button">' +
+    '<span class="remind-t">مواقيت الصلاة</span>' +
+    '<span class="remind-s">الأذان في وقته · حسب مكانك</span></button>' +
     '<button class="remind" id="remind" type="button">' +
     '<span class="remind-t">تنبيه الصلاة على النبي</span>' +
     '<span class="remind-s">تذكير كل ساعة</span></button>' +
@@ -480,6 +483,9 @@ function renderHome() {
 
   bindTabs();
   paintTabbar();
+
+  const pr = document.getElementById('prayerRow');
+  if (pr) pr.addEventListener('click', () => { location.hash = '#/prayer'; });
 
   const rb = document.getElementById('remind');
   if (rb) rb.addEventListener('click', () => {
@@ -845,6 +851,232 @@ function stopAdhkar() {
 audio.addEventListener('play', () => { const pb = document.getElementById('playSet'); if (pb && cur && cur.adhkar) pb.classList.add('on'); });
 audio.addEventListener('pause', () => { const pb = document.getElementById('playSet'); if (pb) pb.classList.remove('on'); });
 
+
+/* ---------------- مواقيت الصلاة ----------------
+   الحساب كله على الجهاز، بلا شبكة، بطريقة الهيئة المصرية العامة للمساحة:
+   الفجر ١٩٫٥°، العشاء ١٧٫٥°، المغرب عند الغروب، والعصر على مذهب الجمهور.
+   الجدول يُسلَّم للتطبيق الأصلي عبر MasrPlayer.setPrayerSchedule ليضبط التنبيهات. */
+const ADHAN = [["ar_001_Athan.mp3","الحرم المكي - أحمد عبد الله بصراوي",133],["ar_002_Athan.mp3","الحرم المكي - توفيق عبد الحفيظ خوج",190],["ar_003_Athan.mp3","الحرم المكي - حسان رشاد زبيدي",179],["ar_004_Athan.mp3","الحرم المكي - حسن أحمد شحات",152],["ar_005_Athan.mp3","الحرم المكي - عبد العزيز أسعد ريس",127],["ar_006_Athan.mp3","الحرم المكي - عبد الله أسعد ريس",131],["ar_007_Athan.mp3","الحرم المكي - عبد الملك بن عبد الرحمن ملا",96],["ar_008_Athan.mp3","الحرم المكي - علي بن أحمد ملا",202],["ar_009_Athan.mp3","الحرم المكي - غازى السعدون",218],["ar_010_Athan.mp3","الحرم المكي - فاروق عبد الرحمن حضراوي",184],["ar_011_Athan.mp3","الحرم المكي - فيصل بن عبد الملك النعمان",304],["ar_012_Athan.mp3","الحرم المكي - ماجد إبراهيم العباس",186],["ar_013_Athan.mp3","الحرم المكي - محمد خليل رمل",200],["ar_014_Athan.mp3","الحرم المكي - محمد سراج معروف",158],["ar_015_Athan.mp3","الحرم المكي - محمد علي شاكر",168],["ar_016_Athan.mp3","الحرم المكي - نايف صالح فيده",136],["ar_017_Athan.mp3","الحرم المدني - حسين رجب",137],["ar_018_Athan.mp3","الحرم المدني - حسين عفيفي",224],["ar_019_Athan.mp3","الحرم المدني - سامي ديولي",192],["ar_020_Athan.mp3","الحرم المدني - عبد المجيد السريحي - أذان الفجر",291],["ar_021_Athan.mp3","الحرم المدني - عمر يوسف كمال",140],["ar_022_Athan.mp3","الحرم المدني - كامل صالح نجدي",100],["ar_023_Athan.mp3","المسجد الأقصى - ناجي قزاز",185],["ar_024_Athan.mp3","أحمد النفيس",213],["ar_025_Athan.mp3","حمد الدغريري",189],["ar_026_Athan.mp3","زهير الهمداني",218],["ar_027_Athan.mp3","ماجد الزامل",151],["ar_028_Athan.mp3","محمود الشيمي",158],["ar_029_Athan.mp3","وديع حمادي اليمني",200],["ar_030_Athan.mp3","يوسف قبلان",250],["ar_031_Athan.mp3","عبد الباسط عبد الصمد",212],["ar_032_Athan.mp3","كامل يوسف البهتيمي",186],["ar_033_Athan.mp3","محمد رفعت",206],["ar_034_Athan.mp3","محمد صديق المنشاوي",231],["ar_035_Athan.mp3","محمود خليل الحصري",129],["ar_036_Athan.mp3","محمود عبد الحكم",183],["ar_037_Athan.mp3","محمود علي البنا",153],["ar_038_Athan.mp3","مشاري راشد العفاسي",146],["ar_039_Athan.mp3","مشاري راشد العفاسي - أذان الفجر 1",169],["ar_040_Athan.mp3","مشاري راشد العفاسي - أذان الفجر 2",264],["ar_041_Athan.mp3","مصطفى إسماعيل",184]];
+const PRAYER_CITIES = [['الجيزة', 30.0131, 31.2089], ['القاهرة', 30.0444, 31.2357], ['الإسكندرية', 31.2001, 29.9187],
+  ['المنصورة', 31.0409, 31.3785], ['طنطا', 30.7865, 31.0004], ['الزقازيق', 30.5877, 31.5020],
+  ['بورسعيد', 31.2653, 32.3019], ['الإسماعيلية', 30.6043, 32.2715], ['أسيوط', 27.1809, 31.1837],
+  ['المنيا', 28.1099, 30.7503], ['سوهاج', 26.5591, 31.6957], ['الأقصر', 25.6872, 32.6396], ['أسوان', 24.0889, 32.8998]];
+const PRAYER_KEY = 'quran-prayer';
+const PRAYER_NAMES = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
+const ADHAN_ON = { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true };
+
+function prayerCfg() {
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(PRAYER_KEY) || 'null'); } catch (e) { c = null; }
+  c = c || {};
+  return {
+    lat: typeof c.lat === 'number' ? c.lat : 30.0131,
+    lon: typeof c.lon === 'number' ? c.lon : 31.2089,
+    place: c.place || 'الجيزة',
+    auto: !!c.auto,
+    adhan: c.adhan || ADHAN[0][0],
+    on: Object.assign({}, ADHAN_ON, c.on || {})
+  };
+}
+function savePrayerCfg(c) {
+  try { localStorage.setItem(PRAYER_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ }
+  pushPrayerSchedule();
+}
+function adhanName(f) {
+  const a = ADHAN.find(x => x[0] === f);
+  return a ? a[1] : '';
+}
+/* الشمس: الميل ومعادلة الزمن، من التاريخ وحده */
+function sunGeo(date) {
+  const jd = date.getTime() / 86400000 + 2440587.5;
+  const T = (jd - 2451545.0) / 36525.0;
+  const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
+  const M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+  const e = 0.016708634 - 0.000042037 * T - 0.0000001267 * T * T;
+  const Mr = M * Math.PI / 180;
+  const C = Math.sin(Mr) * (1.914602 - 0.004817 * T - 0.000014 * T * T) + Math.sin(2 * Mr) * (0.019993 - 0.000101 * T) + Math.sin(3 * Mr) * 0.000289;
+  const om = 125.04 - 1934.136 * T;
+  const appLong = L0 + C - 0.00569 - 0.00478 * Math.sin(om * Math.PI / 180);
+  const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
+  const eps = eps0 + 0.00256 * Math.cos(om * Math.PI / 180);
+  const decl = Math.asin(Math.sin(eps * Math.PI / 180) * Math.sin(appLong * Math.PI / 180)) * 180 / Math.PI;
+  const y = Math.pow(Math.tan(eps * Math.PI / 360), 2);
+  const eot = 4 * (y * Math.sin(2 * L0 * Math.PI / 180) - 2 * e * Math.sin(Mr)
+    + 4 * e * y * Math.sin(Mr) * Math.cos(2 * L0 * Math.PI / 180)
+    - 0.5 * y * y * Math.sin(4 * L0 * Math.PI / 180) - 1.25 * e * e * Math.sin(2 * Mr)) * 180 / Math.PI;
+  return { decl: decl, eot: eot };
+}
+/* المواقيت بالدقائق من منتصف ليل اليوم المحلي */
+function timesFor(date, lat, lon) {
+  const g = sunGeo(date);
+  const tz = -date.getTimezoneOffset() / 60;
+  const noon = 12 + (tz * 15 - lon) / 15 - g.eot / 60;
+  const d = g.decl * Math.PI / 180, p = lat * Math.PI / 180;
+  const hourAngle = alt => {
+    const c = (Math.sin(alt * Math.PI / 180) - Math.sin(p) * Math.sin(d)) / (Math.cos(p) * Math.cos(d));
+    if (c > 1 || c < -1) return null;
+    return Math.acos(c) * 180 / Math.PI / 15;
+  };
+  const asrAlt = Math.atan(1 / (1 + Math.tan(Math.abs(p - d)))) * 180 / Math.PI;
+  const out = {};
+  const put = (k, h) => { out[k] = h == null ? null : Math.round(h * 60); };
+  const hF = hourAngle(-19.5), hR = hourAngle(-0.833), hI = hourAngle(-17.5), hA = hourAngle(asrAlt);
+  put('fajr', hF == null ? null : noon - hF);
+  put('sunrise', hR == null ? null : noon - hR);
+  put('dhuhr', noon + 1 / 60);
+  put('asr', hA == null ? null : noon + hA);
+  put('maghrib', hR == null ? null : noon + hR);
+  put('isha', hI == null ? null : noon + hI);
+  return out;
+}
+function clockAr(min) {
+  if (min == null) return '—';
+  const m = ((min % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60), mi = m % 60;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return toAr(h12) + ':' + toAr(String(mi).padStart(2, '0')) + (h < 12 ? ' ص' : ' م');
+}
+function nextPrayerInfo(cfg) {
+  const now = new Date();
+  const today = timesFor(now, cfg.lat, cfg.lon);
+  const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const order = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  for (const k of order) {
+    if (today[k] != null && today[k] > nowMin) return { key: k, name: prayerName(k), at: today[k], inMin: Math.round(today[k] - nowMin), today: today };
+  }
+  const tm = new Date(now.getTime() + 86400000);
+  const t2 = timesFor(tm, cfg.lat, cfg.lon);
+  return { key: 'fajr', name: 'الفجر', at: t2.fajr, inMin: Math.round(1440 - nowMin + t2.fajr), today: today, tomorrow: true };
+}
+function prayerName(k) {
+  const p = PRAYER_NAMES.find(x => x[0] === k);
+  return p ? p[1] : k;
+}
+function prayerPayload() {
+  const cfg = prayerCfg();
+  const days = [];
+  for (let i = 0; i < 3; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const t = timesFor(d, cfg.lat, cfg.lon);
+    const base = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const ms = {};
+    Object.keys(t).forEach(k => { if (t[k] != null) ms[k] = base + t[k] * 60000; });
+    days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), times: ms, on: cfg.on });
+  }
+  return { method: 'egas', place: cfg.place, lat: cfg.lat, lon: cfg.lon, adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) }, days: days };
+}
+/* التطبيق الأصلي هو اللي يضبط التنبيهات؛ الويب يسلّمه الجدول فقط */
+function pushPrayerSchedule() {
+  const api = window.MasrPlayer;
+  if (!api || typeof api.setPrayerSchedule !== 'function') return;
+  try { api.setPrayerSchedule(JSON.stringify(prayerPayload())); } catch (e) { /* ignore */ }
+}
+window.MasrPrayer = {
+  config: prayerCfg,
+  times: function (date) { const c = prayerCfg(); return timesFor(date || new Date(), c.lat, c.lon); },
+  next: function () { return nextPrayerInfo(prayerCfg()); },
+  sync: pushPrayerSchedule
+};
+function renderPrayer() {
+  const tb = document.getElementById('tabbar');
+  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
+  requestAnimationFrame(measureBottomPad);
+  view = 'prayer';
+  const cfg = prayerCfg();
+  const t = timesFor(new Date(), cfg.lat, cfg.lon);
+  const nx = nextPrayerInfo(cfg);
+  const rows = PRAYER_NAMES.map(p => {
+    const k = p[0], isSunrise = k === 'sunrise';
+    return '<div class="prow' + (nx.key === k ? ' on' : '') + '">' +
+      '<span class="pname">' + p[1] + '</span>' +
+      '<span class="ptime">' + clockAr(t[k]) + '</span>' +
+      (isSunrise ? '<span class="pnote">مش تنبيه</span>' :
+        '<button class="psw' + (cfg.on[k] ? ' on' : '') + '" data-k="' + k + '" type="button" aria-label="تشغيل أذان ' + p[1] + '"><span></span></button>') +
+      '</div>';
+  }).join('');
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">مواقيت الصلاة</h2>' +
+    '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div></div>' +
+    '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
+    '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
+    '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
+    '<div class="list plist">' + rows + '</div>' +
+    '<a class="prow link" href="#/adhan"><span class="pname">صوت الأذان</span><span class="ptime small">' + adhanName(cfg.adhan) + '</span><span class="chev">‹</span></a>' +
+    '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
+    '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a> — ٤١ أذانًا.</p>';
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  app.querySelectorAll('.psw').forEach(b => b.addEventListener('click', () => {
+    const c = prayerCfg();
+    c.on[b.dataset.k] = !c.on[b.dataset.k];
+    savePrayerCfg(c);
+    b.classList.toggle('on', c.on[b.dataset.k]);
+  }));
+  pushPrayerSchedule();
+}
+function renderAdhanPicker() {
+  const tb = document.getElementById('tabbar');
+  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
+  requestAnimationFrame(measureBottomPad);
+  view = 'adhanpick';
+  const cfg = prayerCfg();
+  const rows = ADHAN.map(a =>
+    '<button class="arow' + (cfg.adhan === a[0] ? ' on' : '') + '" data-f="' + a[0] + '" type="button">' +
+    '<span class="acheck">' + (cfg.adhan === a[0] ? '✓' : '') + '</span>' +
+    '<span class="abody"><span class="aname">' + a[1] + '</span>' +
+    '<span class="ameta">' + fmtTime(a[2]) + '</span></span></button>').join('');
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">صوت الأذان</h2><p class="page-sub">' + toAr(ADHAN.length) + ' أذانًا من دار الإسلام</p></div></div>' +
+    '<div class="list">' + rows + '</div>' +
+    '<p class="foot">التسجيلات من <a href="https://www.islamhouse.com/ar/audios/808260/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a>، بدون تعديل.</p>';
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/prayer'; });
+  app.querySelectorAll('.arow').forEach(b => b.addEventListener('click', () => {
+    const c = prayerCfg();
+    c.adhan = b.dataset.f;
+    savePrayerCfg(c);
+    location.hash = '#/prayer';
+  }));
+}
+function renderPlace(msg) {
+  const tb = document.getElementById('tabbar');
+  if (tb) { tb.hidden = true; tb.innerHTML = ''; }
+  requestAnimationFrame(measureBottomPad);
+  view = 'place';
+  const cfg = prayerCfg();
+  const rows = PRAYER_CITIES.map(c =>
+    '<button class="arow' + (!cfg.auto && Math.abs(cfg.lat - c[1]) < 0.001 && Math.abs(cfg.lon - c[2]) < 0.001 ? ' on' : '') + '" data-i="' + c[0] + '" type="button">' +
+    '<span class="acheck">' + (!cfg.auto && Math.abs(cfg.lat - c[1]) < 0.001 ? '✓' : '') + '</span>' +
+    '<span class="abody"><span class="aname">' + c[0] + '</span></span></button>').join('');
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">الموقع</h2><p class="page-sub">المواقيت بتتحسب على مكانك</p></div></div>' +
+    '<button class="playset' + (cfg.auto ? ' on' : '') + '" id="useGeo" type="button"><span class="ps-ico">◎</span><span>استخدم موقعي الحالي</span></button>' +
+    (msg ? '<p class="pmsg">' + msg + '</p>' : '') +
+    '<div class="list">' + rows + '</div>' +
+    '<p class="foot">لو رفضت إذن الموقع، اختار مدينتك من القائمة — الحساب نفسه في الحالتين.</p>';
+  document.getElementById('back').addEventListener('click', () => { location.hash = '#/prayer'; });
+  document.getElementById('useGeo').addEventListener('click', () => {
+    if (!navigator.geolocation) { renderPlace('المتصفح ده مش بيدعم تحديد الموقع — اختار مدينة.'); return; }
+    renderPlace('بندوّر على موقعك…');
+    navigator.geolocation.getCurrentPosition(p => {
+      const c = prayerCfg();
+      c.lat = p.coords.latitude; c.lon = p.coords.longitude; c.place = 'موقعي'; c.auto = true;
+      savePrayerCfg(c);
+      location.hash = '#/prayer';
+    }, () => { renderPlace('معرفناش نجيب موقعك — اختار مدينتك من القائمة.'); }, { timeout: 12000, maximumAge: 600000 });
+  });
+  app.querySelectorAll('.arow').forEach(b => b.addEventListener('click', () => {
+    const c = PRAYER_CITIES.find(x => x[0] === b.dataset.i);
+    if (!c) return;
+    const cfg2 = prayerCfg();
+    cfg2.lat = c[1]; cfg2.lon = c[2]; cfg2.place = c[0]; cfg2.auto = false;
+    savePrayerCfg(cfg2);
+    location.hash = '#/prayer';
+  }));
+}
+
 /* ---------------- reading (مصحف مكتوب) ---------------- */
 const MARKS = /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\u08F0-\u08FF]/;
 /* splits the basmala off ayah 1 using the source's own characters:
@@ -875,8 +1107,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=59'),
-      window.QPAGES ? null : loadScript('./pages.js?v=59')
+      window.QTEXT ? null : loadScript('./text.js?v=60'),
+      window.QPAGES ? null : loadScript('./pages.js?v=60')
     ]).then(() => true);
   }
   return textPromise;
@@ -1059,12 +1291,18 @@ function renderPage(p) {
 function route() {
   const h = location.hash || '#/';
   const ma = h.match(/^#\/a\/([a-z]+)/);
+  const mpray = h.match(/^#\/prayer/);
+  const madh = h.match(/^#\/adhan/);
+  const mplc = h.match(/^#\/place/);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
   const mp = h.match(/^#\/p\/(\d+)/);
   /* leaving the أذكار pages stops the recording, never plays on in the background */
   if (!ma) stopAdhkar();
   if (ma) renderAdhkarSet(ma[1]);
+  else if (mpray) renderPrayer();
+  else if (madh) renderAdhanPicker();
+  else if (mplc) renderPlace();
   else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
   else if (mp) renderPage(+mp[1]);
   else if (ms) { loadText().then(() => { location.replace('#/p/' + pageOfSurah(+ms[1])); }).catch(() => {}); }
@@ -1124,6 +1362,7 @@ setTimeout(hideSplash, SPLASH_MAX_MS);
   document.addEventListener('touchstart', splashGestureRetry, { passive: true });
   document.addEventListener('click', splashGestureRetry);
   route();                       // show the app at once, never wait on storage
+  setTimeout(pushPrayerSchedule, 800);   // and give native the prayer times
   splashListReady();
   loadSaved().then(() => { route(); }).catch(() => {});
   if ('serviceWorker' in navigator) {
