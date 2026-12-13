@@ -690,8 +690,8 @@ function loadText() {
   if (window.QTEXT && window.QPAGES) return Promise.resolve();
   if (!textPromise) {
     textPromise = Promise.all([
-      window.QTEXT ? null : loadScript('./text.js?v=37'),
-      window.QPAGES ? null : loadScript('./pages.js?v=37')
+      window.QTEXT ? null : loadScript('./text.js?v=38'),
+      window.QPAGES ? null : loadScript('./pages.js?v=38')
     ]).then(() => true);
   }
   return textPromise;
@@ -780,7 +780,7 @@ function renderPage(p) {
         const s = SUR[sn];
         html += '<div class="shead"><span class="shead-name">' + s.name.replace('سُورَةُ ', '') + '</span>' +
           '<span class="shead-meta">' + s.type + ' · ' + ayahWord(s.ayahs) + '</span></div>';
-        if (sn !== 9) {
+        if (sn !== 9 && sn !== 1) {
           const sp = splitBasmala(T[sn - 1][0]);
           if (sp) html += '<div class="basmala">' + sp.basmala + '</div>';
         }
