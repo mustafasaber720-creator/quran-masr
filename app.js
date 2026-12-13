@@ -269,7 +269,11 @@ document.getElementById('pPlay').addEventListener('click', () => {
 });
 document.getElementById('pNext').addEventListener('click', () => nextTrack(1));
 document.getElementById('pPrev').addEventListener('click', () => nextTrack(-1));
-document.getElementById('pClose').addEventListener('click', () => { audio.pause(); playerEl.hidden = true; });
+document.getElementById('pClose').addEventListener('click', () => {
+  audio.pause();
+  playerEl.hidden = true;
+  document.querySelectorAll('.surah.playing').forEach(el => el.classList.remove('playing'));
+});
 document.getElementById('pSave').addEventListener('click', () => {
   if (!cur) return;
   const key = keyOf(cur.rid, cur.mi, cur.sn);
