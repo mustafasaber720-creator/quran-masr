@@ -504,3 +504,6 @@ html[data-skin="dark"]{
 .qbkm.aligned .qbkbody{fill:var(--gold);stroke:var(--gold)}
 .qbkm.aligned .qbkband{fill:#0a2218}
 .qbkm.aligned{filter:drop-shadow(0 0 7px rgba(214,178,110,.95))}
+/* بوصلة واقفة: نطفي المؤشر والكعبة بدل ما يبانوا حيين */
+.qbwrap.stale .qbneedle,.qbwrap.stale .qbkm{opacity:.22}
+.qbwrap.stale .qbneedle,.qbwrap.stale .qbkm{transition:opacity .2s}

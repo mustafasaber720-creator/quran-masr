@@ -1529,7 +1529,7 @@ function renderQibla() {
     '<span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
     '</div>' +
     '<p class="foot">الزاوية محسوبة للكعبة (٢١٫٤٢٢٥° شمال، ٣٩٫٨٢٦٢° شرق) من إحداثيات مكانك.<br>' +
-    'البوصلة المغناطيسية بتتصحّح للشمال الحقيقي حسب مكانك.</p>';
+    'البوصلة المغناطيسية بتتصحّح للشمال الحقيقي حسب مكانك.<span id="qbDecl"></span></p>';
   paintTabbar();
 
   if (!live) return;
@@ -1540,12 +1540,33 @@ function renderQibla() {
   }
   if (typeof api.start === 'function') { try { api.start(); } catch (e) { /* ignore */ } }
   const kmark = document.getElementById('qbKaaba');
+  const wrapEl = app.querySelector('.qbwrap');
+  const declEl = document.getElementById('qbDecl');
+  const QB_STALE = 'البوصلة واقفة. لف التليفون شوية، ولو ما اتحركتش جرّب تعايرها بحركة ٨ أو افتح تطبيق الخرائط مرة.';
+  const QB_OK = 'المؤشر بيشاور على الكعبة. حرّك التليفون لحد ما الكعبة تنوّر.';
+  const QB_BAD = 'البوصلة مش مظبوطة دلوقتي — حرّك التليفون على شكل ٨ كام مرة، وخليه بعيد عن أي حديد أو مغناطيس.';
   let prevRel = null;
   let aligned = false;
+  let lastAt = 0, haveHeading = false, stale = false, declNoted = false;
+  function paintStale(on) {
+    if (on === stale) return;
+    stale = on;
+    if (wrapEl) wrapEl.classList.toggle('stale', on);
+    if (on && aligned) { aligned = false; if (kmark) kmark.classList.remove('aligned'); }
+    if (hint) hint.textContent = on ? QB_STALE : QB_OK;
+  }
   qbTick = setInterval(() => {
     let s = null;
-    try { s = JSON.parse(api.snapshot()); } catch (e) { return; }
-    if (!s || s.heading == null) return;
+    try { s = JSON.parse(api.snapshot()); } catch (e) { s = null; }
+    const now = Date.now();
+    if (s && s.heading != null) { lastAt = now; haveHeading = true; }
+    /* مفيش قراءة، أو آخر قراءة أقدم من ٣ ثواني: البوصلة واقفة، ومانقولش إنها حية */
+    if (!haveHeading || now - lastAt > 3000) { paintStale(true); return; }
+    paintStale(false);
+    if (s.declination == null && !declNoted) {
+      declNoted = true;
+      if (declEl) declEl.textContent = ' الاتجاه هنا على الشمال المغناطيسي مش الحقيقي، لأن البوصلة مش بتبعته.';
+    }
     const trueHeading = s.heading + (s.declination || 0);
     let rel = bearing - trueHeading;
     if (prevRel != null) {
@@ -1563,11 +1584,7 @@ function renderQibla() {
       if (aligned && navigator.vibrate) { try { navigator.vibrate(45); } catch (e) { /* ignore */ } }
     }
     const st = s.accuracy <= 1 ? 'bad' : 'ok';
-    const txt = aligned
-      ? 'انت في اتجاه القبلة'
-      : st === 'bad'
-        ? 'البوصلة مش مظبوطة دلوقتي — حرّك التليفون على شكل ٨ كام مرة، وخليه بعيد عن أي حديد أو مغناطيس.'
-        : 'المؤشر بيشاور على الكعبة. حرّك التليفون لحد ما الكعبة تنوّر.';
+    const txt = aligned ? 'انت في اتجاه القبلة' : st === 'bad' ? QB_BAD : QB_OK;
     if (hint && hint.textContent !== txt) hint.textContent = txt;
   }, 33);
 }
