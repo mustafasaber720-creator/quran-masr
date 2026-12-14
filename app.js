@@ -2225,18 +2225,33 @@ function hideSplash() {
   document.removeEventListener('touchstart', splashGestureRetry);
   document.removeEventListener('click', splashGestureRetry);
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) { splashEl.remove(); return; }
+  if (reduce) { splashOff(); return; }
   /* البداية كانت بتربش: السبلاش كان بيتشال قبل ما الصفحة ترسم أول فريم، فبين
      الفريمين بيبان فراغ. دلوقتي بنستنى فريمين (رسم فعلي) وبعدين نعمل التلاشي. */
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       splashEl.classList.add('out');
-      setTimeout(() => { if (splashEl.parentNode) splashEl.remove(); }, 450);
+      setTimeout(splashOff, 450);
     });
   });
 }
-function splashListReady() {
-  setTimeout(hideSplash, Math.max(0, SPLASH_MIN_MS - (Date.now() - splashAt)));
+/* الستارة بتختفي مش بتتشال من الصفحة: شيلها بيعمل إعادة تخطيط وطلاء كامل للقايمة
+   اللي تحتها في نفس اللحظة اللي الشفافية بتخلص، وده بيبان كنفضة على الأجهزة
+   القديمة. الإخفاء بالـvisibility تغيير على الكومبوزيتور بس، والقايمة مش بتترسم
+   تاني. */
+function splashOff() {
+  if (!splashEl) return;
+  splashEl.style.visibility = 'hidden';
+  splashEl.style.pointerEvents = 'none';
+  splashEl.setAttribute('aria-hidden', 'true');
+}
+function splashListReady(ready) {
+  /* الستارة بتستنى قراءة المحفوظ كمان: الرسم التاني بعد ما المحفوظ يرجع لازم
+     يحصل وهي لسه على الشاشة. الحد الأقصى (setTimeout تحت) بيمشي من غير انتظار. */
+  const wait = ready && ready.then ? ready.catch(() => {}) : Promise.resolve();
+  wait.then(() => {
+    setTimeout(hideSplash, Math.max(0, SPLASH_MIN_MS - (Date.now() - splashAt)));
+  });
 }
 setTimeout(hideSplash, SPLASH_MAX_MS);
 
@@ -2248,10 +2263,35 @@ setTimeout(hideSplash, SPLASH_MAX_MS);
   document.addEventListener('click', splashGestureRetry);
   route();                       // show the app at once, never wait on storage
   setTimeout(pushPrayerSchedule, 800);   // and give native the prayer times
-  splashListReady();
-  loadSaved().then(() => { route(); }).catch(() => {});
+  /* القايمة كانت بتترسم تاني بعد ما الستارة تمشي: قراءة المحفوظ بترجع متأخرة
+     على أول فتحة بعد تحديث (الكاش بيتكتب في نفس الوقت)، فالرسمة التانية كانت
+     بتحصل على الشاشة قدامه = نفضة ولاج. دلوقتي الستارة بتستنى القراءة، والرسم
+     التاني مش بيحصل خالص لو الستارة مشيت (الصفحة الرئيسية مش بتعتمد على المحفوظ). */
+  const savedReady = loadSaved();
+  splashListReady(savedReady);
+  savedReady.then(() => { if (!splashGone) route(); }).catch(() => {});
+  /* الـservice worker على الموقع بيدي العمل أوفلاين. جوه التطبيق ملهوش لازمة: كل
+     الملفات متبندلة مع الـapk والسيرفر جوّه التطبيق نفسه. وكان بيعيد كتابة الكاش
+     كله (ميجابايتات) على أول فتحة بعد كل تحديث في نفس وقت أول رسم، وكاش النسخة
+     القديمة كان ممكن يخدم ملفات قديمة بعد التحديث. جوه التطبيق بنشيله ونفضّي
+     كاشه، وعلى الموقع بيتسجل بعد ما الصفحة تكون فتحت. */
+  const inApp = (typeof NATIVE !== 'undefined') && NATIVE;
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if (inApp) {
+      setTimeout(() => {
+        try {
+          navigator.serviceWorker.getRegistrations()
+            .then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+          if (window.caches) {
+            caches.keys()
+              .then(ks => ks.forEach(k => { if (k.indexOf('quran-masr-') === 0) caches.delete(k); }))
+              .catch(() => {});
+          }
+        } catch (e) { /* ignore */ }
+      }, 6000);
+    } else {
+      setTimeout(() => { navigator.serviceWorker.register('./sw.js').catch(() => {}); }, 9000);
+    }
   }
 })();
 /* the bar and the sheet change height with the device inset and orientation */

@@ -1,5 +1,5 @@
-const V = 'quran-masr-v95';
-const SHELL = ['./', './index.html', './styles.css?v=95', './app.js?v=95', './stories.js?v=95', './i18n-strings.js?v=95', './i18n.js?v=95', './data.js?v=95', './text.js?v=95', './pages.js?v=95', './audio/wirattil.mp3?v=95', './manifest.webmanifest', './TANZIL-LICENSE.txt', './fonts/amiri-quran-arabic.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png'];
+const V = 'quran-masr-v96';
+const SHELL = ['./', './index.html', './styles.css?v=96', './app.js?v=96', './stories.js?v=96', './i18n-strings.js?v=96', './i18n.js?v=96', './data.js?v=96', './text.js?v=96', './pages.js?v=96', './audio/wirattil.mp3?v=96', './manifest.webmanifest', './TANZIL-LICENSE.txt', './fonts/amiri-quran-arabic.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
