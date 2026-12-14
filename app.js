@@ -2249,6 +2249,36 @@ addEventListener('orientationchange', () => setTimeout(measureBottomPad, 250));
 document.addEventListener('DOMContentLoaded', measureBottomPad);
 
 /* stories.js lives outside this closure: it gets the few things it needs through here */
+/* زر الرجوع في الأندرويد: مستوى واحد كل مرة، ومايخرجش من التطبيق من شاشة جوه.
+   التطبيق بيستخدم hash، فتاريخ الـWebView ممكن يتلخبط؛ اللادر ده بيحدد الأب
+   الحقيقي لكل شاشة، والـback الأصلي بيسأله الأول. */
+window.MasrNav = {
+  parent: function (h) {
+    h = h || '#/';
+    if (/^#\/(qisas|sirah)\/\d+$/.test(h)) return h.replace(/\/\d+$/, '');
+    if (/^#\/(qisas|sirah)\/dl$/.test(h)) return h.replace(/\/dl$/, '');
+    if (/^#\/arkan\/[a-z-]+$/.test(h)) return '#/arkan';
+    if (/^#\/(qisas|sirah|arkan)$/.test(h)) return '#/';
+    if (/^#\/r\/\d+/.test(h)) return '#/reciters';
+    if (/^#\/a\//.test(h)) return '#/adhkar';
+    if (/^#\/adhan/.test(h)) return '#/prayer';
+    if (/^#\/(place|calendar|salawat)/.test(h)) return '#/prayer';
+    if (/^#\/p\/\d+/.test(h)) return '#/read';
+    if (/^#\/(reciters|read|adhkar|qibla|prayer)$/.test(h)) return '#/';
+    return null;
+  },
+  back: function () {
+    try {
+      var wrap = document.getElementById('langWrap');
+      if (wrap && wrap.parentNode) { wrap.parentNode.removeChild(wrap); return true; }
+      if (playerEl && !playerEl.hidden) { closePlayer(); return true; }
+      var t = window.MasrNav.parent(location.hash || '#/');
+      if (t) { location.hash = t; return true; }
+      return false;
+    } catch (e) { return false; }
+  }
+};
+
 window.MasrApp = {
   get app() { return app; },
   get audio() { return audio; },
