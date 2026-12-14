@@ -473,7 +473,7 @@ function renderReciters() {
   const list = tabList();
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div>' + hijriChipHtml() + '</header>' +
+    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
     regionChips() +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
@@ -735,12 +735,60 @@ function renderAdhkarList() {
     '<span class="chev">‹</span></a>').join('') : '<div class="empty">محتاج تحميل الصفحة تاني — الأذكار مش موجودة في النسخة دي</div>';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">أذكار الصباح والمساء والنوم والاستيقاظ · بصوت مشاري راشد العفاسي</p></div>' + hijriChipHtml() + '</header>' +
+    '<p class="brand-sub">أذكار الصباح والمساء والنوم والاستيقاظ · بصوت مشاري راشد العفاسي</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
     '<div class="list">' + rows + '</div>' +
     '<p class="foot">الصوت من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a><br>' +
     'النص من <a href="https://opendua.org" target="_blank" rel="noopener">OpenDua</a> · رخصة CC BY 4.0</p>';
   paintTabbar();
+}
+/* تنبيه الصلاة على النبي: حاجة لوحدها ورا الجرس، مش مربوطة بمواقيت الصلاة ولا بالأذان */
+const SALAWAT_KEY = 'quran-salawat';
+function salawatOn() {
+  try { const v = localStorage.getItem(SALAWAT_KEY); return v === null ? true : v === '1'; } catch (e) { return true; }
+}
+function setSalawatOn(on) {
+  try { localStorage.setItem(SALAWAT_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+  const api = window.MasrPlayer;
+  if (api && typeof api.setSalawatReminder === 'function') {
+    try { api.setSalawatReminder(!!on); } catch (e) { /* ignore */ }
+  }
+}
+function renderSalawat() {
+  view = 'salawat';
+  currentRid = null;
+  storeRid = null;
+  const on = salawatOn();
+  const api = window.MasrPlayer;
+  const nativeSettings = !!(api && typeof api.openReminderSettings === 'function');
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">تنبيه الصلاة على النبي</h2>' +
+    '<p class="page-sub">تنبيه لوحده بجدوله الخاص</p></div></div>' +
+    '<div class="swblock">' +
+    '<div class="frrow"><span class="fr-l">التنبيه كل ساعة</span>' +
+    '<button class="psw fsw' + (on ? ' on' : '') + '" id="swSw" type="button" aria-label="تنبيه الصلاة على النبي"><span></span></button></div>' +
+    '<p class="sect-s swline">ده تنبيه مستقل بجدوله الخاص (كل ساعة)، ومش مربوط بمواقيت الصلاة ولا بالأذان.</p>' +
+    '<div class="rpline"><button class="rprev" id="salawatPlay" type="button">' + ICON_PLAY + ' اسمع النغمة</button>' +
+    '<span class="rp-note" id="swNote"></span></div>' +
+    (nativeSettings ? '<button class="playset" id="swNative" type="button"><span class="ps-ico">⚙</span><span>إعدادات التنبيه في التطبيق</span></button>' : '') +
+    '</div>';
+  paintTabbar();
+  document.getElementById('back').addEventListener('click', () => {
+    if (history.length > 1) history.back(); else location.hash = '#/reciters';
+  });
+  const sw = document.getElementById('swSw');
+  sw.addEventListener('click', () => {
+    const now = !salawatOn();
+    setSalawatOn(now);
+    sw.classList.toggle('on', now);
+  });
+  const sp = document.getElementById('salawatPlay');
+  if (sp) sp.addEventListener('click', playSalawatTone);
+  const nat = document.getElementById('swNative');
+  if (nat) nat.addEventListener('click', () => {
+    try { api.openReminderSettings(); } catch (e) { /* ignore */ }
+  });
 }
 function renderAdhkarSet(id) {
   const tb = document.getElementById('tabbar');
@@ -1040,7 +1088,7 @@ function renderPrayer() {
   app.innerHTML =
     '<div class="topbar">' +
     '<div><h2 class="page-title">مواقيت الصلاة</h2>' +
-    '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div>' + hijriChipHtml() + '</div>' +
+    '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div>' + headerActsHtml() + '</div>' +
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
     '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
@@ -1048,22 +1096,8 @@ function renderPrayer() {
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
     fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
-    '<button class="remind home-first" id="remind" type="button">' +
-    '<span class="remind-t">تنبيه الصلاة على النبي</span>' +
-    '<span class="remind-s">تذكير كل ساعة</span></button>' +
-    '<div class="rpline"><button class="rprev" id="salawatPlay" type="button">' + ICON_PLAY + ' اسمع النغمة</button>' +
-    '<span class="rp-note" id="swNote"></span></div>' +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
     '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان: ' + toAr(String(ADHAN.length)) + ' تسجيلًا — ' + toAr(String(ADHAN.length - 1)) + ' من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a>، وأذان ناصر القطامي بعته هو. الكل بدون تعديل.</p>';
-  const sp2 = document.getElementById('salawatPlay');
-  if (sp2) sp2.addEventListener('click', playSalawatTone);
-  const rb2 = document.getElementById('remind');
-  if (rb2) rb2.addEventListener('click', () => {
-    /* the app's native side opens its own reminder settings; in a browser this is a no-op */
-    if (window.MasrPlayer && typeof window.MasrPlayer.openReminderSettings === 'function') {
-      try { window.MasrPlayer.openReminderSettings(); } catch (e) { /* ignore */ }
-    }
-  });
   app.querySelectorAll('.psw[data-k]').forEach(b => b.addEventListener('click', () => {
     const c = prayerCfg();
     c.on[b.dataset.k] = !c.on[b.dataset.k];
@@ -1515,7 +1549,7 @@ function renderQibla() {
   app.innerHTML =
     '<div class="topbar">' +
     '<div><h2 class="page-title">القبلة</h2>' +
-    '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div>' + hijriChipHtml() + '</div>' +
+    '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div>' + headerActsHtml() + '</div>' +
     '<div class="qbwrap">' + dial +
     '<div class="qbread"><b id="qbDeg">' + toAr(Math.round(bearing)) + '°</b>' +
     '<span>اتجاه الكعبة من الشمال</span></div>' +
@@ -1704,7 +1738,7 @@ function renderReadList() {
     '<span class="chev">‹</span></a>').join('');
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div>' + hijriChipHtml() + '</header>' +
+    '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
     cont + '<div class="list">' + rows + '</div>' +
     '<p class="foot">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0 · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a><br>' +
@@ -1927,6 +1961,11 @@ function hijriLabel(date, withYear) {
 function hijriChipHtml() {
   return '<button class="hchip" id="hijriChip" type="button" aria-label="التقويم الهجري">' + hijriLabel(new Date(), true) + '</button>';
 }
+const ICON_BELL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z"/><path d="M9.6 21a2.6 2.6 0 0 0 4.8 0"/></svg>';
+function bellHtml() {
+  return '<button class="hbell" id="bellBtn" type="button" aria-label="تنبيه الصلاة على النبي">' + ICON_BELL + '</button>';
+}
+function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + bellHtml() + '</div>'; }
 function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function daysBetween(a, b) { return Math.round((dayStart(b) - dayStart(a)) / 86400000); }
 function hijriToGreg(hy, hm, hd) {
@@ -2027,8 +2066,9 @@ function renderCalendar() {
   });
 }
 document.addEventListener('click', ev => {
-  const c = ev.target && ev.target.closest ? ev.target.closest('#hijriChip') : null;
-  if (c) location.hash = '#/calendar';
+  if (!ev.target || !ev.target.closest) return;
+  if (ev.target.closest('#hijriChip')) location.hash = '#/calendar';
+  else if (ev.target.closest('#bellBtn')) location.hash = '#/salawat';
 });
 
 /* ---------------- router ---------------- */
@@ -2043,6 +2083,7 @@ function route() {
   const madhk = h.match(/^#\/adhkar(?:$|\/)/);
   const mplc = h.match(/^#\/place(?:$|\/)/);
   const mcal = h.match(/^#\/calendar(?:$|\/)/);
+  const msw = h.match(/^#\/salawat(?:$|\/)/);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
   const mp = h.match(/^#\/p\/(\d+)/);
@@ -2061,6 +2102,7 @@ function route() {
   else if (madhk) renderAdhkarList();
   else if (mplc) renderPlace();
   else if (mcal) renderCalendar();
+  else if (msw) renderSalawat();
   else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
   else if (mp) renderPage(+mp[1]);
   else if (ms) { loadText().then(() => { location.replace('#/p/' + pageOfSurah(+ms[1])); }).catch(() => {}); }
