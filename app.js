@@ -364,6 +364,15 @@ let currentRid = null, currentMi = 0;
 const HAS_MUALLEM = D.reciters.some(r => (r.region || 'eg') === 'muallem');
 /* five tabs, one bar: كل قسم في ضغطة واحدة من أي مكان */
 const TABS = [['reciters', 'القراء'], ['read', 'قراءة'], ['adhkar', 'أذكار'], ['qibla', 'القبلة'], ['prayer', 'الصلاة']];
+/* القايمة اللي بيفتح عليها التطبيق: خمسة أقسام، كل واحد بسطر تحته بيقول هو إيه.
+   التابات تحت اتشالت خلاص، فالقايمة دي هي المدخل الوحيد لكل قسم. */
+const HOME_ROWS = [
+  ['reciters', 'القراء', '١٠١ قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
+  ['read', 'قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
+  ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
+  ['qibla', 'القبلة', 'بوصلة على اتجاه الكعبة، ومسافتك منها'],
+  ['prayer', 'الصلاة', 'المواقيت على موقعك، الأذان، وتنبيه الفجر']
+];
 const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qibla: '#/qibla', prayer: '#/prayer' };
 const REGIONS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
 let tab = 'reciters';
@@ -397,21 +406,37 @@ function measureBottomPad() {
 }
 
 function paintTabbar() {
-  const el = document.getElementById('tabbar');
-  if (!el) return;
-  const show = (view === 'reciters' || view === 'readlist' ||
-    view === 'adhkar' || view === 'qibla' || view === 'prayer');
-  el.hidden = !show;
-  if (!show) { el.innerHTML = ''; return; }
-  el.innerHTML = TABS.map(t => '<button class="tb' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '" type="button" aria-label="' + t[1] + '">' +
-    TAB_ICON[t[0]] + '<span>' + t[1] + '</span></button>').join('');
-  el.querySelectorAll('.tb').forEach(b => b.addEventListener('click', () => {
-    const id = b.dataset.tab;
-    stopAdhanPreview();
-    if (TAB_HASH[id] !== (location.hash || '#/')) location.hash = TAB_HASH[id];
-    window.scrollTo(0, 0);
-  }));
+  /* The bottom tab bar is gone: the home list is the way in and every section has a
+     back arrow. Nothing to paint - just keep the bottom padding honest for the
+     player sheet. */
   requestAnimationFrame(measureBottomPad);
+}
+
+/* the arrow every section header carries, back to the list */
+function backBtn() { return '<button class="back" id="back" aria-label="رجوع">→</button>'; }
+
+/* the five sections, so the delegated #back handler knows which screens own an arrow */
+const SECTION_VIEWS = ['reciters', 'readlist', 'adhkar', 'qibla', 'prayer'];
+
+function renderHome() {
+  view = 'home';
+  currentRid = null;
+  storeRid = null;
+  const rows = HOME_ROWS.map((r, i) =>
+    '<a class="srow" href="' + TAB_HASH[r[0]] + '">' +
+    '<span class="snum">' + toAr(String(i + 1)) + '</span>' +
+    '<span class="sbody"><span class="sname">' + r[1] + '</span>' +
+    '<span class="smeta">' + r[2] + '</span></span>' +
+    '<span class="chev">‹</span></a>').join('');
+  app.innerHTML =
+    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<p class="brand-sub">اختار القسم اللي عايزه</p></div>' + headerActsHtml() + '</header>' +
+    '<div class="orn"></div>' +
+    '<div class="list">' + rows + '</div>' +
+    '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
+    '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> و<a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام</a><br>' +
+    'النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil</a> · التفسير الميسر من مجمع الملك فهد</p>';
+  paintTabbar();
 }
 
 /* the reciters tab keeps the مصر / العرب / المعلم split, as chips inside it */
@@ -472,7 +497,7 @@ function renderReciters() {
   storeRid = null;
   const list = tabList();
   app.innerHTML =
-    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<header class="brand">' + backBtn() + '<div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
     regionChips() +
@@ -734,7 +759,7 @@ function renderAdhkarList() {
     '<span class="smeta">' + s.sub + ' · ' + fmtTime(s.dur) + ' · ' + toAr(s.entries.length) + ' ذكر</span></span>' +
     '<span class="chev">‹</span></a>').join('') : '<div class="empty">محتاج تحميل الصفحة تاني — الأذكار مش موجودة في النسخة دي</div>';
   app.innerHTML =
-    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<header class="brand">' + backBtn() + '<div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">أذكار الصباح والمساء والنوم والاستيقاظ · بصوت مشاري راشد العفاسي</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
     '<div class="list">' + rows + '</div>' +
@@ -775,7 +800,7 @@ function renderSalawat() {
     '</div>';
   paintTabbar();
   document.getElementById('back').addEventListener('click', () => {
-    if (history.length > 1) history.back(); else location.hash = '#/reciters';
+    if (history.length > 1) history.back(); else location.hash = '#/';
   });
   const sw = document.getElementById('swSw');
   sw.addEventListener('click', () => {
@@ -1086,7 +1111,7 @@ function renderPrayer() {
       '</div>';
   }).join('');
   app.innerHTML =
-    '<div class="topbar">' +
+    '<div class="topbar">' + backBtn() +
     '<div><h2 class="page-title">مواقيت الصلاة</h2>' +
     '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div>' + headerActsHtml() + '</div>' +
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
@@ -1547,7 +1572,7 @@ function renderQibla() {
     '<rect x="91" y="93" width="18" height="3.5" class="qbkaababand"/>' +
     '</svg>';
   app.innerHTML =
-    '<div class="topbar">' +
+    '<div class="topbar">' + backBtn() +
     '<div><h2 class="page-title">القبلة</h2>' +
     '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div>' + headerActsHtml() + '</div>' +
     '<div class="qbwrap">' + dial +
@@ -1737,7 +1762,7 @@ function renderReadList() {
     '<span class="smeta">' + s.type + ' · ' + ayahWord(s.ayahs) + '</span></span>' +
     '<span class="chev">‹</span></a>').join('');
   app.innerHTML =
-    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
+    '<header class="brand">' + backBtn() + '<div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
     cont + '<div class="list">' + rows + '</div>' +
@@ -2054,7 +2079,7 @@ function renderCalendar() {
     '<p class="foot">التواريخ على تقويم أم القرى، وممكن تفرق يوم عن الرؤية الشرعية في مصر أو غيرها.</p>';
   paintTabbar();
   document.getElementById('back').addEventListener('click', () => {
-    if (history.length > 1) history.back(); else location.hash = '#/reciters';
+    if (history.length > 1) history.back(); else location.hash = '#/';
   });
   document.getElementById('calPrev').addEventListener('click', () => {
     calM -= 1; if (calM < 1) { calM = 12; calY -= 1; }
@@ -2069,6 +2094,9 @@ document.addEventListener('click', ev => {
   if (!ev.target || !ev.target.closest) return;
   if (ev.target.closest('#hijriChip')) location.hash = '#/calendar';
   else if (ev.target.closest('#bellBtn')) location.hash = '#/salawat';
+  /* the arrow on a section screen goes back to the list; deeper screens keep
+     their own history.back() handler */
+  else if (ev.target.closest('#back') && SECTION_VIEWS.indexOf(view) >= 0) location.hash = '#/';
 });
 
 /* ---------------- router ---------------- */
@@ -2084,6 +2112,7 @@ function route() {
   const mplc = h.match(/^#\/place(?:$|\/)/);
   const mcal = h.match(/^#\/calendar(?:$|\/)/);
   const msw = h.match(/^#\/salawat(?:$|\/)/);
+  const mhome = /^#\/(?:home)?$/.test(h);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
   const mp = h.match(/^#\/p\/(\d+)/);
@@ -2106,6 +2135,7 @@ function route() {
   else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
   else if (mp) renderPage(+mp[1]);
   else if (ms) { loadText().then(() => { location.replace('#/p/' + pageOfSurah(+ms[1])); }).catch(() => {}); }
+  else if (mhome) renderHome();
   else renderReciters();
 }
 window.addEventListener('hashchange', route);
