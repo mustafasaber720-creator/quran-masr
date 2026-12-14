@@ -359,14 +359,14 @@ seekEl.addEventListener('change', () => {
 
 /* ---------------- rendering ---------------- */
 const app = document.getElementById('app');
-let view = 'home';
+let view = 'reciters';
 let currentRid = null, currentMi = 0;
 const HAS_MUALLEM = D.reciters.some(r => (r.region || 'eg') === 'muallem');
-/* six tabs, one bar: كل قسم في ضغطة واحدة من أي مكان */
-const TABS = [['home', 'الرئيسية'], ['reciters', 'القراء'], ['read', 'قراءة'], ['adhkar', 'أذكار'], ['qibla', 'القبلة'], ['prayer', 'الصلاة']];
-const TAB_HASH = { home: '#/', reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qibla: '#/qibla', prayer: '#/prayer' };
+/* five tabs, one bar: كل قسم في ضغطة واحدة من أي مكان */
+const TABS = [['reciters', 'القراء'], ['read', 'قراءة'], ['adhkar', 'أذكار'], ['qibla', 'القبلة'], ['prayer', 'الصلاة']];
+const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qibla: '#/qibla', prayer: '#/prayer' };
 const REGIONS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
-let tab = 'home';
+let tab = 'reciters';
 let region = 'eg';
 try {
   const t = localStorage.getItem('quran-tab');
@@ -379,7 +379,6 @@ try {
 const tabList = () => D.reciters.filter(r => (r.region || 'eg') === region);
 
 const TAB_ICON = {
-  home: '<svg viewBox="0 0 24 24"><path d="M4 11.4 12 4.4l8 7"/><path d="M6.4 10v9.6h11.2V10"/></svg>',
   reciters: '<svg viewBox="0 0 24 24"><rect x="9.2" y="3.4" width="5.6" height="9.4" rx="2.8"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0"/><path d="M12 17.4V20.6"/></svg>',
   read: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5.2 8.4 4.7 5 4.7V18c3.4 0 5.5.5 7 1.8 1.5-1.3 3.6-1.8 7-1.8V4.7c-3.4 0-5.5.5-7 1.8z"/><path d="M12 6.5v13.3"/></svg>',
   adhkar: '<svg viewBox="0 0 24 24"><path d="M12 4.5c-1.6 0-2.9 1.5-2.9 3.4 0 1.9 1.3 3.4 2.9 3.4s2.9-1.5 2.9-3.4c0-1.9-1.3-3.4-2.9-3.4z"/><path d="M5.2 19.5c0-2.6 3-4.7 6.8-4.7s6.8 2.1 6.8 4.7"/></svg>',
@@ -400,7 +399,7 @@ function measureBottomPad() {
 function paintTabbar() {
   const el = document.getElementById('tabbar');
   if (!el) return;
-  const show = (view === 'home' || view === 'reciters' || view === 'readlist' ||
+  const show = (view === 'reciters' || view === 'readlist' ||
     view === 'adhkar' || view === 'qibla' || view === 'prayer');
   el.hidden = !show;
   if (!show) { el.innerHTML = ''; return; }
@@ -463,70 +462,6 @@ function storeFootHtml(rid) {
     (one ? '<button id="clearRec" type="button">مسح القارئ</button>' : '') +
     (any ? '<button id="clearStore" type="button">مسح كل المحفوظ</button>' : '') +
     '</div>';
-}
-
-function renderHome() {
-  view = 'home';
-  tab = 'home';
-  currentRid = null;
-  storeRid = null;
-  const cfg = prayerCfg();
-  const nx = nextPrayerInfo(cfg);
-  const inTxt = nx.inMin >= 60
-    ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د'
-    : 'بعد ' + toAr(nx.inMin) + ' د';
-  app.innerHTML =
-    '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div></header>' +
-    '<div class="orn"></div>' +
-    contCards() +
-    '<button class="remind home-first" id="prayerRow" type="button">' +
-    '<span class="remind-t">مواقيت الصلاة</span>' +
-    '<span class="remind-s">' + nx.name + ' ' + clockAr(nx.at) + ' · ' + inTxt + '</span></button>' +
-    '<button class="remind" id="remind" type="button">' +
-    '<span class="remind-t">تنبيه الصلاة على النبي</span>' +
-    '<span class="remind-s">تذكير كل ساعة</span></button>' +
-    '<div class="rpline home"><button class="rprev" id="salawatPlay" type="button">' + ICON_PLAY + ' اسمع النغمة</button>' +
-    '<span class="rp-note" id="swNote"></span></div>' +
-    '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>';
-  paintTabbar();
-  const pr = document.getElementById('prayerRow');
-  if (pr) pr.addEventListener('click', () => { location.hash = '#/prayer'; });
-  const sp = document.getElementById('salawatPlay');
-  if (sp) sp.addEventListener('click', playSalawatTone);
-  const rb = document.getElementById('remind');
-  if (rb) rb.addEventListener('click', () => {
-    /* the app's native side opens its own reminder settings; in a browser this is a no-op */
-    if (window.MasrPlayer && typeof window.MasrPlayer.openReminderSettings === 'function') {
-      try { window.MasrPlayer.openReminderSettings(); } catch (e) { /* ignore */ }
-    }
-  });
-}
-
-/* الرئيسية بتفضل خفيفة، بس فيها اللي بيفتحه كل يوم: كمّل قراءتك، وكمّل سماعك */
-function lastPlayed() {
-  const all = Array.from(PLAYED);
-  if (!all.length) return null;
-  const parts = String(all[all.length - 1]).split(':');
-  const rid = +parts[0], mi = +parts[1], sn = +parts[2];
-  const r = D.reciters.find(x => x.id === rid);
-  const s = D.surahs.find(x => x.n === sn);
-  if (!r || !s) return null;
-  return { rid: rid, mi: mi, name: r.name, surah: s.name.replace('سُورَةُ ', '') };
-}
-function contCards() {
-  let h = '';
-  const pos = readPos();
-  if (pos && pos.page) {
-    h += '<a class="cont" href="#/p/' + pos.page + '"><span>كمّل القراءة من <b>صفحة ' + toAr(pos.page) + '</b>' +
-      (pos.ayah ? ' · آية ' + toAr(pos.ayah) : '') + '</span><span class="chev">‹</span></a>';
-  }
-  const lp = lastPlayed();
-  if (lp) {
-    h += '<a class="cont" href="#/r/' + lp.rid + '/' + lp.mi + '"><span>كمّل سماع <b>سورة ' + lp.surah + '</b>' +
-      '<br><span class="cont-s">' + lp.name + '</span></span><span class="chev">‹</span></a>';
-  }
-  return h;
 }
 
 /* the 95 reciters, with the مصر / العرب / المعلم split as chips inside the tab */
@@ -1103,7 +1038,7 @@ function renderPrayer() {
       '</div>';
   }).join('');
   app.innerHTML =
-    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div class="topbar">' +
     '<div><h2 class="page-title">مواقيت الصلاة</h2>' +
     '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div></div>' +
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
@@ -1113,8 +1048,22 @@ function renderPrayer() {
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
     fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
+    '<button class="remind home-first" id="remind" type="button">' +
+    '<span class="remind-t">تنبيه الصلاة على النبي</span>' +
+    '<span class="remind-s">تذكير كل ساعة</span></button>' +
+    '<div class="rpline"><button class="rprev" id="salawatPlay" type="button">' + ICON_PLAY + ' اسمع النغمة</button>' +
+    '<span class="rp-note" id="swNote"></span></div>' +
+    '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
     '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان: ' + toAr(String(ADHAN.length)) + ' تسجيلًا — ' + toAr(String(ADHAN.length - 1)) + ' من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a>، وأذان ناصر القطامي بعته هو. الكل بدون تعديل.</p>';
-  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
+  const sp2 = document.getElementById('salawatPlay');
+  if (sp2) sp2.addEventListener('click', playSalawatTone);
+  const rb2 = document.getElementById('remind');
+  if (rb2) rb2.addEventListener('click', () => {
+    /* the app's native side opens its own reminder settings; in a browser this is a no-op */
+    if (window.MasrPlayer && typeof window.MasrPlayer.openReminderSettings === 'function') {
+      try { window.MasrPlayer.openReminderSettings(); } catch (e) { /* ignore */ }
+    }
+  });
   app.querySelectorAll('.psw[data-k]').forEach(b => b.addEventListener('click', () => {
     const c = prayerCfg();
     c.on[b.dataset.k] = !c.on[b.dataset.k];
@@ -1506,6 +1455,11 @@ function compassBridge() {
   const c = window.MasrCompass;
   return c && typeof c.snapshot === 'function' ? c : null;
 }
+/* مكان علامة الكعبة على إطار البوصلة لزاوية معيّنة (٠ = فوق) */
+function qbMarkXY(deg) {
+  const r = 76, a = deg * Math.PI / 180;
+  return [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
+}
 function qbGroup(n) {
   const s = String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
   return toAr(s);
@@ -1551,11 +1505,15 @@ function renderQibla() {
     '<g id="qbNeedle" class="qbneedle' + (live ? '' : ' qbhide') + '" transform="rotate(' + bearing.toFixed(1) + ' 100 100)">' +
     '<polygon points="100,20 107,100 100,118 93,100" class="qbarrow"/>' +
     '<polygon points="100,180 95,150 105,150" class="qbtail"/></g>' +
+    '<g id="qbKaaba" class="qbkm" transform="translate(' + qbMarkXY(bearing).map(n => n.toFixed(1)).join(',') + ')">' +
+    '<circle cx="0" cy="0" r="16" class="qbkg"/>' +
+    '<rect x="-9" y="-9.5" width="18" height="19" rx="2" class="qbkbody"/>' +
+    '<rect x="-9" y="-3.5" width="18" height="3.5" class="qbkband"/></g>' +
     '<rect x="91" y="87" width="18" height="21" rx="2" class="qbkaaba"/>' +
     '<rect x="91" y="93" width="18" height="3.5" class="qbkaababand"/>' +
     '</svg>';
   app.innerHTML =
-    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div class="topbar">' +
     '<div><h2 class="page-title">القبلة</h2>' +
     '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div></div>' +
     '<div class="qbwrap">' + dial +
@@ -1572,7 +1530,6 @@ function renderQibla() {
     '</div>' +
     '<p class="foot">الزاوية محسوبة للكعبة (٢١٫٤٢٢٥° شمال، ٣٩٫٨٢٦٢° شرق) من إحداثيات مكانك.<br>' +
     'البوصلة المغناطيسية بتتصحّح للشمال الحقيقي حسب مكانك.</p>';
-  document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
   paintTabbar();
 
   if (!live) return;
@@ -1582,8 +1539,9 @@ function renderQibla() {
     try { api.location(cfg.lat, cfg.lon); } catch (e) { /* ignore */ }
   }
   if (typeof api.start === 'function') { try { api.start(); } catch (e) { /* ignore */ } }
+  const kmark = document.getElementById('qbKaaba');
   let prevRel = null;
-  let hintState = '';
+  let aligned = false;
   qbTick = setInterval(() => {
     let s = null;
     try { s = JSON.parse(api.snapshot()); } catch (e) { return; }
@@ -1596,13 +1554,21 @@ function renderQibla() {
     }
     prevRel = rel;
     if (needle) needle.setAttribute('transform', 'rotate(' + rel.toFixed(1) + ' 100 100)');
-    const st = s.accuracy <= 1 ? 'bad' : 'ok';
-    if (st !== hintState && hint) {
-      hintState = st;
-      hint.textContent = st === 'bad'
-        ? 'البوصلة مش مظبوطة دلوقتي — حرّك التليفون على شكل ٨ كام مرة، وخليه بعيد عن أي حديد أو مغناطيس.'
-        : 'المؤشر بيشاور على الكعبة. حرّك التليفون لحد ما السهم يثبت.';
+    if (kmark) kmark.setAttribute('transform', 'translate(' + qbMarkXY(rel).map(n => n.toFixed(1)).join(',') + ')');
+    /* الكعبة على الإطار بتنوّر لما تبقى في اتجاهها (٥ درجات) */
+    const near = Math.abs(rel) <= 5;
+    if (near !== aligned) {
+      aligned = near;
+      if (kmark) kmark.classList.toggle('aligned', aligned);
+      if (aligned && navigator.vibrate) { try { navigator.vibrate(45); } catch (e) { /* ignore */ } }
     }
+    const st = s.accuracy <= 1 ? 'bad' : 'ok';
+    const txt = aligned
+      ? 'انت في اتجاه القبلة'
+      : st === 'bad'
+        ? 'البوصلة مش مظبوطة دلوقتي — حرّك التليفون على شكل ٨ كام مرة، وخليه بعيد عن أي حديد أو مغناطيس.'
+        : 'المؤشر بيشاور على الكعبة. حرّك التليفون لحد ما الكعبة تنوّر.';
+    if (hint && hint.textContent !== txt) hint.textContent = txt;
   }, 33);
 }
 window.MasrQibla = {
@@ -1924,7 +1890,7 @@ function route() {
   else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
   else if (mp) renderPage(+mp[1]);
   else if (ms) { loadText().then(() => { location.replace('#/p/' + pageOfSurah(+ms[1])); }).catch(() => {}); }
-  else renderHome();
+  else renderReciters();
 }
 window.addEventListener('hashchange', route);
 
