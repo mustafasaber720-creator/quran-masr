@@ -373,10 +373,11 @@ const HOME_ROWS = [
   ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
   ['qisas', 'قصص الأنبياء', 'ابن كثير · قراءة وسماع'],
   ['sirah', 'السيرة النبوية', 'ابن هشام · قراءة وسماع'],
+  ['arkan', 'أركان الإسلام', 'الشهادتان والصلاة والزكاة والصوم والحج، بادلتها'],
   ['qibla', 'القبلة', 'بوصلة على اتجاه الكعبة، ومسافتك منها'],
   ['prayer', 'الصلاة', 'المواقيت على موقعك، الأذان، وتنبيه الفجر']
 ];
-const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qisas: '#/qisas', sirah: '#/sirah', qibla: '#/qibla', prayer: '#/prayer' };
+const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qisas: '#/qisas', sirah: '#/sirah', arkan: '#/arkan', qibla: '#/qibla', prayer: '#/prayer' };
 const REGIONS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
 let tab = 'reciters';
 let region = 'eg';
@@ -2143,6 +2144,7 @@ function route() {
   const mcal = h.match(/^#\/calendar(?:$|\/)/);
   const msw = h.match(/^#\/salawat(?:$|\/)/);
   const mst = h.match(/^#\/(qisas|sirah)(?:\/(\d+|dl))?$/);
+  const mark = h.match(/^#\/arkan(?:\/([a-z-]+))?$/);
   const mhome = /^#\/(?:home)?$/.test(h);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
@@ -2153,7 +2155,8 @@ function route() {
   if (!mqib) stopCompass();
   /* leaving the prayer tab stops an adhan preview */
   if (!mpray) stopAdhanPreview();
-  if (mst && window.StoriesUI) window.StoriesUI.route(mst[1], mst[2]);
+  if (mark && window.StoriesUI) window.StoriesUI.routeArkan(mark[1]);
+  else if (mst && window.StoriesUI) window.StoriesUI.route(mst[1], mst[2]);
   else if (ma) renderAdhkarSet(ma[1]);
   else if (mpray) renderPrayer();
   else if (mqib) renderQibla();

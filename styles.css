@@ -638,3 +638,11 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .stdl1.run::after{content:'';position:absolute;inset:13px;border-radius:50%;border:2px solid rgba(214,178,110,.25);border-top-color:var(--gold2);animation:stspin .8s linear infinite}
 .stdl1.err{border-color:#a4644a;color:#d08a6a}
 @keyframes stspin{to{transform:rotate(360deg)}}
+
+/* أركان الإسلام: بلوكات النص والأدلة */
+.ablk{margin:0 0 6px}
+.ahead{font-size:15px;color:var(--gold2);margin:16px 2px 6px;font-weight:700}
+.arev{margin:12px 0 16px;padding:12px 14px;border:1px solid var(--gold-dim);border-radius:var(--r);background:rgba(214,178,110,.07)}
+.arev figcaption{font-size:11.5px;color:var(--dim);margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.arkind{color:var(--gold2);border:1px solid var(--gold-dim);border-radius:999px;padding:0 7px;font-size:11px}
+.arev blockquote{margin:0;font-size:17px;line-height:2.05;color:var(--ink)}

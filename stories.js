@@ -41,6 +41,10 @@
     }
   };
 
+  const ARKAN = { key: 'arkan', hash: '#/arkan', title: 'أركان الإسلام', json: 'stories/arkan.json',
+    sub: 'خمسة أركان، كل ركن بادلته ومصادره' };
+  let ARKAN_DATA = null;
+
   const DATA = {};          // key -> chapters
   const PARTS = {};         // sirah: chapter -> parts
   let AVAIL = {};           // key -> { 'NN.mp3': bytes }
@@ -67,7 +71,10 @@
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = (n, w) => String(n).padStart(w, '0');
-  const mb = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : String(Math.round(b / 1048576))) + ' ' + t('ميجا');
+  const mb = b => {
+    const v = b / 1048576 < 10 ? (b / 1048576).toFixed(1) : String(Math.round(b / 1048576));
+    return (langAr() ? toAr(v) : v) + ' ' + t('ميجا');
+  };
   const readMin = w => Math.max(1, Math.round(w / 180));
   const readLine = w => tf('{n} دقيقة قراءة', { n: num(readMin(w)) });
 
@@ -496,9 +503,82 @@
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
   }
 
+  /* ---------- أركان الإسلام ----------
+     النص عربي، والواجهة بلغة التطبيق. مفيش صوت لسه، فمفيش زرار سماع ولا تنزيل. */
+  async function loadArkan() {
+    if (ARKAN_DATA) return ARKAN_DATA;
+    const r = await fetch('./' + ARKAN.json);
+    if (!r.ok) throw new Error('load arkan');
+    ARKAN_DATA = await r.json();
+    return ARKAN_DATA;
+  }
+  const AR = { key: 'arkan', hash: '#/arkan', title: 'أركان الإسلام', sub: 'خمسة أركان، كل ركن بادلته ومصادره' };
+
+  async function renderArkanList() {
+    A.setView('stories');
+    shell(AR, '<div class="empty">' + t('بيحمّل…') + '</div>', '#/', t(AR.title), t(AR.sub));
+    let d;
+    try { d = await loadArkan(); } catch (e) {
+      document.querySelector('.empty').textContent = t('مش قادر يفتح النص. جرّب تاني.');
+      return;
+    }
+    if (location.hash.indexOf('#/arkan') !== 0) return;
+    let html = '';
+    if (!langAr()) html += '<p class="stnote starlin">' + esc(t('نص الفصول عربي، زي ما كتبه ابن كثير وابن هشام. الترجمة للواجهة بس.')) + '</p>';
+    html += '<div class="list">' + d.pillars.map(pl =>
+      '<a class="srow strow" href="' + AR.hash + '/' + pl.id + '">' +
+      '<span class="snum">' + num(pl.order) + '</span>' +
+      '<span class="sbody"><span class="sname" data-no-i18n>' + esc(pl.short_title) + '</span>' +
+      '<span class="smeta">' + esc(pl.summary) + '</span></span>' +
+      '<span class="chev">‹</span></a>').join('') + '</div>';
+    html += '<div class="stprov" data-no-i18n><b>' + esc(t('مصادر القسم')) + '</b><p>' +
+      esc(d.pillars[0].sources.map(x => x.title + ' — ' + x.author).join(' · ')) + '</p></div>';
+    shell(AR, html, '#/', t(AR.title), t(AR.sub));
+    if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
+  }
+
+  async function renderArkanPillar(id) {
+    A.setView('storychapter');
+    A.hideTabbar();
+    let d;
+    try { d = await loadArkan(); } catch (e) { location.hash = AR.hash; return; }
+    const pl = d.pillars.find(x => x.id === id);
+    if (!pl) { location.hash = AR.hash; return; }
+    const at = d.pillars.indexOf(pl);
+    const prev = at > 0 ? d.pillars[at - 1] : null;
+    const next = at + 1 < d.pillars.length ? d.pillars[at + 1] : null;
+    const blocks = (pl.blocks || []).map(b => {
+      if (b.type === 'evidence') {
+        const label = b.kind === 'quran' ? 'قرآن' : 'حديث';
+        const cite = (b.citation && b.citation.display) ? b.citation.display : '';
+        return '<figure class="arev"><figcaption><span class="arkind">' + esc(label) + '</span>' + esc(cite) + '</figcaption>' +
+          '<blockquote data-no-i18n dir="rtl">' + esc(b.text) + '</blockquote></figure>';
+      }
+      return '<section class="ablk">' + (b.heading ? '<h3 class="ahead" data-no-i18n>' + esc(b.heading) + '</h3>' : '') +
+        '<div class="stxt" dir="rtl" style="font-size:' + fontSize() + 'px"><p>' + esc(b.text) + '</p></div></section>';
+    }).join('');
+    shell(AR,
+      '<div class="stbar"><button class="chip" id="fsM" type="button" aria-label="تصغير الخط">أ−</button>' +
+      '<button class="chip" id="fsP" type="button" aria-label="تكبير الخط">أ+</button></div>' +
+      blocks +
+      '<div class="stnav">' +
+      (prev ? '<a class="chip" href="' + AR.hash + '/' + prev.id + '">‹ ' + esc(prev.short_title) + '</a>' : '<span></span>') +
+      (next ? '<a class="chip" href="' + AR.hash + '/' + next.id + '">' + esc(next.short_title) + ' ›</a>' : '<span></span>') +
+      '</div>',
+      AR.hash, pl.title, readLine(pl.word_count) + ' · ' + t(AR.title), true);
+    document.getElementById('fsM').addEventListener('click', () => { const v = Math.max(15, fontSize() - 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
+    document.getElementById('fsP').addEventListener('click', () => { const v = Math.min(30, fontSize() + 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
+    if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
+  }
+
   /* ---------- router hook ---------- */
   window.StoriesUI = {
     SECTIONS: SEC,
+    routeArkan: function (rest) {
+      if (posTimer) { window.removeEventListener('scroll', posTimer); posTimer = null; }
+      stopPoll(); stopRowPoll();
+      if (rest) renderArkanPillar(rest); else renderArkanList();
+    },
     route: function (key, rest) {
       const sec = SEC[key];
       if (!sec) return;
