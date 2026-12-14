@@ -164,3 +164,8 @@ window.I18N_STRINGS = {};
 (function (D) {
   D['دور على سورة'] = ['Search a surah', 'Chercher une sourate', 'Sure suchen', 'Buscar una sura', 'Sûre ara', 'سورت تلاش کریں', 'Cari surah', 'Cari surah', 'Поиск суры', 'सूरह खोजें', 'সূরা খুঁজুন', 'جستوجوی سوره', '搜索章节'];
 })(window.I18N_STRINGS);
+(function (D) {
+  D['قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات'] = ['Reading the mushaf · 114 surahs · 6,236 ayahs · 604 pages', 'Lire le mushaf · 114 sourates · 6 236 versets · 604 pages', 'Mushaf lesen · 114 Suren · 6.236 Verse · 604 Seiten', 'Leer el mushaf · 114 suras · 6.236 aleyas · 604 páginas', 'Mushaf okuma · 114 sûre · 6.236 ayet · 604 sayfa', 'مصحف کی قراءت · 114 سورتیں · 6,236 آیات · 604 صفحات', 'Membaca mushaf · 114 surah · 6.236 ayat · 604 halaman', 'Membaca mushaf · 114 surah · 6,236 ayat · 604 halaman', 'Чтение мусхафа · 114 сур · 6236 аятов · 604 страницы', 'मुसहफ़ पढ़ना · 114 सूरह · 6,236 आयत · 604 पन्ने', 'মুসহাফ পাঠ · 114 সূরা · 6,236 আয়াত · 604 পৃষ্ঠা', 'خواندن مصحف · 114 سوره · 6236 آیه · 604 صفحه', '诵读 · 114 章 · 6,236 节 · 604 页'];
+  D['مكية'] = ['Meccan', 'Mecquoise', 'Mekkanisch', 'Mequí', 'Mekkî', 'مکی', 'Makkiyah', 'Makkiyyah', 'Мекканская', 'मक्की', 'মাক্কী', 'مکی', '麦加'];
+  D['مدنية'] = ['Medinan', 'Médinoise', 'Medinensisch', 'Medinense', 'Medenî', 'مدنی', 'Madaniyah', 'Madaniyyah', 'Мединская', 'मदनी', 'মাদানী', 'مدنی', '麦地那'];
+})(window.I18N_STRINGS);

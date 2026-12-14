@@ -557,3 +557,5 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
   .hbell{width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px}
   body.lang-ltr .brand-title{font-size:15px}
 }
+body.lang-ltr .brand>div{flex:1 1 auto;min-width:0}
+body.lang-ltr .brand-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

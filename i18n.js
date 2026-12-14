@@ -4,7 +4,9 @@
 (function () {
   'use strict';
   var ORDER = ['en', 'fr', 'de', 'es', 'tr', 'ur', 'id', 'ms', 'ru', 'hi', 'bn', 'fa', 'zh'];
-  var NAMES = {
+  /* أسماء اللغات نفسها، كل واحدة بلغتها. الاسم LNAMES مش NAMES عشان مايتعارضش
+     مع خريطة أسماء القراء تحت (ده كان بيخلي القائمة تكتب undefined). */
+  var LNAMES = {
     ar: 'العربية', en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español',
     tr: 'Türkçe', ur: 'اردو', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu',
     ru: 'Русский', hi: 'हिन्दी', bn: 'বাংলা', fa: 'فارسی', zh: '中文'
@@ -115,8 +117,8 @@
     if ((m = s.match(/^(.+?) · (.+)$/))) {
       var pa = m[1].trim(), pb = m[2].trim();
       var ta = tr(pa), tb = tr(pb);
-      var a = (ta !== pa) ? ta : (nameOf(pa) || suraOf(pa) || pa);
-      var b = (tb !== pb) ? tb : (nameOf(pb) || suraOf(pb) || pb);
+      var a = (ta !== pa) ? ta : (nameOf(pa) || suraOf(pa) || pattern(pa) || pa);
+      var b = (tb !== pb) ? tb : (nameOf(pb) || suraOf(pb) || pattern(pb) || pb);
       if (a !== pa || b !== pb) return a + ' · ' + b;
     }
     return null;
@@ -230,7 +232,7 @@
       b.type = 'button';
       b.className = 'langrow';
       b.setAttribute('aria-current', c === lang ? 'true' : 'false');
-      b.innerHTML = '<span>' + NAMES[c] + '</span><span class="lcode">' + c.toUpperCase() + '</span>';
+      b.innerHTML = '<span>' + (LNAMES[c] || c) + '</span><span class="lcode">' + c.toUpperCase() + '</span>';
       b.addEventListener('click', function () {
         try { localStorage.setItem(STORE, c); } catch (e) { }
         location.reload();
