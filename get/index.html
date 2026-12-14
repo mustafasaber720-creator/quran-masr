@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1a13">
-<meta name="description" content="حمّل تطبيق مصحف مصر — ٩١ قارئًا مصريًا وعربيًا، مصاحف كاملة ١١٤ سورة.">
+<meta name="description" content="حمّل تطبيق مصحف مصر: المصحف كامل بصوت القراء، ومكتبة أذان، وتفسير ميسر، ومواقيت وقبلة، وتقويم هجري وأذكار، في تطبيق واحد.">
 <title>حمّل مصحف مصر</title>
 <link rel="icon" href="../icons/icon-192.png">
 <style>
   :root{
     --bg:#0a1a13; --card:#0f261d; --line:#1e3a2e; --gold:#d6b26e; --gold2:#f0d6a0;
-    --ink:#f2efe6; --dim:#9aa89f;
+    --ink:#f2efe6; --dim:#9aa89f; --gold-dim:#8a7346;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
@@ -19,97 +19,168 @@
     line-height:1.7;font-size:16px;
     background-image:radial-gradient(120% 55% at 50% -10%, rgba(214,178,110,.10), transparent 62%);
     background-repeat:no-repeat;min-height:100vh;
-    padding:calc(28px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));
+    padding:calc(28px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));
   }
-  main{max-width:420px;margin:0 auto;text-align:center}
-  .icon{display:block;width:96px;height:96px;margin:6px auto 14px;border-radius:22px;
+  main{max-width:440px;margin:0 auto;text-align:center}
+  .icon{display:block;width:92px;height:92px;margin:4px auto 12px;border-radius:22px;
     box-shadow:0 10px 26px rgba(0,0,0,.45)}
   h1{font-size:30px;font-weight:700;letter-spacing:.4px;margin:0}
   h1 span{color:var(--gold)}
-  .sub{color:var(--dim);font-size:16.5px;margin:6px 0 0}
-  .orn{position:relative;height:9px;margin:16px 0 20px;
+  .sub{color:var(--dim);font-size:16.5px;margin:7px 0 0}
+  .orn{position:relative;height:9px;margin:15px 0 18px;
     background:
-      linear-gradient(90deg,transparent,var(--gold-dim,#8a7346) 18%,var(--gold-dim,#8a7346) 82%,transparent) top/100% 1px no-repeat,
+      linear-gradient(90deg,transparent,var(--gold-dim) 18%,var(--gold-dim) 82%,transparent) top/100% 1px no-repeat,
       linear-gradient(90deg,transparent,var(--gold) 40%,var(--gold) 60%,transparent) bottom/100% 1px no-repeat}
   .orn:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-4px 0 0 -4px;
     transform:rotate(45deg);border:1px solid var(--gold);background:var(--bg)}
+
   .btn{display:block;text-decoration:none;color:#20180a;font-weight:700;font-size:19px;
     padding:17px 18px;border-radius:16px;border:1px solid var(--gold);
     background:linear-gradient(180deg,var(--gold2),var(--gold));
     box-shadow:0 8px 22px rgba(214,178,110,.22)}
   .btn:active{transform:scale(.995)}
-  .meta{color:var(--dim);font-size:14.5px;margin:9px 0 0;font-variant-numeric:tabular-nums}
-  ol{list-style:none;counter-reset:s;margin:22px 0 0;padding:0;text-align:start}
-  li{counter-increment:s;position:relative;padding:11px 44px 11px 14px;margin:0 0 9px;
-    background:var(--card);border:1px solid var(--line);border-radius:13px;font-size:16.5px;color:var(--ink)}
-  li:before{content:counter(s);position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);
-    width:26px;height:26px;border-radius:50%;border:1px solid var(--gold-dim,#8a7346);color:var(--gold2);
+  .meta{color:var(--dim);font-size:14.5px;margin:10px 0 0;font-variant-numeric:tabular-nums}
+
+  /* شاشات التطبيق */
+  .shots{margin:24px 0 0}
+  .strip{display:flex;gap:11px;overflow-x:auto;padding:2px 0 12px;
+    scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+  .strip::-webkit-scrollbar{height:0}
+  .shot{flex:0 0 auto;width:172px;scroll-snap-align:center}
+  .shot img{display:block;width:172px;height:auto;border-radius:14px;
+    border:1px solid var(--line);background:#07130e;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+  .shot b{display:block;font-size:13px;font-weight:600;color:var(--dim);margin:7px 0 0}
+
+  h2{font-size:18px;font-weight:700;margin:26px 0 12px;text-align:start;color:var(--gold2)}
+  h2:before{content:"";display:inline-block;width:6px;height:6px;margin-inline-end:8px;
+    transform:rotate(45deg);border:1px solid var(--gold);vertical-align:2px}
+
+  /* المميزات */
+  .feats{margin:0;padding:0;list-style:none;display:grid;gap:9px;text-align:start}
+  .feats li{background:var(--card);border:1px solid var(--line);border-radius:13px;
+    padding:11px 14px;font-size:15.5px;display:flex;gap:10px;align-items:flex-start}
+  .feats .fi{color:var(--gold);flex:0 0 auto;font-size:15px;line-height:1.5}
+  .feats b{font-weight:700}
+  .feats span.t{color:var(--dim);font-size:14px}
+
+  /* خطوات التثبيت */
+  ol.steps{list-style:none;counter-reset:s;margin:0;padding:0;text-align:start}
+  .steps li{counter-increment:s;position:relative;padding:12px 44px 12px 14px;margin:0 0 9px;
+    background:var(--card);border:1px solid var(--line);border-radius:13px;font-size:15.5px}
+  .steps li:before{content:counter(s,arabic-indic);position:absolute;inset-inline-start:12px;top:11px;
+    width:26px;height:26px;border-radius:50%;border:1px solid var(--gold-dim);color:var(--gold2);
     font-size:13.5px;display:grid;place-items:center;background:rgba(214,178,110,.07)}
-  li:before{content:counter(s,arabic-indic)}
-  .ded{margin:24px 0 0;color:var(--dim);font-size:14.5px;line-height:1.95;letter-spacing:0}
-.ded span{display:block}
-.alt{display:inline-block;margin:16px 0 0;color:var(--gold);font-size:16.5px;
-    text-decoration:underline;text-underline-offset:4px}
-  .mute{display:block;margin:14px auto 0;background:none;border:1px solid var(--line);color:var(--dim);
-    border-radius:999px;padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer}
-  .mute[hidden]{display:none}
-  .tz{color:#6d6a63;font-size:13.5px;margin:26px 0 0;line-height:1.8}
+
+  /* الكود */
+  .qrbox{margin:20px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px 14px;display:flex;gap:14px;align-items:center;text-align:start}
+  .qrbox img{width:104px;height:104px;flex:0 0 auto;border-radius:10px;background:#fff;padding:5px}
+  .qrbox p{margin:0;font-size:14.5px;color:var(--dim)}
+  .qrbox b{display:block;color:var(--ink);font-size:15.5px;margin:0 0 3px}
+
+  /* الصدق */
+  .honest{margin:16px 0 0;background:rgba(214,178,110,.06);border:1px solid var(--gold-dim);
+    border-radius:13px;padding:12px 14px;font-size:14px;color:#cdc6b6;text-align:start;line-height:1.8}
+  .honest b{color:var(--gold2)}
+
+  .ded{margin:24px 0 0;color:var(--dim);font-size:14.5px;line-height:1.95}
+  .ded span{display:block}
+  .tz{color:#6d6a63;font-size:13.5px;margin:22px 0 0;line-height:1.8}
   .tz a{color:#8a8378}
 </style>
 </head>
 <body>
 <main>
-  <img class="icon" src="../icons/icon-192.png" width="96" height="96" alt="أيقونة تطبيق مصحف مصر">
+  <img class="icon" src="../icons/icon-192.png" width="92" height="92" alt="أيقونة تطبيق مصحف مصر">
   <h1>مصحف <span>مصر</span></h1>
-  <p class="sub">٩٥ قارئًا مصريًا وعربيًا، مصاحف كاملة ١١٤ سورة</p>
+  <p class="sub">مصحف كامل، و<span data-count="reciters">١٠١</span> قارئ، و<span data-count="adhans">٤٢</span> أذان، وتفسير: كل ده في تطبيق واحد</p>
   <div class="orn"></div>
 
-  <a class="btn" href="https://github.com/mustafasaber720-creator/quran-masr/releases/download/v2.4.7/MASR-MOSHAF-2.4.7.apk" download>حمّل التطبيق</a>
-  <p class="meta">١٣٣ ميجابايت · أندرويد</p>
+  <a class="btn" id="dl" href="https://github.com/mustafasaber720-creator/quran-masr/releases/download/v2.4.7/MASR-MOSHAF-2.4.7.apk" data-bytes="146152976" download>حمّل التطبيق</a>
+  <p class="meta"><span id="dlMeta">الإصدار ٢.٤.٧ · ١٣٩ ميجابايت</span> · أندرويد ٥ أو أحدث</p>
 
-  <ol>
-    <li>افتح الملف اللي نزّلته.</li>
-    <li>لو أندرويد سأل، اسمح بالتثبيت من المصدر ده.</li>
-    <li>ثبّت وافتح التطبيق.</li>
+  <div class="shots">
+    <div class="strip">
+      <div class="shot"><img src="shots/s1.webp" width="172" height="372" alt="شاشة القراء" loading="lazy"><b>القراء · <span data-count="reciters">١٠١</span> قارئًا</b></div>
+      <div class="shot"><img src="shots/s2.webp" width="172" height="372" alt="المصحف مع التفسير الميسر" loading="lazy"><b>المصحف والتفسير</b></div>
+      <div class="shot"><img src="shots/s3.webp" width="172" height="372" alt="مواقيت الصلاة ومكتبة الأذان" loading="lazy"><b>المواقيت والأذان</b></div>
+      <div class="shot"><img src="shots/s4.webp" width="172" height="372" alt="بوصلة القبلة" loading="lazy"><b>القبلة</b></div>
+      <div class="shot"><img src="shots/s5.webp" width="172" height="372" alt="التقويم الهجري والمناسبات" loading="lazy"><b>التقويم الهجري</b></div>
+    </div>
+  </div>
+
+  <h2>اللي جوه التطبيق</h2>
+  <ul class="feats">
+    <li><span class="fi">❖</span><span><b><span data-count="reciters">١٠١</span> قارئ</b> <span class="t">· مصاحف كاملة ١١٤ سورة، تختار القارئ والرواية</span></span></li>
+    <li><span class="fi">❖</span><span><b><span data-count="adhans">٤٢</span> أذانًا</b> <span class="t">· مكتبة مؤذنين، وأذان الفجر تختاره لوحده، ومفضلة وتحميل يشتغل من غير نت</span></span></li>
+    <li><span class="fi">❖</span><span><b>التفسير الميسر</b> <span class="t">· مع كل آية، مخفي أو عند الطلب أو دائمًا</span></span></li>
+    <li><span class="fi">❖</span><span><b>مواقيت الصلاة والقبلة</b> <span class="t">· بتتحسب على جهازك من غير نت، والقبلة على البوصلة</span></span></li>
+    <li><span class="fi">❖</span><span><b>تنبيه الفجر</b> <span class="t">· «الصلاة خير من النوم» قبل الفجر بـ١٠ دقايق</span></span></li>
+    <li><span class="fi">❖</span><span><b>تقويم هجري</b> <span class="t">· على أم القرى، والمناسبات الجاية وفاضلها كام يوم</span></span></li>
+    <li><span class="fi">❖</span><span><b>أذكار</b> <span class="t">· صباح ومساء ونوم بصوت مشاري راشد العفاسي</span></span></li>
+  </ul>
+
+  <h2>التثبيت في ٣ خطوات</h2>
+  <ol class="steps">
+    <li>دوس «حمّل التطبيق» فوق واستنى التحميل يخلص.</li>
+    <li>افتح الملف من الإشعار أو من مجلد التنزيلات. لو أندرويد سأل عن السماح بالتثبيت من المصدر ده، دوس «الإعدادات» واسمح للمتصفح اللي بتفتح منه.</li>
+    <li>دوس «تثبيت» وافتح التطبيق، واسمح بالموقع عشان المواقيت تتحسب على مكانك.</li>
   </ol>
 
-  <a class="alt" href="../">أو اسمع من المتصفح</a>
+  <div class="qrbox">
+    <img src="qr.png" width="104" height="104" alt="كود QR لصفحة التحميل">
+    <p><b>افتحها على موبايل تاني</b>صوّر الكود بكاميرا الموبايل التاني، أو ابعتله اللينك، وهتلاقي نفس الصفحة.</p>
+  </div>
+
+  <p class="honest"><b>قبل ما تثبت:</b> التطبيق مش على جوجل بلاي، فبيتثبت من ملف مباشرة. أندرويد هينبهك مرة واحدة إنه من مصدر غير معروف، وده طبيعي، كمّل التثبيت.</p>
 
   <p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>
 
-
-  <button id="mute" class="mute" type="button" aria-pressed="false" hidden>كتم الصوت</button>
-  <audio id="verse" src="../audio/wirattil.mp3" preload="none" playsinline></audio>
-
-  <p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة <a href="../TANZIL-LICENSE.txt">CC BY 3.0</a></p>
+  <p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة <a href="../TANZIL-LICENSE.txt">CC BY 3.0</a><br>
+  التفسير الميسر لمجمع الملك فهد لطباعة المصحف الشريف · الأذان من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام</a></p>
 </main>
 <script>
 (function(){
-  var a=document.getElementById('verse'), b=document.getElementById('mute');
-  var started=false, muted=false;
-  function tryPlay(){
-    if(started||!a) return;
-    started=true;
-    a.volume=1;
-    var p=a.play();
-    if(p&&p.catch){ p.catch(function(){ started=false; }); }   // refused: allow the first tap to retry
+  /* الإصدار والحجم من نفس المكان اللي الزرار بيستخدمه: اللينك فيه رقم الإصدار،
+     والحجم في data-bytes، والاتنين بيتحدّثوا من آخر إصدار على جيت هاب. مفيش رقم مكتوب مرتين. */
+  var a=document.getElementById('dl'), meta=document.getElementById('dlMeta');
+  function ar(s){ return String(s).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function mb(b){ return ar(Math.round(b/1048576))+' ميجابايت'; }
+  function ver(url){ var m=String(url||'').match(/\/v([0-9.]+)\//); return m?m[1]:''; }
+  function apply(tag, bytes, url){
+    if(url) a.href=url;
+    if(bytes) a.setAttribute('data-bytes', bytes);
+    var v=tag||ver(a.href), b=+a.getAttribute('data-bytes')||0;
+    if(v&&b) meta.textContent='الإصدار '+ar(v)+' · '+mb(b);
   }
-  if(a){
-    a.addEventListener('playing',function(){ if(b) b.hidden=false; });
-    a.addEventListener('error',function(){ if(b) b.hidden=true; });
-  }
-  if(b){
-    b.addEventListener('click',function(ev){
-      ev.stopPropagation(); ev.preventDefault();
-      muted=!muted; a.muted=muted;
-      b.setAttribute('aria-pressed',muted?'true':'false');
-      b.textContent=muted?'شغّل الصوت':'كتم الصوت';
-    });
-  }
-  tryPlay();
-  function firstTouch(){ tryPlay(); }
-  document.addEventListener('touchstart',firstTouch,{once:true,passive:true});
-  document.addEventListener('click',firstTouch,{once:true});
+  apply('', 0, '');
+  fetch('https://api.github.com/repos/mustafasaber720-creator/quran-masr/releases/latest',{headers:{'Accept':'application/vnd.github+json'}})
+    .then(function(r){ return r.ok?r.json():null; })
+    .then(function(j){
+      if(!j||!j.tag_name) return;
+      var apk=(j.assets||[]).filter(function(x){ return /\.apk$/i.test(x.name); })[0];
+      if(!apk) return;
+      apply(String(j.tag_name).replace(/^v/,''), apk.size, apk.browser_download_url);
+    })
+    .catch(function(){ /* النت مقطوع أو جيت هاب مش راضي: القيم اللي في الصفحة تفضل زي ما هي */ });
+
+  /* الأعداد من نفس مصدر بيانات التطبيق، مش أرقام مكتوبة في الصفحة */
+  var recEls=document.querySelectorAll('[data-count="reciters"]');
+  var adhEls=document.querySelectorAll('[data-count="adhans"]');
+  function fill(els, n){ if(!n) return; for(var i=0;i<els.length;i++) els[i].textContent=ar(n); }
+  var s=document.createElement('script');
+  s.src='../data.js';                     // نفس الملف اللي التطبيق بيقرا منه القراء
+  s.onload=function(){
+    var q=window.QURAN;
+    if(q&&q.reciters&&q.reciters.length) fill(recEls, q.reciters.length);
+  };
+  document.head.appendChild(s);
+  fetch('../app.js').then(function(r){ return r.ok?r.text():''; }).then(function(t){
+    var m=t.match(/const ADHAN = \[([\s\S]*?)\];/);
+    if(!m) return;
+    var n=(m[1].match(/\["ar_[0-9]+/g)||[]).length;   // نفس قائمة الأذان اللي التطبيق بيعرضها
+    if(n) fill(adhEls, n);
+  }).catch(function(){ /* لو ما قدرناش: العدد اللي في الصفحة يفضل زي ما هو */ });
 })();
 </script>
 </body>

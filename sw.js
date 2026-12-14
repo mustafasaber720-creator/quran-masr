@@ -1,4 +1,4 @@
-const V = 'quran-masr-v75';
+const V = 'quran-masr-v76';
 const SHELL = ['./', './index.html', './styles.css?v=75', './app.js?v=75', './data.js?v=75', './text.js?v=75', './pages.js?v=75', './audio/wirattil.mp3', './manifest.webmanifest', './TANZIL-LICENSE.txt', './fonts/amiri-quran-arabic.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -12,6 +12,10 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // audio comes from the CDN, cached in IndexedDB instead
   if (req.mode === 'navigate') {
+    /* التطبيق نفسه بس هو اللي بيتحفظ كصفحة أوفلاين. أي صفحة تانية (زي /get/)
+       تروح للشبكة عادي وما تبوّظش نسخة index.html المحفوظة. */
+    const root = new URL('./', self.location).pathname;
+    if (url.pathname !== root && url.pathname !== root + 'index.html') return;
     e.respondWith(fetch(req).then(r => {
       const copy = r.clone();
       caches.open(V).then(c => c.put('./index.html', copy));
