@@ -367,7 +367,7 @@ const TABS = [['reciters', 'القراء'], ['read', 'قراءة'], ['adhkar', '
 /* القايمة اللي بيفتح عليها التطبيق: خمسة أقسام، كل واحد بسطر تحته بيقول هو إيه.
    التابات تحت اتشالت خلاص، فالقايمة دي هي المدخل الوحيد لكل قسم. */
 const HOME_ROWS = [
-  ['reciters', 'القراء', '١٠١ قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
+  ['reciters', 'القراء', toAr(D.reciters.length) + ' قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
   ['read', 'قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
   ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
   ['qibla', 'القبلة', 'بوصلة على اتجاه الكعبة، ومسافتك منها'],
@@ -2172,7 +2172,10 @@ let splashGone = false;
 function hideSplash() {
   if (!splashEl || splashGone) return;
   splashGone = true;
-  stopSplashAudio();
+  /* The verse is not cut off when the splash leaves: the splash goes at five
+     seconds and the recitation finishes underneath it. Only a surah, an أذكار
+     recording or an adhan preview stops it, because those are the user asking
+     for something else. */
   document.removeEventListener('touchstart', splashGestureRetry);
   document.removeEventListener('click', splashGestureRetry);
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
