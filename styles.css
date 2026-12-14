@@ -557,5 +557,16 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
   .hbell{width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px}
   body.lang-ltr .brand-title{font-size:15px}
 }
-body.lang-ltr .brand>div{flex:1 1 auto;min-width:0}
-body.lang-ltr .brand-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* الهيدر: بلوك النص بيصغر، والأزرار ما تصغرش، والشيب بيقص بنقط */
+.brand>div{flex:1 1 auto;min-width:0}
+.brand .hacts{flex:0 0 auto}
+.brand-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hchip{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:340px){ .hchip{max-width:30vw} }
+
+/* نفس قواعد الهيدر على الشريط العلوي في باقي الشاشات */
+.topbar{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar>div{flex:1 1 auto;min-width:0}
+.topbar .hacts{flex:0 0 auto}
+.topbar .page-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar .page-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

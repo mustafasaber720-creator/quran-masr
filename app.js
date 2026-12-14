@@ -511,7 +511,9 @@ function renderReciters() {
   const q = document.getElementById('q');
   q.addEventListener('input', () => {
     const v = norm(q.value);
-    const cur = list.filter(r => !v || norm(r.name).indexOf(v) >= 0);
+    const raw = (q.value || '').trim().toLowerCase();
+    const cur = list.filter(r => !v || norm(r.name).indexOf(v) >= 0
+      || (raw && (r.en || '').toLowerCase().indexOf(raw) >= 0));
     document.getElementById('recList').innerHTML = cur.length ? cur.map(recRow).join('') : '<div class="empty">مفيش قارئ بالاسم ده</div>';
   });
 }

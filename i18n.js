@@ -63,9 +63,26 @@
   })();
   function suraOf(x) { return SURA[nm(x)] || null; }
 
+  /* تطبيع عربي: التشكيل والهمزات والألف المقصورة والتاء المربوطة بتتشال قبل
+     المطابقة، لأن نص التطبيق مكتوب بحروف مختلفة عن اللي في القاموس في كتير من
+     المواضع (مثال: «آيات» بألف + مدّة مش «آيات»). */
+  function an(x) {
+    return String(x)
+      .replace(/[\u064B-\u0652\u0653-\u0655\u0670\u06D6-\u06ED]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/[\u200e\u200f\u061c]/g, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  var DICTN = {};
+  (function buildDict() {
+    for (var k in dict) if (Object.prototype.hasOwnProperty.call(dict, k)) DICTN[an(k)] = dict[k];
+  })();
+
   function tr(s) {
     if (lang === 'ar') return s;
-    var v = dict[s];
+    var v = dict[s] || DICTN[an(s)];
     if (!v) return s;
     var i = ORDER.indexOf(lang);
     return (v[i] || s);
@@ -74,14 +91,15 @@
   /* الأرقام: في غير العربية بنكتبها بالأرقام العادية */
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   function plain(s) {
-    return s.replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); });
+    return s.replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); })
+      .replace(/\u066C/g, ',');
   }
   var RE_TIME = /^([٠-٩]{1,2}):([٠-٩]{2})( [صم])?$/;
-  var RE_AFTER = /^(بعد|باقي) ([٠-٩]+) (يوم|أيام|سنة|سنين)$/;
-  var RE_PART = /^الجزء ([٠-٩]+)$/;
-  var RE_PAGE = /^صفحة ([٠-٩]+)$/;
+  var RE_AFTER = /^(بعد|باقي) ([0-9٠-٩]+) (يوم|أيام|سنة|سنين)$/;
+  var RE_PART = /^الجزء ([0-9٠-٩]+)$/;
+  var RE_PAGE = /^صفحة ([0-9٠-٩]+)$/;
   var RE_SURA = /^سورة (.+)$/;
-  var RE_COUNT = /^([٠-٩]+) (آية|آيات|ذكر|أذكار|سورة|سور)$/;
+  var RE_COUNT = /^([0-9٠-٩]+) (آية|آيات|ذكر|أذكار|سورة|سور)$/;
   var RE_HIJRI = /^([٠-٩]+) ([\u0600-\u06FF ]+?) ([٠-٩]+)هـ$/;
   var RE_DUR = /^بعد ([٠-٩]+) س ([٠-٩]+) د$/;
   var LANG_AH = { en: 'AH', fr: 'H', de: 'n. H.', es: 'H', tr: 'H', ur: 'ھ', id: 'H', ms: 'H', ru: 'х.л.', hi: 'हि.सं.', bn: 'হিজরি', fa: 'ق.ه', zh: '伊历' };
@@ -110,15 +128,27 @@
     if ((m = s.match(RE_SURA))) return tr('سورة') + ' ' + (suraOf(m[1].trim()) || m[1]);
     if ((m = s.match(RE_AFTER))) return plain(m[2]) + ' ' + tr(m[3]) ;
     if ((m = s.match(RE_COUNT))) return plain(m[1]) + ' ' + tr(m[2]);
+    if ((m = s.match(/^([0-9٠-٩.,]+) (ميجا|كيلو|جيجا)$/))) return plain(m[1]) + ' ' + tr(m[2]);
+    if ((m = s.match(/^(الكل|المفضلة|على تليفونك|محفوظ) ([0-9٠-٩]+)$/))) return tr(m[1]) + ' ' + plain(m[2]);
+    if ((m = s.match(/^([0-9٠-٩]+) ([\u0600-\u06FF]+) ([0-9٠-٩]{4})$/)) && tr(m[2]) !== m[2])
+      return plain(m[1]) + ' ' + tr(m[2]) + ' ' + plain(m[3]);
     if ((m = s.match(RE_HIJRI))) return plain(m[1]) + ' ' + tr(m[2].trim()) + ' ' + plain(m[3]) + ' ' + (LANG_AH[lang] || 'AH');
     if ((m = s.match(RE_DUR))) return tr('بعد') + ' ' + plain(m[1]) + ' ' + tr('س') + ' ' + plain(m[2]) + ' ' + tr('د');
     if (/^[٠-٩]+$/.test(s)) return plain(s);
+    if ((m = s.match(/^([\u0600-\u06FF]+) ([0-9٠-٩]+)هـ$/)) && tr(m[1]) !== m[1])
+      return tr(m[1]) + ' ' + plain(m[2]) + ' ' + (LANG_AH[lang] || 'AH');
+    if ((m = s.match(/^([\u0600-\u06FF]+) ([0-9٠-٩]+)م$/)) && tr(m[1]) !== m[1])
+      return tr(m[1]) + ' ' + plain(m[2]);
+    if ((m = s.match(/^([0-9٠-٩]+) ([\u0600-\u06FF]+) — ([0-9٠-٩]+) ([\u0600-\u06FF]+) ([0-9٠-٩]+)م$/)))
+      return plain(m[1]) + ' ' + tr(m[2]) + ' — ' + plain(m[3]) + ' ' + tr(m[4]) + ' ' + plain(m[5]);
+    if ((m = s.match(/^([٠-٩]+) (يوم|أيام|سنة|سنين|شهر|شهور|ساعة|ساعات|دقيقة|دقايق)$/)))
+      return plain(m[1]) + ' ' + tr(m[2]);
     /* "مصر · حفص عن عاصم - مرتل" ونظايرها: كل جزء بيتترجم لوحده */
     if ((m = s.match(/^(.+?) · (.+)$/))) {
       var pa = m[1].trim(), pb = m[2].trim();
       var ta = tr(pa), tb = tr(pb);
-      var a = (ta !== pa) ? ta : (nameOf(pa) || suraOf(pa) || pattern(pa) || pa);
-      var b = (tb !== pb) ? tb : (nameOf(pb) || suraOf(pb) || pattern(pb) || pb);
+      var a = (ta !== pa) ? ta : (nameOf(pa) || suraOf(pa) || pattern(pa) || pattern(an(pa)) || pa);
+      var b = (tb !== pb) ? tb : (nameOf(pb) || suraOf(pb) || pattern(pb) || pattern(an(pb)) || pb);
       if (a !== pa || b !== pb) return a + ' · ' + b;
     }
     return null;
@@ -126,6 +156,12 @@
 
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, SVG: 1, PATH: 1, TEXT: 1 };
   var NOI18N = '[data-no-i18n],.qpage,.pbody,.pfoot,.adbody,.adtext,.tf,.tfsrc,.sname,.aname,.hname,.qbcard,.pn-l';
+
+  var CONTENT_SEL = '.page,.ayah,.adh,.adht,.qbread,.tf,.tfsrc,.tfbar,.pfoot,.tz';
+  function isContent(node) {
+    var el = node.parentNode;
+    return !!(el && el.closest && el.closest(CONTENT_SEL));
+  }
 
   function insideNo(node) {
     var el = node.parentNode;
@@ -142,7 +178,7 @@
     var out = tr(t);
     if (out === t && nameOf(t)) out = nameOf(t);
     if (out === t && suraOf(t)) out = suraOf(t);
-    if (out === t) out = pattern(t);
+    if (out === t) out = pattern(t) || pattern(an(t));
     if (!out || out === t) {
       /* لا ترجمة: لو الرقم عربي بنحوّله برضه */
       return (lang === 'ar') ? null : null;
@@ -164,6 +200,8 @@
       if (pc) continue;
       var v = fixText(node.nodeValue);
       if (v != null) node.nodeValue = v;
+      else if (isContent(node)) { /* محتوى: أرقامه تفضل عربية */ }
+      else if (node.nodeValue && /[٠-٩]/.test(node.nodeValue)) node.nodeValue = plain(node.nodeValue);
     }
     var els = root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],[title],[alt]') : [];
     for (var j = 0; j < els.length; j++) {
@@ -294,7 +332,9 @@
         } else if (m.type === 'characterData') {
           var p = m.target.parentNode;
           if (p && !SKIP[p.nodeName] && !insideNo(m.target)) {
-            var v2 = fixText(m.target.nodeValue); if (v2 != null) m.target.nodeValue = v2;
+            var v2 = fixText(m.target.nodeValue);
+            if (v2 != null) m.target.nodeValue = v2;
+            else if (!isContent(m.target) && /[٠-٩]/.test(m.target.nodeValue)) m.target.nodeValue = plain(m.target.nodeValue);
           }
         }
       }
