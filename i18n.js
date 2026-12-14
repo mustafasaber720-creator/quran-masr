@@ -300,7 +300,62 @@
       }
     });
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    /* نفضة إعادة رسم: بعض WebViews على أندرويد ١٠ بتسيب طبقة قديمة من الهيدر
+       مرسومة فوق الصفحة (جرس مكرر أعلى الشاشة). تغيير الـtransform لحظة
+       بيجبر الـcompositor يبني الطبقات من جديد. */
+    try {
+      requestAnimationFrame(function () {
+        document.documentElement.style.transform = 'translateZ(0)';
+        requestAnimationFrame(function () { document.documentElement.style.transform = ''; });
+      });
+    } catch (e) { }
+
+    var taps = 0, tapT = 0;
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.brand-title') : null;
+      if (!t) return;
+      var now = Date.now();
+      if (now - tapT > 2500) taps = 0;
+      tapT = now; taps++;
+      if (taps >= 5) { taps = 0; showDiag(); }
+    }, true);
   }
+
+  /* ---------- تشخيص على الشاشة: خمس دوسات على اسم التطبيق ---------- */
+  function showDiag() {
+    style();
+    var old = document.getElementById('diagWrap');
+    if (old) old.parentNode.removeChild(old);
+    var nat = window.__MOSHAF_DIAG || { note: 'no native values' };
+    var rect = function (el) {
+      if (!el) return 'none';
+      var r = el.getBoundingClientRect();
+      return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(',');
+    };
+    var bells = [].map.call(document.querySelectorAll('.hbell'), function (b) {
+      return b.id + '[' + rect(b) + ']';
+    }).join(' ');
+    var lines = [
+      'native: ' + JSON.stringify(nat),
+      'inner: ' + window.innerWidth + 'x' + window.innerHeight + ' dpr=' + window.devicePixelRatio,
+      'client: ' + document.documentElement.clientWidth + 'x' + document.documentElement.clientHeight,
+      'vv: ' + (window.visualViewport ? Math.round(window.visualViewport.height) : '-'),
+      'scrollY: ' + window.scrollY,
+      'brand: ' + rect(document.querySelector('.brand')),
+      'hacts: ' + rect(document.querySelector('.hacts')),
+      'hbell: ' + bells,
+      'lang: ' + lang + ' dir: ' + document.documentElement.dir
+    ];
+    var w = document.createElement('div');
+    w.id = 'diagWrap';
+    w.setAttribute('data-no-i18n', '1');
+    w.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(4,10,7,.94);color:#f2efe6;' +
+      'font:11px/1.5 monospace;padding:14px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap';
+    w.textContent = lines.join('\n\n') + '\n\n(tap to close)';
+    w.addEventListener('click', function () { w.parentNode.removeChild(w); });
+    document.body.appendChild(w);
+  }
+  window.__moshafDiagReady = function () { };
 
   window.MOSHAF_LANG = { get: function () { return lang; }, set: function (c) { try { localStorage.setItem(STORE, c); } catch (e) { } location.reload(); }, open: openSheet, t: tr };
 
