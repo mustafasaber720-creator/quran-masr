@@ -26,17 +26,17 @@ html,body{background:#0a1a13;margin:0}
 #splash img{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 #splash .t{font-size:30px;font-weight:700;margin:18px 0 0;letter-spacing:.4px;line-height:1.5}
 #splash .t span{color:#d6b26e}
-#splash .v{font-size:16px;color:#8a7346;margin:8px 0 0;letter-spacing:.2px}
+#splash .v{font-size:16px;color:#8a7346;margin:8px 0 0;letter-spacing:.2px;max-width:calc(100vw - 24px)}
 #splash .d{font-size:14px;color:#8a7346;opacity:.85;margin:14px 0 0;line-height:1.9;max-width:340px;letter-spacing:0}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}}
 </style>
-<link rel="stylesheet" href="./styles.css?v=75">
+<link rel="stylesheet" href="./styles.css?v=76">
 </head>
 <body>
 <div id="splash" aria-hidden="true">
   <img src="./icons/icon-192.png" width="112" height="112" alt="">
   <p class="t">مصحف <span>مصر</span></p>
-  <p class="v">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
+  <p class="v">أَوْ زِدْ عَلَيْهِ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
   <p class="d">صدقة جارية على روح أبي وأموات المسلمين جميعًا</p>
 </div>
 <div id="app" class="app"></div>
@@ -66,7 +66,7 @@ html,body{background:#0a1a13;margin:0}
 
 <audio id="splashAudio" src="./audio/wirattil.mp3" preload="none" playsinline></audio>
 <audio id="audio" preload="metadata" playsinline></audio>
-<script src="./data.js?v=75"></script>
-<script src="./app.js?v=75"></script>
+<script src="./data.js?v=76"></script>
+<script src="./app.js?v=76"></script>
 </body>
 </html>
