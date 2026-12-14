@@ -547,3 +547,13 @@ html[data-skin="dark"]{
 /* واجهة بلغة غير عربية: خط النظام العادي، والاتجاه بيجي من html[dir] */
 body.lang-ltr{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Tahoma,Arial,sans-serif}
 body.lang-ltr .pfoot,body.lang-ltr .tz{line-height:1.7}
+body.lang-ltr .brand-title{font-size:17px;letter-spacing:.4px;white-space:nowrap}
+body.lang-ltr .brand-title span{margin-inline-start:5px}
+/* الهيدر على الشاشات الضيقة: العنوان والأزرار ما يدفعوش بعض بره الشاشة */
+.brand>div{min-width:0}
+@media (max-width:340px){
+  .hacts{gap:4px}
+  .hchip{padding:0 8px;font-size:11px}
+  .hbell{width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px}
+  body.lang-ltr .brand-title{font-size:15px}
+}
