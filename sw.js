@@ -1,5 +1,5 @@
-const V = 'quran-masr-v79';
-const SHELL = ['./', './index.html', './styles.css?v=79', './app.js?v=79', './data.js?v=79', './text.js?v=79', './pages.js?v=79', './audio/wirattil.mp3', './manifest.webmanifest', './TANZIL-LICENSE.txt', './fonts/amiri-quran-arabic.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png'];
+const V = 'quran-masr-v80';
+const SHELL = ['./', './index.html', './styles.css?v=80', './app.js?v=80', './data.js?v=80', './text.js?v=80', './pages.js?v=80', './audio/wirattil.mp3?v=80', './manifest.webmanifest', './TANZIL-LICENSE.txt', './fonts/amiri-quran-arabic.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -21,6 +21,16 @@ self.addEventListener('fetch', e => {
       caches.open(V).then(c => c.put('./index.html', copy));
       return r;
     }).catch(() => caches.match('./index.html')));
+    return;
+  }
+  /* الصوت والخطوط: الشبكة الأول. الملفات دي جوه التطبيق نفسه، فمفيش داعي
+     نرجع لنسخة قديمة محفوظة في الكاش لو التطبيق اتحدّث. */
+  if (/\.(mp3|woff2)$/i.test(url.pathname)) {
+    e.respondWith(fetch(req).then(r => {
+      const copy = r.clone();
+      caches.open(V).then(c => c.put(req, copy));
+      return r;
+    }).catch(() => caches.match(req)));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
