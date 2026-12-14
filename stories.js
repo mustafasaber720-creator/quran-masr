@@ -44,10 +44,28 @@
   const NAT = (typeof window.MasrStories !== 'undefined') ? window.MasrStories : null;
   let dlTimer = null;
 
+  /* لغة الواجهة: كل نصوص الأقسام دي في نفس قاموس i18n-strings.js.
+     نص الفصول نفسه عربي في كل اللغات. */
+  /* i18n.js بيحمّل بعد stories.js، فبنقرا اللغة وقت الرسم مش وقت التحميل */
+  const langAr = () => {
+    const L = window.MOSHAF_LANG;
+    return !L || !L.get || L.get() === 'ar';
+  };
+  const t = x => {
+    const L = window.MOSHAF_LANG;
+    return (L && L.t) ? L.t(x) : x;
+  };
+  const num = n => langAr() ? toAr(String(n)) : String(n);
+  const tf = (key, vars) => {
+    let out = t(key);
+    Object.keys(vars).forEach(k => { out = out.split('{' + k + '}').join(String(vars[k])); });
+    return out;
+  };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = (n, w) => String(n).padStart(w, '0');
-  const mb = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : Math.round(b / 1048576)) + ' ميجا';
+  const mb = b => (b / 1048576 < 10 ? (b / 1048576).toFixed(1) : String(Math.round(b / 1048576))) + ' ' + t('ميجا');
   const readMin = w => Math.max(1, Math.round(w / 180));
+  const readLine = w => tf('{n} دقيقة قراءة', { n: num(readMin(w)) });
 
   /* ---------- data ---------- */
   async function loadSection(sec) {
@@ -120,7 +138,7 @@
     requestAnimationFrame(measureBottomPad);
   }
   function provHtml(sec) {
-    return '<div class="stprov" data-no-i18n><b>مصدر النص</b><p>' + esc(sec.provAr) + '</p>' +
+    return '<div class="stprov" data-no-i18n><b>' + esc(t('مصدر النص')) + '</b><p>' + esc(sec.provAr) + '</p>' +
       '<p dir="ltr" class="stprov-en">' + esc(sec.provEn) + '</p>' +
       '<p><a href="' + LICENCE + '" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p></div>';
   }
@@ -128,10 +146,10 @@
 
   async function renderList(sec) {
     A.setView('stories');
-    shell(sec, '<div class="empty">بيحمّل…</div>', '#/', sec.title, sec.sub);
+    shell(sec, '<div class="empty">' + t('بيحمّل…') + '</div>', '#/', t(sec.title), t(sec.sub));
     let data;
     try { data = await loadSection(sec); } catch (e) {
-      document.querySelector('.empty').textContent = 'مش قادر يفتح النص. جرّب تاني.';
+      document.querySelector('.empty').textContent = t('مش قادر يفتح النص. جرّب تاني.');
       return;
     }
     await loadAvail(sec, false);
@@ -140,32 +158,118 @@
     let lastOrder = 0;
     try { lastOrder = +localStorage.getItem(lastKey(sec)) || 0; } catch (e) { lastOrder = 0; }
     let html = '';
+    if (!langAr()) html += '<p class="stnote starlin">' + esc(t('نص الفصول عربي، زي ما كتبه ابن كثير وابن هشام. الترجمة للواجهة بس.')) + '</p>';
     const resume = lastOrder && data.find(c => c.order === lastOrder);
     if (resume) {
-      html += '<a class="stresume" href="' + sec.hash + '/' + resume.order + '"><span>كمّل من</span><b>' + esc(chTitle(sec, resume)) + '</b></a>';
+      html += '<a class="stresume" href="' + sec.hash + '/' + resume.order + '"><span>' + esc(t('كمّل من')) + '</span><b>' + esc(chTitle(sec, resume)) + '</b></a>';
     }
-    html += '<a class="stdl" href="' + sec.hash + '/dl"><span>نزّل الصوت</span><span class="stdl-s" id="stdlS"></span></a>';
+    html += '<a class="stdl" href="' + sec.hash + '/dl"><span>' + esc(t('نزّل الصوت')) + '</span><span class="stdl-s" id="stdlS"></span></a>';
     let lastGroup = null;
     /* في قصص الأنبياء الفصول الأخرى في الآخر، وباقي الترتيب زي الكتاب */
     const ordered = sec.groups ? data.slice().sort((x, y) => (x.group === 'extra') - (y.group === 'extra') || x.order - y.order) : data;
     ordered.forEach(ch => {
       const g = sec.groups ? (sec.groups[ch.group] || ch.group) : ch.group;
-      if (g !== lastGroup) { html += '<h3 class="stgroup">' + esc(g) + '</h3>'; lastGroup = g; }
+      if (g !== lastGroup) { html += '<h3 class="stgroup">' + esc(t(g)) + '</h3>'; lastGroup = g; }
       const a = chAudio(sec, ch);
       const have = a.files.every(f => saved[idOf(sec, f)]);
-      const st = a.ready ? (have ? 'محفوظ ✓' : 'صوت') : 'التسجيل لسه جاري';
-      html += '<a class="srow strow' + (a.ready ? '' : ' nosnd') + '" href="' + sec.hash + '/' + ch.order + '">' +
+      const base = readLine(ch.word_count) + ' · ';
+      const st = a.ready ? (have ? t('محفوظ ✓') : t('صوت')) : t('التسجيل لسه جاري');
+      ROWS[ch.order] = { sec: sec, ch: ch, files: a.files, bytes: a.bytes, ready: a.ready, base: base };
+      html += '<div class="srow strow' + (a.ready ? '' : ' nosnd') + '" data-o="' + ch.order + '">' +
+        '<a class="stgo" href="' + sec.hash + '/' + ch.order + '">' +
         '<span class="snum">' + toAr(ch.order) + '</span>' +
         '<span class="sbody"><span class="sname">' + esc(chTitle(sec, ch)) + '</span>' +
-        '<span class="smeta">' + toAr(readMin(ch.word_count)) + ' دقيقة قراءة · ' + st + '</span></span>' +
-        '<span class="chev">‹</span></a>';
+        '<span class="smeta">' + base + st + '</span></span>' +
+        '<span class="chev">‹</span></a>' +
+        (NAT && a.ready ? '<button class="stdl1' + (have ? ' done' : '') + '" type="button" data-o="' + ch.order + '" aria-label="نزّل صوت الفصل">' + (have ? '✓' : '⤓') + '</button>' : '') +
+        '</div>';
     });
     html += provHtml(sec);
-    shell(sec, '<div class="list">' + html + '</div>', '#/', sec.title, sec.sub);
+    shell(sec, '<div class="list">' + html + '</div>', '#/', t(sec.title), t(sec.sub));
     const ready = data.filter(ch => chAudio(sec, ch).ready).length;
     const s = document.getElementById('stdlS');
-    if (s) s.textContent = toAr(ready) + ' من ' + toAr(data.length) + ' فصل مسجّل';
+    if (s) s.textContent = tf('{a} من {b} فصل مسجّل', { a: num(ready), b: num(data.length) });
+    bindRows();
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
+  }
+
+  /* ---------- one chapter at a time, from its row ----------
+     Same native store as the bulk screen: a chapter saved here shows as saved there and the
+     other way round. Nothing here exists on the website, where the page cannot save the files. */
+  const ROWS = {};
+  let rowTimer = null;
+  const chPrefix = (sec, ch) => sec.key + '-' + pad(ch.order, sec.parts ? 3 : 2);
+
+  function bindRows() {
+    app.querySelectorAll('.stdl1').forEach(btn => {
+      btn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const r = ROWS[+btn.dataset.o];
+        if (!r) return;
+        const sv = savedMap(r.sec);
+        const onPhone = r.files.every(f => sv[idOf(r.sec, f)]);
+        if (onPhone) {
+          if (!confirm(tf('تمسح صوت «{t}» من التليفون؟', { t: chTitle(r.sec, r.ch) }))) return;
+          try { NAT.remove(chPrefix(r.sec, r.ch)); } catch (e) { /* ignore */ }
+          setTimeout(paintRows, 250);
+          return;
+        }
+        r.files.forEach(f => { try { NAT.download(idOf(r.sec, f), urlOf(r.sec, f)); } catch (e) { /* ignore */ } });
+        startRowPoll();
+        paintRows();
+      });
+    });
+    paintRows();
+    if (NAT) startRowPoll();
+  }
+
+  function startRowPoll() {
+    if (rowTimer) return;
+    rowTimer = setInterval(() => {
+      if (A.getView() !== 'stories') { stopRowPoll(); return; }
+      paintRows();
+    }, 700);
+  }
+  function stopRowPoll() { if (rowTimer) { clearInterval(rowTimer); rowTimer = null; } }
+
+  function paintRows() {
+    if (!NAT) return;
+    let st = {};
+    try { st = JSON.parse(NAT.state() || '{}'); } catch (e) { st = {}; }
+    const svBy = {};
+    let any = false;
+    app.querySelectorAll('.strow').forEach(row => {
+      const r = ROWS[+row.dataset.o];
+      if (!r || !r.ready) return;
+      const btn = row.querySelector('.stdl1');
+      const meta = row.querySelector('.smeta');
+      if (!btn || !meta) return;
+      const sv = svBy[r.sec.key] || (svBy[r.sec.key] = savedMap(r.sec));
+      const ids = r.files.map(f => idOf(r.sec, f));
+      const prog = ids.map(k => st[k]).filter(Boolean);
+      const running = prog.filter(p => p[2] === 0);
+      const failed = prog.filter(p => p[2] === 2).length;
+      const done = ids.every(k => sv[k]);
+      if (running.length) {
+        any = true;
+        const onDisk = ids.reduce((x, k) => x + (sv[k] || 0), 0);
+        const got = onDisk + running.reduce((x, p) => x + p[0], 0);
+        const pct = r.bytes ? Math.min(99, Math.round(got / r.bytes * 100)) : 0;
+        btn.className = 'stdl1 run';
+        btn.textContent = '';
+        meta.textContent = r.base + tf('بيتنزّل {p}٪ · {a} من {b}', { p: num(pct), a: mb(got), b: mb(r.bytes) });
+      } else if (done) {
+        btn.className = 'stdl1 done';
+        btn.textContent = '✓';
+        meta.textContent = r.base + t('محفوظ على تليفونك ✓');
+      } else {
+        btn.className = 'stdl1' + (failed ? ' err' : '');
+        btn.textContent = '⤓';
+        meta.textContent = r.base + t(failed ? 'ما نزلش، دوس تاني' : 'صوت');
+      }
+    });
+    if (!any) stopRowPoll();
   }
 
   function fontSize() { try { return Math.min(30, Math.max(15, +localStorage.getItem('stories-fs') || 19)); } catch (e) { return 19; } }
@@ -189,22 +293,22 @@
     const prev = data.find(c => c.order === order - 1), next = data.find(c => c.order === order + 1);
     let audioRow;
     if (a.ready) {
-      audioRow = '<button class="playset' + (playing ? ' on' : '') + '" id="stPlay" type="button"><span class="ps-ico">▶</span><span>اسمع الفصل' +
-        (a.files.length > 1 ? ' (' + toAr(a.files.length) + ' أجزاء)' : '') + '</span></button>' +
-        '<p class="stnote">' + mb(a.bytes) + (have ? ' · محفوظ على تليفونك ✓' : ' · بيتشغّل من النت') + '</p>';
+      audioRow = '<button class="playset' + (playing ? ' on' : '') + '" id="stPlay" type="button"><span class="ps-ico">▶</span><span>' +
+        esc(a.files.length > 1 ? tf('اسمع الفصل ({n} أجزاء)', { n: num(a.files.length) }) : t('اسمع الفصل')) + '</span></button>' +
+        '<p class="stnote">' + mb(a.bytes) + ' · ' + esc(t(have ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>';
     } else {
-      audioRow = '<div class="playset nosnd" id="stPlay" aria-disabled="true"><span class="ps-ico">⏳</span><span>التسجيل لسه جاري، هيظهر هنا أول ما يخلص</span></div>';
+      audioRow = '<div class="playset nosnd" id="stPlay" aria-disabled="true"><span class="ps-ico">⏳</span><span>' + esc(t('التسجيل لسه جاري، هيظهر هنا أول ما يخلص')) + '</span></div>';
     }
     shell(sec,
       audioRow +
       '<div class="stbar"><button class="chip" id="fsM" type="button" aria-label="تصغير الخط">أ−</button>' +
       '<button class="chip" id="fsP" type="button" aria-label="تكبير الخط">أ+</button></div>' +
-      '<div class="stxt" id="stTxt" style="font-size:' + fontSize() + 'px">' + paras.map(p => '<p>' + esc(p) + '</p>').join('') + '</div>' +
+      '<div class="stxt" id="stTxt" dir="rtl" style="font-size:' + fontSize() + 'px">' + paras.map(p => '<p>' + esc(p) + '</p>').join('') + '</div>' +
       '<div class="stnav">' +
       (prev ? '<a class="chip" href="' + sec.hash + '/' + prev.order + '">‹ ' + esc(chTitle(sec, prev)) + '</a>' : '<span></span>') +
       (next ? '<a class="chip" href="' + sec.hash + '/' + next.order + '">' + esc(chTitle(sec, next)) + ' ›</a>' : '<span></span>') +
       '</div>',
-      sec.hash, chTitle(sec, ch), toAr(readMin(ch.word_count)) + ' دقيقة قراءة · ' + sec.title);
+      sec.hash, chTitle(sec, ch), readLine(ch.word_count) + ' · ' + t(sec.title));
     try { localStorage.setItem(lastKey(sec), String(order)); } catch (e) { /* ignore */ }
     /* مكانه في الفصل بيتحفظ، ويرجعله لما يفتحه تاني */
     const pk = 'stories-pos-' + sec.key + '-' + order;
@@ -285,7 +389,7 @@
   async function renderDownload(sec) {
     A.setView('storydl');
     stopPoll();
-    shell(sec, '<div class="empty">بيحمّل…</div>', sec.hash, 'نزّل الصوت', sec.title);
+    shell(sec, '<div class="empty">' + t('بيحمّل…') + '</div>', sec.hash, t('نزّل الصوت'), t(sec.title));
     let data;
     try { data = await loadSection(sec); } catch (e) { location.hash = sec.hash; return; }
     await loadAvail(sec, true);
@@ -304,25 +408,29 @@
     };
     const b0 = body();
     shell(sec,
-      '<div class="stprov stlic" data-no-i18n><p>رخصة النص والصوت: <a href="' + LICENCE + '" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · النص من مدونة OpenITI · الصوت سرد آلي مُولَّد لهذا التطبيق. مجاني، بدون استخدام تجاري.</p></div>' +
+      '<div class="stprov stlic" data-no-i18n><p>' + esc(t('رخصة النص والصوت: النص من مدونة OpenITI · الصوت سرد آلي مُولَّد لهذا التطبيق. مجاني، بدون استخدام تجاري.')) + ' <a href="' + LICENCE + '" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p></div>' +
       '<div class="stdlbox">' +
-      '<p>' + toAr(readyChapters) + ' من ' + toAr(totalChapters) + ' فصل مسجّل' + (readyChapters < totalChapters ? '، والباقي لسه جاري تسجيله' : '') + '.</p>' +
+      '<p>' + esc(tf('{a} من {b} فصل مسجّل', { a: num(readyChapters), b: num(totalChapters) }) + (readyChapters < totalChapters ? t('، والباقي لسه جاري تسجيله') : '')) + '.</p>' +
       '<p id="stdlInfo"></p>' +
       '<div class="stprog" id="stProg" hidden><span id="stBar"></span></div>' +
       '<p class="stnote" id="stState"></p>' +
       (NAT
         ? '<button class="playset" id="stGo" type="button"><span class="ps-ico">⤓</span><span id="stGoT"></span></button>' +
-          '<button class="rprev" id="stStop" type="button" hidden>وقّف التنزيل</button> ' +
-          '<button class="rprev" id="stDel" type="button">امسح الصوت المحمّل</button>'
-        : '<p class="stnote">التنزيل عشان تسمع من غير نت متاح في التطبيق على الأندرويد. من الموقع بيتشغّل من النت.</p>') +
+          '<button class="rprev" id="stStop" type="button" hidden>' + esc(t('وقّف التنزيل')) + '</button> ' +
+          '<button class="rprev" id="stDel" type="button">' + esc(t('امسح الصوت المحمّل')) + '</button>'
+        : '<p class="stnote">' + esc(t('التنزيل عشان تسمع من غير نت متاح في التطبيق على الأندرويد. من الموقع بيتشغّل من النت.')) + '</p>') +
       '</div>' + provHtml(sec),
-      sec.hash, 'نزّل الصوت', sec.title);
+      sec.hash, t('نزّل الصوت'), t(sec.title));
     const info = document.getElementById('stdlInfo');
     const paint = () => {
       const b = body();
-      info.textContent = 'المحمّل: ' + (b.savedBytes ? mb(b.savedBytes) : 'لا شيء') + ' · المتبقي للتنزيل: ' + (b.leftBytes ? mb(b.leftBytes) + ' (' + toAr(b.left.length) + ' ملف)' : 'لا شيء');
-      const t = document.getElementById('stGoT');
-      if (t) t.textContent = b.left.length ? 'نزّل الصوت (' + mb(b.leftBytes) + ')' : 'كل الصوت المسجّل محمّل ✓';
+      info.textContent = tf('المحمّل: {a} · المتبقي للتنزيل: {b} ({c} ملف)', {
+        a: b.savedBytes ? mb(b.savedBytes) : t('لا شيء'),
+        b: b.leftBytes ? mb(b.leftBytes) : t('لا شيء'),
+        c: num(b.left.length)
+      });
+      const gt = document.getElementById('stGoT');
+      if (gt) gt.textContent = b.left.length ? tf('نزّل الصوت ({a})', { a: mb(b.leftBytes) }) : t('كل الصوت المسجّل محمّل ✓');
       const g = document.getElementById('stGo');
       if (g) g.disabled = !b.left.length;
     };
@@ -342,12 +450,12 @@
         const all = files.reduce((x, f) => x + av[f], 0);
         prog.hidden = false;
         bar.style.width = Math.min(100, Math.round(doneBytes / all * 100)) + '%';
-        st.textContent = 'بيتنزّل… ' + mb(doneBytes) + ' من ' + mb(all);
+        st.textContent = tf('بيتنزّل… {a} من {b}', { a: mb(doneBytes), b: mb(all) });
         stop.hidden = false; go.disabled = true;
       } else {
         stop.hidden = true;
         if (b.left.length === 0) { prog.hidden = true; st.textContent = ''; }
-        else if (failed) { st.textContent = 'في ' + toAr(failed) + ' ملف ما نزلش (النت؟). دوس نزّل تاني وهيكمّل الباقي.'; go.disabled = false; prog.hidden = true; }
+        else if (failed) { st.textContent = tf('في {n} ملف ما نزلش (النت؟). دوس نزّل تاني وهيكمّل الباقي.', { n: num(failed) }); go.disabled = false; prog.hidden = true; }
         else go.disabled = !b.left.length;
       }
       paint();
@@ -359,7 +467,7 @@
     });
     stop.addEventListener('click', () => { try { NAT.cancel(); } catch (e) { /* ignore */ } setTimeout(poll, 300); });
     del.addEventListener('click', () => {
-      if (!confirm('تمسح كل الصوت المحمّل من ' + sec.title + '؟')) return;
+      if (!confirm(tf('تمسح كل الصوت المحمّل من {s}؟', { s: t(sec.title) }))) return;
       try { NAT.remove(sec.key + '-'); } catch (e) { /* ignore */ }
       setTimeout(poll, 300);
     });
@@ -376,6 +484,7 @@
       if (!sec) return;
       if (posTimer) { window.removeEventListener('scroll', posTimer); posTimer = null; }
       stopPoll();
+      stopRowPoll();
       if (rest === 'dl') renderDownload(sec);
       else if (/^\d+$/.test(rest || '')) renderChapter(sec, +rest);
       else renderList(sec);

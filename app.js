@@ -371,8 +371,8 @@ const HOME_ROWS = [
   ['reciters', 'القراء', toAr(D.reciters.length) + ' قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
   ['read', 'قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
   ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
-  ['qisas', 'قصص الأنبياء', 'ابن كثير · قراءة وسماع، من آدم إلى عيسى'],
-  ['sirah', 'السيرة النبوية', 'ابن هشام · قراءة وسماع، ٢٦٤ فصلًا'],
+  ['qisas', 'قصص الأنبياء', 'ابن كثير · قراءة وسماع'],
+  ['sirah', 'السيرة النبوية', 'ابن هشام · قراءة وسماع'],
   ['qibla', 'القبلة', 'بوصلة على اتجاه الكعبة، ومسافتك منها'],
   ['prayer', 'الصلاة', 'المواقيت على موقعك، الأذان، وتنبيه الفجر']
 ];
@@ -409,6 +409,7 @@ function measureBottomPad() {
 }
 
 function paintTabbar() {
+  requestAnimationFrame(headerRepaint);
   /* The bottom tab bar is gone: the home list is the way in and every section has a
      back arrow. Nothing to paint - just keep the bottom padding honest for the
      player sheet. */
@@ -2014,8 +2015,20 @@ function hijriChipHtml() {
   return '<button class="hchip" id="hijriChip" type="button" aria-label="التقويم الهجري">' + hijriLabel(new Date(), true) + '</button>';
 }
 const ICON_BELL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z"/><path d="M9.6 21a2.6 2.6 0 0 0 4.8 0"/></svg>';
+/* الجرس مرسوم كشكل واحد بلون واحد (قناع CSS) بدل إطار دائري + أيقونة جواه: مفيش
+   صندوق تاني يتطلى، فمافيش نسخة قديمة من الهيدر تفضل معلّقة على الشاشة. مساحة
+   اللمس ٤٤ بكسل زي باقي الأزرار. */
 function bellHtml() {
-  return '<button class="hbell" id="bellBtn" type="button" aria-label="تنبيه الصلاة على النبي">' + ICON_BELL + '</button>';
+  return '<button class="hbell" id="bellBtn" type="button" aria-label="تنبيه الصلاة على النبي"></button>';
+}
+let hdrPainted = false;
+function headerRepaint() {
+  if (hdrPainted) return;
+  const h = document.querySelector('.brand') || document.querySelector('.topbar');
+  if (!h) return;
+  hdrPainted = true;
+  h.classList.add('hrepaint');
+  setTimeout(() => { if (h && h.classList) h.classList.remove('hrepaint'); }, 160);
 }
 function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + bellHtml() + '</div>'; }
 function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }

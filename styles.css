@@ -542,6 +542,18 @@ html[data-skin="dark"]{
   display:grid;place-items:center;padding:0;margin:0;line-height:0;overflow:visible;cursor:pointer;
 }
 .hbell svg{display:block}
+/* الجرس (زرار التنبيه بس): شكل واحد مسطح بلون واحد بدل إطار دائري وأيقونة جواه،
+   فمافيش صندوق تاني يتطلى في الهيدر. زرار اللغة بيفضل زي ما هو. */
+#bellBtn{
+  width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;
+  border:0;border-radius:0;background-color:var(--gold2);
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z'/%3E%3Cpath d='M9.6 21a2.6 2.6 0 0 0 4.8 0'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z'/%3E%3Cpath d='M9.6 21a2.6 2.6 0 0 0 4.8 0'/%3E%3C/svg%3E");
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:19px 19px;mask-size:19px 19px;
+}
+#bellBtn:active{background-color:var(--gold)}
+.brand.hrepaint,.topbar.hrepaint{transform:translateZ(0);will-change:transform}
 .swline{margin:8px 0 4px}
 
 /* واجهة بلغة غير عربية: خط النظام العادي، والاتجاه بيجي من html[dir] */
@@ -555,6 +567,7 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
   .hacts{gap:4px}
   .hchip{padding:0 8px;font-size:11px}
   .hbell{width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px}
+  #bellBtn{-webkit-mask-size:17px 17px;mask-size:17px 17px}
   body.lang-ltr .brand-title{font-size:15px}
 }
 /* الهيدر: بلوك النص بيصغر، والأزرار ما تصغرش، والشيب بيقص بنقط */
@@ -614,3 +627,13 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .stdlbox .playset[disabled]{opacity:.55;cursor:default}
 .stprog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0}
 .stprog span{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+
+/* زرار تنزيل الفصل جنب كل فصل */
+.strow{display:flex;align-items:center;gap:10px;padding:12px 12px}
+.strow .stgo{display:flex;align-items:center;gap:14px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.stdl1{flex:0 0 44px;height:44px;border-radius:12px;border:1px solid var(--gold-dim);background:rgba(214,178,110,.08);color:var(--gold2);font-size:18px;font-family:inherit;display:grid;place-items:center;cursor:pointer;position:relative}
+.stdl1.done{background:rgba(214,178,110,.22);border-color:var(--gold)}
+.stdl1.run{color:transparent}
+.stdl1.run::after{content:'';position:absolute;inset:13px;border-radius:50%;border:2px solid rgba(214,178,110,.25);border-top-color:var(--gold2);animation:stspin .8s linear infinite}
+.stdl1.err{border-color:#a4644a;color:#d08a6a}
+@keyframes stspin{to{transform:rotate(360deg)}}
