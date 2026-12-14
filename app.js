@@ -409,7 +409,6 @@ function measureBottomPad() {
 }
 
 function paintTabbar() {
-  requestAnimationFrame(headerRepaint);
   /* The bottom tab bar is gone: the home list is the way in and every section has a
      back arrow. Nothing to paint - just keep the bottom padding honest for the
      player sheet. */
@@ -2021,15 +2020,6 @@ const ICON_BELL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 function bellHtml() {
   return '<button class="hbell" id="bellBtn" type="button" aria-label="تنبيه الصلاة على النبي"></button>';
 }
-let hdrPainted = false;
-function headerRepaint() {
-  if (hdrPainted) return;
-  const h = document.querySelector('.brand') || document.querySelector('.topbar');
-  if (!h) return;
-  hdrPainted = true;
-  h.classList.add('hrepaint');
-  setTimeout(() => { if (h && h.classList) h.classList.remove('hrepaint'); }, 160);
-}
 function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + bellHtml() + '</div>'; }
 function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function daysBetween(a, b) { return Math.round((dayStart(b) - dayStart(a)) / 86400000); }
@@ -2222,8 +2212,14 @@ function hideSplash() {
   document.removeEventListener('click', splashGestureRetry);
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { splashEl.remove(); return; }
-  splashEl.classList.add('out');
-  setTimeout(() => { if (splashEl.parentNode) splashEl.remove(); }, 450);
+  /* البداية كانت بتربش: السبلاش كان بيتشال قبل ما الصفحة ترسم أول فريم، فبين
+     الفريمين بيبان فراغ. دلوقتي بنستنى فريمين (رسم فعلي) وبعدين نعمل التلاشي. */
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      splashEl.classList.add('out');
+      setTimeout(() => { if (splashEl.parentNode) splashEl.remove(); }, 450);
+    });
+  });
 }
 function splashListReady() {
   setTimeout(hideSplash, Math.max(0, SPLASH_MIN_MS - (Date.now() - splashAt)));

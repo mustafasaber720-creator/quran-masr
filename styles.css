@@ -553,7 +553,7 @@ html[data-skin="dark"]{
   -webkit-mask-size:19px 19px;mask-size:19px 19px;
 }
 #bellBtn:active{background-color:var(--gold)}
-.brand.hrepaint,.topbar.hrepaint{transform:translateZ(0);will-change:transform}
+
 .swline{margin:8px 0 4px}
 
 /* واجهة بلغة غير عربية: خط النظام العادي، والاتجاه بيجي من html[dir] */
