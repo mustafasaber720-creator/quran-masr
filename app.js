@@ -367,6 +367,17 @@ const HAS_MUALLEM = D.reciters.some(r => (r.region || 'eg') === 'muallem');
 const TABS = [['reciters', 'القراء'], ['read', 'قراءة'], ['adhkar', 'أذكار'], ['qibla', 'القبلة'], ['prayer', 'الصلاة']];
 /* القايمة اللي بيفتح عليها التطبيق: خمسة أقسام، كل واحد بسطر تحته بيقول هو إيه.
    التابات تحت اتشالت خلاص، فالقايمة دي هي المدخل الوحيد لكل قسم. */
+/* أيقونات القايمة الرئيسية: عائلة واحدة، نفس سماكة الخط ونفس الحجم البصري */
+const ROW_ICON = {
+  reciters: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'9\' cy=\'8.2\' r=\'3\'/><path d=\'M4 19.4c0-2.7 2.2-4.8 5-4.8s5 2.1 5 4.8\'/><path d=\'M17 7.6a5.6 5.6 0 0 1 0 7.2\'/><path d=\'M19.4 5.2a9 9 0 0 1 0 12\'/></svg>',
+  read: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M12 6.5C10.5 5.2 8.4 4.7 5 4.7V18c3.4 0 5.5.5 7 1.8 1.5-1.3 3.6-1.8 7-1.8V4.7c-3.4 0-5.5.5-7 1.8z\'/><path d=\'M12 6.5v13.3\'/></svg>',
+  adhkar: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'9.6\' r=\'5.4\' stroke-dasharray=\'1.5 2.3\'/><path d=\'M12 15.2v2.4\'/><path d=\'M10.4 19.6h3.2\'/></svg>',
+  qisas: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M12 2.8v2\'/><path d=\'M9 4.8h6\'/><path d=\'M8 8.4h8l-1.1 5.8a3.9 3.9 0 0 1-5.8 0z\'/><path d=\'M12 14.2v3.4\'/><path d=\'M9.4 19.6h5.2\'/></svg>',
+  sirah: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.6 19.4l1-3.8 9.4-9.4 2.8 2.8-9.4 9.4z\'/><path d=\'M13.2 7.4l2.8 2.8\'/><path d=\'M4.6 19.4l3.2-.8\'/></svg>',
+  arkan: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M6.2 11.4a5.8 5.8 0 0 1 11.6 0\'/><path d=\'M3.8 20.2h16.4\'/><path d=\'M6.8 20.2v-6.2\'/><path d=\'M9.6 20.2v-8.4\'/><path d=\'M12 20.2v-9.2\'/><path d=\'M14.4 20.2v-8.4\'/><path d=\'M17.2 20.2v-6.2\'/></svg>',
+  qibla: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'12\' r=\'8.4\'/><path d=\'M15.2 8.8l-1.9 4.7-4.7 1.9 1.9-4.7z\'/></svg>',
+  prayer: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.4 20V12a7.6 7.6 0 0 1 15.2 0v8\'/><path d=\'M3.4 20h17.2\'/><path d=\'M12 4.4V2.8\'/></svg>',
+};
 const HOME_ROWS = [
   ['reciters', 'القراء', toAr(D.reciters.length) + ' قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
   ['read', 'قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
@@ -428,7 +439,7 @@ function renderHome() {
   storeRid = null;
   const rows = HOME_ROWS.map((r, i) =>
     '<a class="srow" href="' + TAB_HASH[r[0]] + '">' +
-    '<span class="snum">' + toAr(String(i + 1)) + '</span>' +
+    '<span class="sicon">' + (ROW_ICON[r[0]] || '') + '</span>' +
     '<span class="sbody"><span class="sname">' + r[1] + '</span>' +
     '<span class="smeta">' + r[2] + '</span></span>' +
     '<span class="chev">‹</span></a>').join('');

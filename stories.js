@@ -512,6 +512,14 @@
     ARKAN_DATA = await r.json();
     return ARKAN_DATA;
   }
+  /* أيقونة لكل ركن من نفس عائلة أيقونات القايمة */
+  const PILLAR_ICON = {
+    shahada: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M12 2.6a1.6 1.6 0 0 1 1.6 1.6v6.2\'/><path d=\'M13.6 10.4h1.6a2.6 2.6 0 0 1 2.6 2.6v2.6a4 4 0 0 1-4 4h-3.6a4 4 0 0 1-4-4v-4.4a1.8 1.8 0 0 1 3.6 0v1.4\'/></svg>',
+    salah: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'6.4\' r=\'2.2\'/><path d=\'M3.6 19.6h16.8\'/><path d=\'M7.2 19.6c0-3.9 2.1-6.6 4.8-6.6s4.8 2.7 4.8 6.6\'/></svg>',
+    zakah: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'8.6\' r=\'4.6\'/><path d=\'M12 6.2v4.8\'/><path d=\'M10 8.6l2 2 2-2\'/><path d=\'M4.6 19.6h14.8\'/></svg>',
+    sawm: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M15.4 4.2a7.8 7.8 0 1 0 0 15.6 8.6 8.6 0 0 1 0-15.6z\'/><path d=\'M18.4 8.4l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z\'/></svg>',
+    hajj: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.6 8.6 12 4.8l7.4 3.8v7.4L12 19.8 4.6 16z\'/><path d=\'M4.6 8.6 12 12.4l7.4-3.8\'/><path d=\'M12 12.4v7.4\'/></svg>',
+  };
   const AR = { key: 'arkan', hash: '#/arkan', title: 'أركان الإسلام', sub: 'خمسة أركان، كل ركن بادلته ومصادره' };
 
   async function renderArkanList() {
@@ -527,7 +535,7 @@
     if (!langAr()) html += '<p class="stnote starlin">' + esc(t('نص الفصول عربي، زي ما كتبه ابن كثير وابن هشام. الترجمة للواجهة بس.')) + '</p>';
     html += '<div class="list">' + d.pillars.map(pl =>
       '<a class="srow strow" href="' + AR.hash + '/' + pl.id + '">' +
-      '<span class="snum">' + num(pl.order) + '</span>' +
+      '<span class="sicon">' + (PILLAR_ICON[pl.id] || '') + '</span>' +
       '<span class="sbody"><span class="sname" data-no-i18n>' + esc(pl.short_title) + '</span>' +
       '<span class="smeta">' + esc(pl.summary) + '</span></span>' +
       '<span class="chev">‹</span></a>').join('') + '</div>';
