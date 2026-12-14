@@ -26,6 +26,41 @@
   var lang = pickLang();
   var dict = window.I18N_STRINGS || {};
 
+  /* أسماء القراء والروايات: الترجمة الصوتية جوه البيانات نفسها (r.en و m.en)،
+     وبتتعرض لما لغة الواجهة تبقى مش عربي. الاسم العربي بيفضل زي ما هو في العربي. */
+  var NAMES = {};
+  /* التطبيع ده عشان أي حرف اتجاه مخفي أو شرطة مختلفة ما تمنعش المطابقة */
+  function nm(x) {
+    return String(x).replace(/[\u200e\u200f\u061c\u202a-\u202e]/g, '')
+      .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-')
+      .replace(/\s+/g, ' ').trim();
+  }
+  (function buildNames() {
+    var q = window.QURAN;
+    if (!q || !q.reciters) return;
+    for (var i = 0; i < q.reciters.length; i++) {
+      var r = q.reciters[i];
+      if (r.name && r.en) NAMES[nm(r.name)] = r.en;
+      for (var j = 0; j < (r.moshaf || []).length; j++) {
+        var mo = r.moshaf[j];
+        if (mo.name && mo.en) NAMES[nm(mo.name)] = mo.en;
+      }
+    }
+  })();
+  function nameOf(x) { return NAMES[nm(x)] || null; }
+
+  /* أسماء السور: الترجمة الصوتية مع المعنى بالإنجليزي، من البيانات نفسها (s.en) */
+  var SURA = {};
+  (function buildSura() {
+    var q = window.QURAN;
+    if (!q || !q.surahs) return;
+    for (var i = 0; i < q.surahs.length; i++) {
+      var su = q.surahs[i];
+      if (su.name && su.en) SURA[nm(su.name.replace('سُورَةُ ', ''))] = su.en;
+    }
+  })();
+  function suraOf(x) { return SURA[nm(x)] || null; }
+
   function tr(s) {
     if (lang === 'ar') return s;
     var v = dict[s];
@@ -70,12 +105,20 @@
     if ((m = s.match(RE_REC_SUB3))) return plain(m[1]) + ' ' + tr('قارئًا') + ' · ' + tr('١١٤ سورة');
     if ((m = s.match(RE_PART))) return tr('الجزء') + ' ' + plain(m[1]);
     if ((m = s.match(RE_PAGE))) return tr('صفحة') + ' ' + plain(m[1]);
-    if ((m = s.match(RE_SURA))) return tr('سورة') + ' ' + m[1];
+    if ((m = s.match(RE_SURA))) return tr('سورة') + ' ' + (suraOf(m[1].trim()) || m[1]);
     if ((m = s.match(RE_AFTER))) return plain(m[2]) + ' ' + tr(m[3]) ;
     if ((m = s.match(RE_COUNT))) return plain(m[1]) + ' ' + tr(m[2]);
     if ((m = s.match(RE_HIJRI))) return plain(m[1]) + ' ' + tr(m[2].trim()) + ' ' + plain(m[3]) + ' ' + (LANG_AH[lang] || 'AH');
     if ((m = s.match(RE_DUR))) return tr('بعد') + ' ' + plain(m[1]) + ' ' + tr('س') + ' ' + plain(m[2]) + ' ' + tr('د');
     if (/^[٠-٩]+$/.test(s)) return plain(s);
+    /* "مصر · حفص عن عاصم - مرتل" ونظايرها: كل جزء بيتترجم لوحده */
+    if ((m = s.match(/^(.+?) · (.+)$/))) {
+      var pa = m[1].trim(), pb = m[2].trim();
+      var ta = tr(pa), tb = tr(pb);
+      var a = (ta !== pa) ? ta : (nameOf(pa) || suraOf(pa) || pa);
+      var b = (tb !== pb) ? tb : (nameOf(pb) || suraOf(pb) || pb);
+      if (a !== pa || b !== pb) return a + ' · ' + b;
+    }
     return null;
   }
 
@@ -95,6 +138,8 @@
     var t = v.trim();
     if (!t) return null;
     var out = tr(t);
+    if (out === t && nameOf(t)) out = nameOf(t);
+    if (out === t && suraOf(t)) out = suraOf(t);
     if (out === t) out = pattern(t);
     if (!out || out === t) {
       /* لا ترجمة: لو الرقم عربي بنحوّله برضه */

@@ -1757,7 +1757,7 @@ function renderReadList() {
       (pos.ayah ? ' · آية ' + toAr(pos.ayah) : '') + '</span><span class="chev">‹</span></a>'
     : '';
   const rows = D.surahs.map(s =>
-    '<a class="srow" data-sn="' + s.n + '" href="#/s/' + s.n + '"><span class="snum">' + toAr(s.n) + '</span>' +
+    '<a class="srow" data-sn="' + s.n + '" data-ar="' + s.name.replace('سُورَةُ ', '') + '" data-en="' + (s.en || '') + '" href="#/s/' + s.n + '"><span class="snum">' + toAr(s.n) + '</span>' +
     '<span class="sbody"><span class="sname">' + s.name.replace('سُورَةُ ', '') + '</span>' +
     '<span class="smeta">' + s.type + ' · ' + ayahWord(s.ayahs) + '</span></span>' +
     '<span class="chev">‹</span></a>').join('');
@@ -1765,9 +1765,20 @@ function renderReadList() {
     '<header class="brand">' + backBtn() + '<div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
-    cont + '<div class="list">' + rows + '</div>' +
+    '<div class="search"><input id="suraQ" type="search" placeholder="دور على سورة" autocomplete="off" aria-label="بحث عن سورة"></div>' +
+    cont + '<div class="list" id="suraList">' + rows + '</div>' +
     '<p class="foot">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0 · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a><br>' +
     'التفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف — جميع الحقوق محفوظة لمجمع الملك فهد لطباعة المصحف الشريف</p>';
+  /* البحث بيطابق الاسم العربي والاسم بالحروف اللاتينية، عشان اللي بيقرا بالإنجليزي يلاقي الكهف */
+  const sq = document.getElementById('suraQ');
+  if (sq) sq.addEventListener('input', () => {
+    const q = sq.value.trim().toLowerCase();
+    document.querySelectorAll('#suraList .srow').forEach(a => {
+      const ar = a.getAttribute('data-ar') || '';
+      const en = (a.getAttribute('data-en') || '').toLowerCase();
+      a.style.display = (!q || ar.indexOf(sq.value.trim()) >= 0 || en.indexOf(q) >= 0) ? '' : 'none';
+    });
+  });
   paintTabbar();
 }
 
