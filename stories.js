@@ -129,10 +129,10 @@
   }
 
   /* ---------- screens ---------- */
-  function shell(sec, inner, backHash, title, subtitle) {
+  function shell(sec, inner, backHash, title, subtitle, rawTitle) {
     app.innerHTML =
       '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
-      '<div><h2 class="page-title">' + esc(title) + '</h2>' +
+      '<div><h2 class="page-title"' + (rawTitle ? ' data-no-i18n' : '') + '>' + esc(title) + '</h2>' +
       '<p class="page-sub">' + esc(subtitle) + '</p></div></div>' + inner;
     document.getElementById('back').addEventListener('click', () => { location.hash = backHash; });
     requestAnimationFrame(measureBottomPad);
@@ -178,7 +178,7 @@
       html += '<div class="srow strow' + (a.ready ? '' : ' nosnd') + '" data-o="' + ch.order + '">' +
         '<a class="stgo" href="' + sec.hash + '/' + ch.order + '">' +
         '<span class="snum">' + toAr(ch.order) + '</span>' +
-        '<span class="sbody"><span class="sname">' + esc(chTitle(sec, ch)) + '</span>' +
+        '<span class="sbody"><span class="sname" data-no-i18n>' + esc(chTitle(sec, ch)) + '</span>' +
         '<span class="smeta">' + base + st + '</span></span>' +
         '<span class="chev">‹</span></a>' +
         (NAT && a.ready ? '<button class="stdl1' + (have ? ' done' : '') + '" type="button" data-o="' + ch.order + '" aria-label="نزّل صوت الفصل">' + (have ? '✓' : '⤓') + '</button>' : '') +
@@ -308,7 +308,7 @@
       (prev ? '<a class="chip" href="' + sec.hash + '/' + prev.order + '">‹ ' + esc(chTitle(sec, prev)) + '</a>' : '<span></span>') +
       (next ? '<a class="chip" href="' + sec.hash + '/' + next.order + '">' + esc(chTitle(sec, next)) + ' ›</a>' : '<span></span>') +
       '</div>',
-      sec.hash, chTitle(sec, ch), readLine(ch.word_count) + ' · ' + t(sec.title));
+      sec.hash, chTitle(sec, ch), readLine(ch.word_count) + ' · ' + t(sec.title), true);
     try { localStorage.setItem(lastKey(sec), String(order)); } catch (e) { /* ignore */ }
     /* مكانه في الفصل بيتحفظ، ويرجعله لما يفتحه تاني */
     const pk = 'stories-pos-' + sec.key + '-' + order;

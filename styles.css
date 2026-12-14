@@ -581,8 +581,9 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
 .topbar{display:flex;align-items:center;gap:10px;min-width:0}
 .topbar>div{flex:1 1 auto;min-width:0}
 .topbar .hacts{flex:0 0 auto}
-.topbar .page-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.topbar .page-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* عناوين الأقسام بقت أطول في اللغات التانية: سطرين بالكتير بدل سطر مقصوص */
+.topbar .page-title{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.22}
+.topbar .page-sub{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
 
 /* P3: أهداف اللمس ٤٤px، واسم السورة منفصل عن سطر التفاصيل */
 .sname,.smeta{display:block}
