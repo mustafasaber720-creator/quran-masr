@@ -26,6 +26,7 @@
   }
 
   var lang = pickLang();
+  window.I18N_LANG = lang;
   var dict = window.I18N_STRINGS || {};
 
   /* أسماء القراء والروايات: الترجمة الصوتية جوه البيانات نفسها (r.en و m.en)،
@@ -94,6 +95,7 @@
     return s.replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); })
       .replace(/\u066C/g, ',');
   }
+  var H24 = { fr: 1, de: 1, es: 1, tr: 1, id: 1, ru: 1, fa: 1, zh: 1 };
   var RE_TIME = /^([٠-٩]{1,2}):([٠-٩]{2})( [صم])?$/;
   var RE_AFTER = /^(بعد|باقي) ([0-9٠-٩]+) (يوم|أيام|سنة|سنين)$/;
   var RE_PART = /^الجزء ([0-9٠-٩]+)$/;
@@ -117,6 +119,11 @@
   function pattern(s) {
     var m;
     if ((m = s.match(RE_TIME))) {
+      if (H24[lang] && m[3]) {
+        /* لغات الساعة ٢٤: ١٢ ص = ٠٠، ١٢ م = ١٢ */
+        var hh = (+plain(m[1])) % 12 + (m[3].trim() === 'م' ? 12 : 0);
+        return String(hh).padStart(2, '0') + ':' + plain(m[2]);
+      }
       var ap = m[3] ? ' ' + word(m[3].trim()) : '';
       return plain(m[1]) + ':' + plain(m[2]) + ap;
     }
@@ -221,6 +228,16 @@
       for (var k = 0; k < backs.length; k++) if (backs[k].textContent.trim() === '→') backs[k].textContent = '←';
       var chevs = document.querySelectorAll('.chev');
       for (var c = 0; c < chevs.length; c++) if (chevs[c].textContent.trim() === '‹') chevs[c].textContent = '›';
+    }
+    /* حرف الأفاتار: أول حرف من الاسم المكتوب بالحروف اللاتينية */
+    var bds = document.querySelectorAll('.rec-badge');
+    for (var q = 0; q < bds.length; q++) {
+      var nmEl = bds[q].parentNode && bds[q].parentNode.querySelector('.rec-name');
+      if (!nmEl) continue;
+      var raw = (nmEl.firstChild ? nmEl.firstChild.nodeValue : nmEl.textContent) || '';
+      raw = raw.replace(/^\s*(Sheikh|Shaykh|Shaikh|Qari|Dr\.?|Reciter)\s+/i, '').trim();
+      var ch = raw.charAt(0);
+      if (/[A-Za-z\u00C0-\u024F]/.test(ch)) bds[q].textContent = ch.toUpperCase();
     }
     var bt = document.querySelector('.brand-title');
     if (bt && !bt.getAttribute('data-brand-done')) {
@@ -376,6 +393,7 @@
       return b.id + '[' + rect(b) + ']';
     }).join(' ');
     var lines = [
+      'version: ' + (nat.ver || 'unknown') + '  layer: ' + (nat.layer === 1 ? 'software' : nat.layer === 2 ? 'hardware' : nat.layer === 0 ? 'none' : '?'),
       'native: ' + JSON.stringify(nat),
       'inner: ' + window.innerWidth + 'x' + window.innerHeight + ' dpr=' + window.devicePixelRatio,
       'client: ' + document.documentElement.clientWidth + 'x' + document.documentElement.clientHeight,
@@ -397,7 +415,7 @@
   }
   window.__moshafDiagReady = function () { };
 
-  window.MOSHAF_LANG = { get: function () { return lang; }, set: function (c) { try { localStorage.setItem(STORE, c); } catch (e) { } location.reload(); }, open: openSheet, t: tr };
+  window.MOSHAF_LANG = { pass: pass, get: function () { return lang; }, set: function (c) { try { localStorage.setItem(STORE, c); } catch (e) { } location.reload(); }, open: openSheet, t: tr };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

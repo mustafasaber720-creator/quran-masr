@@ -1578,7 +1578,7 @@ function renderQibla() {
     '<div><h2 class="page-title">القبلة</h2>' +
     '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div>' + headerActsHtml() + '</div>' +
     '<div class="qbwrap">' + dial +
-    '<div class="qbread"><b id="qbDeg">' + toAr(Math.round(bearing)) + '°</b>' +
+    '<div class="qbread"><b id="qbDeg" dir="ltr">' + ((window.I18N_LANG && window.I18N_LANG !== 'ar') ? String(Math.round(bearing)) : toAr(Math.round(bearing))) + '°</b>' +
     '<span>اتجاه الكعبة من الشمال</span></div>' +
     '<div class="qbdist">المسافة للكعبة <b>' + qbGroup(km) + '</b> كم</div>' +
     '<p class="qbhint" id="qbHint">' +
@@ -1780,6 +1780,14 @@ function renderReadList() {
       const en = (a.getAttribute('data-en') || '').toLowerCase();
       a.style.display = (!q || ar.indexOf(sq.value.trim()) >= 0 || en.indexOf(q) >= 0) ? '' : 'none';
     });
+    const shown = document.querySelectorAll('#suraList .srow:not([style*="none"])').length;
+    let em = document.getElementById('suraEmpty');
+    if (!shown && !em) {
+      em = document.createElement('div'); em.className = 'empty'; em.id = 'suraEmpty';
+      em.textContent = 'مفيش سورة بالاسم ده';
+      document.getElementById('suraList').appendChild(em);
+      if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(em);
+    } else if (shown && em) em.remove();
   });
   paintTabbar();
 }
@@ -1979,9 +1987,8 @@ function hijriCalc(date) {
   const yy = 30 * n + j - 30;
   return { y: yy, m: mm, d: dd };
 }
-function hijriParts(date) {
-  /* منتصف النهار بالتوقيت العالمي لليوم المحلي: عشان التاريخ ما يتزحلقش بعد نص الليل */
-  const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+/* الحساب كله بالتوقيت العالمي: لو خلطنا تاريخ محلي مع UTC الشهر يطلع ٢٨ أو ٣١ يوم في أي منطقة غير UTC */
+function hijriFromUtc(utc) {
   const f = hijriIntl();
   if (f) {
     try {
@@ -1991,6 +1998,10 @@ function hijriParts(date) {
     } catch (e) { /* ignore */ }
   }
   return hijriCalc(utc);
+}
+function hijriParts(date) {
+  /* منتصف النهار بالتوقيت العالمي لليوم المحلي: عشان التاريخ ما يتزحلقش بعد نص الليل */
+  return hijriFromUtc(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12)));
 }
 function hijriLabel(date, withYear) {
   const h = hijriParts(date);
@@ -2007,10 +2018,10 @@ function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + bel
 function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function daysBetween(a, b) { return Math.round((dayStart(b) - dayStart(a)) / 86400000); }
 function hijriToGreg(hy, hm, hd) {
-  const approx = Date.UTC(622, 6, 19) + Math.round(((hy - 1) * 354.367 + (hm - 1) * 29.5306 + (hd - 1)) * 86400000);
+  const approx = Date.UTC(622, 6, 19, 12) + Math.round(((hy - 1) * 354.367 + (hm - 1) * 29.5306 + (hd - 1)) * 86400000);
   let t = new Date(approx);
   for (let i = 0; i < 120; i++) {
-    const p = hijriParts(t);
+    const p = hijriFromUtc(t);
     const cmp = (p.y - hy) || (p.m - hm) || (p.d - hd);
     if (cmp === 0) return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
     t = new Date(t.getTime() + (cmp < 0 ? 86400000 : -86400000));

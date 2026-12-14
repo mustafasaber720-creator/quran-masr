@@ -570,3 +570,22 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
 .topbar .hacts{flex:0 0 auto}
 .topbar .page-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topbar .page-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* P3: أهداف اللمس ٤٤px، واسم السورة منفصل عن سطر التفاصيل */
+.sname,.smeta{display:block}
+.back{width:44px;height:44px;flex:0 0 44px}
+.afav,.adl{width:44px;height:44px}
+.hacts{gap:8px}
+.hbell{position:relative}
+.hbell::after{content:"";position:absolute;inset:-8px}
+.hchip{padding:13.5px 10px;margin:-8.5px 0}
+.chip{padding:14px 13px;margin:-7px 0}
+@media (max-width:360px){
+  .brand-sub{display:none}
+  body.lang-ltr .brand-title{white-space:normal;line-height:1.15;font-size:15px}
+  body.lang-ltr .brand-title span{display:block;margin:0}
+  .hchip{max-width:27vw}
+}
+/* لا شريط تمرير ظاهر */
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
