@@ -203,3 +203,19 @@
 الشكل المسلّم (v67): `{method, place, lat, lon, adhan, adhanFajr, days}` — `adhan` هو أذان باقي الصلوات و`adhanFajr` أذان الفجر، كل واحد منهما `{file, title}` والملف تحت `audio/adhans/`. التطبيق يستخدم `adhanFajr` للفجر و`adhan` للظهر والعصر والمغرب والعشاء. `adhan` موجود بنفس مكانه القديم، فأي نسخة قديمة تفضل شغالة.
 
 مكتبة الأذان في الصفحة (v67): كل صف فيه تشغيل للمعاينة، نجمة للمفضلة، وزرار تحميل يحفظ الملف في Cache API (اسم المخزن `masr-adhan-v1`) فيشتغل من غير نت، وشاشة اختيار منفصلة لأذان الفجر (`#/adhan/fajr`) وأخرى لباقي الصلوات (`#/adhan`). المفضلة والمحمّل بيتفلتروا بشرائط فوق القائمة. إضافة مؤذن جديد = صف جديد في مصفوفة `ADHAN` في app.js: `[اسم الملف تحت audio/adhans، الاسم المعروض، المدة بالثواني]`.
+
+## مصادر ورخصة نصوص القصص والسيرة / Sources and licence of the stories and sirah texts
+
+مصادر نصوص قصص الأنبياء والسيرة:
+• نص «قصص الأنبياء» لابن كثير (ت ٧٧٤هـ)، عن طبعة تحقيق د. مصطفى عبد الواحد، دار التأليف، القاهرة، ١٩٦٨م، من المكتبة الشاملة (كتاب ٩٣٢) عبر مدونة OpenITI.
+• نص «السيرة النبوية» لابن هشام (ت ٢١٣هـ)، عن طبعة مصطفى السقا وإبراهيم الأبياري وعبد الحفيظ الشلبي، مصطفى البابي الحلبي، مصر، الطبعة الثانية ١٩٥٥م، من المكتبة الشاملة (كتاب ٢٣٨٣٣) عبر مدونة OpenITI.
+• رقمنة النصوص: مدونة OpenITI، بترخيص CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): النسبة للمؤلف والطبعة والرقمنة، ولا استخدام تجاري، والمشتقات تُشارَك بالترخيص نفسه.
+• الصوت سرد صوتي مُولَّد آليًا لهذا التطبيق، وليس تلاوة بشرية.
+• النص يُنقل كما طُبع، وفيه روايات ينبّه المؤلف نفسه إلى ضعفها.
+
+Text sources for Stories of the Prophets and the Sirah:
+- "Qisas al-Anbiya" by Ibn Kathir (d. 774 AH), from the edition edited by Dr. Mustafa Abd al-Wahid (Dar al-Ta'lif, Cairo, 1968), Shamela book 932, via the OpenITI corpus.
+- "al-Sira al-Nabawiyya" by Ibn Hisham (d. 213 AH), from the edition of Mustafa al-Saqqa, Ibrahim al-Abyari and Abd al-Hafiz al-Shalabi (Mustafa al-Babi al-Halabi, Egypt, 2nd ed., 1955), Shamela book 23833, via the OpenITI corpus.
+- Digitisation: the OpenITI corpus, licensed CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): credit the author, edition and digitisation; no commercial use; derivatives share the same licence.
+- The audio is a synthetic narration generated for this app. It is not a human recitation.
+- The text is passed on as printed, and contains reports that the author himself marks as weak.
