@@ -209,15 +209,15 @@
 مصادر نصوص قصص الأنبياء والسيرة:
 • نص «قصص الأنبياء» لابن كثير (ت ٧٧٤هـ)، عن طبعة تحقيق د. مصطفى عبد الواحد، دار التأليف، القاهرة، ١٩٦٨م، من المكتبة الشاملة (كتاب ٩٣٢) عبر مدونة OpenITI.
 • نص «السيرة النبوية» لابن هشام (ت ٢١٣هـ)، عن طبعة مصطفى السقا وإبراهيم الأبياري وعبد الحفيظ الشلبي، مصطفى البابي الحلبي، مصر، الطبعة الثانية ١٩٥٥م، من المكتبة الشاملة (كتاب ٢٣٨٣٣) عبر مدونة OpenITI.
-• العناوين الفرعية بين الأقواس داخل السيرة من وضع المحقّقين في طبعة السقا، وقد أُبقيت كما طُبعت.
+• العناوين الفرعية بين الأقواس في السيرة من وضع محققي طبعة السقا، وقد حُذفت من نص التطبيق ومن السرد الصوتي، وبعضها ما زال مسموعًا في الفصول الواحد والأربعين الأولى لأنها سُجّلت قبل هذا القرار.
 • رقمنة النصوص: مدونة OpenITI، بترخيص CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): النسبة للمؤلف والطبعة والرقمنة، ولا استخدام تجاري، والمشتقات تُشارَك بالترخيص نفسه.
 • الصوت سرد صوتي مُولَّد آليًا لهذا التطبيق، وليس تلاوة بشرية.
-• النص يُنقل كما طُبع، وفيه روايات ينبّه المؤلف نفسه إلى ضعفها.
+• النصان يُنقلان كما طُبعا: في قصص ابن كثير روايات ينبّه هو نفسه إلى ضعفها، وفي السيرة روايات ينبّه العلماء إلى ضعفها.
 
 Text sources for Stories of the Prophets and the Sirah:
 - "Qisas al-Anbiya" by Ibn Kathir (d. 774 AH), from the edition edited by Dr. Mustafa Abd al-Wahid (Dar al-Ta'lif, Cairo, 1968), Shamela book 932, via the OpenITI corpus.
 - "al-Sira al-Nabawiyya" by Ibn Hisham (d. 213 AH), from the edition of Mustafa al-Saqqa, Ibrahim al-Abyari and Abd al-Hafiz al-Shalabi (Mustafa al-Babi al-Halabi, Egypt, 2nd ed., 1955), Shamela book 23833, via the OpenITI corpus.
-- The parenthetical sub-headings inside the sirah are the editors' own, from the al-Saqqa edition, kept as printed.
+- The parenthetical sub-headings in the sirah are the editors' own, from the al-Saqqa edition. They are omitted from this app's text and narration; some are still audible in the audio of the first forty-one chapters, which was narrated before this decision.
 - Digitisation: the OpenITI corpus, licensed CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): credit the author, edition and digitisation; no commercial use; derivatives share the same licence.
 - The audio is a synthetic narration generated for this app. It is not a human recitation.
-- The text is passed on as printed, and contains reports that the author himself marks as weak.
+- The texts are passed on as printed. Ibn Kathir's contains reports he himself marks as weak; the sirah contains reports that scholars mark as weak.
