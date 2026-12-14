@@ -930,6 +930,8 @@ function prayerCfg() {
     adhan: c.adhan || ADHAN[0][0],
     adhanFajr: c.adhanFajr || c.adhan || ADHAN[0][0],
     favs: Array.isArray(c.favs) ? c.favs.filter(f => ADHAN.some(a => a[0] === f)) : [],
+    fajrOn: c.fajrOn !== false,
+    fajrMin: [5, 10, 15].indexOf(c.fajrMin) >= 0 ? c.fajrMin : 10,
     on: Object.assign({}, ADHAN_ON, c.on || {})
   };
 }
@@ -1023,6 +1025,7 @@ function prayerPayload() {
   return { method: 'egas', place: cfg.place, lat: cfg.lat, lon: cfg.lon,
     adhan: { file: 'audio/adhans/' + cfg.adhan, title: adhanName(cfg.adhan) },
     adhanFajr: { file: 'audio/adhans/' + cfg.adhanFajr, title: adhanName(cfg.adhanFajr) },
+    fajrReminder: { on: cfg.fajrOn, minutes: cfg.fajrMin, clip: 'audio/reminders/fajr-wakeup.mp3' },
     days: days };
 }
 /* التطبيق الأصلي هو اللي يضبط التنبيهات؛ الويب يسلّمه الجدول فقط */
@@ -1037,6 +1040,50 @@ window.MasrPrayer = {
   next: function () { return nextPrayerInfo(prayerCfg()); },
   sync: pushPrayerSchedule
 };
+/* تنبيه قبل الفجر بس، بنغمته هو «الصلاة خير من النوم» — باقي الصلوات من غير تنبيه */
+const FAJR_CLIP = 'audio/reminders/fajr-wakeup.mp3';
+let fajrPrevAudio = null;
+function fajrReminderHtml(cfg) {
+  return '<div class="sect"><h3 class="sect-t">تنبيه قبل الفجر</h3>' +
+    '<p class="sect-s">نغمة «الصلاة خير من النوم» بصوته قبل الفجر — باقي الصلوات من غير تنبيه</p></div>' +
+    '<div class="frblock">' +
+    '<div class="frrow"><span class="fr-l">التنبيه</span>' +
+    '<button class="psw fsw' + (cfg.fajrOn ? ' on' : '') + '" id="frSw" type="button" aria-label="تنبيه قبل الفجر"><span></span></button></div>' +
+    '<div class="frchips">' + [5, 10, 15].map(m =>
+      '<button class="frchip' + (cfg.fajrMin === m ? ' on' : '') + '" data-m="' + m + '" type="button">' + toAr(String(m)) + ' دقايق</button>').join('') + '</div>' +
+    '<button class="frprev" id="frPrev" type="button"><span class="frp-ico">▶</span> اسمع التنبيه</button>' +
+    '<p class="pmsg" id="frMsg" hidden></p>' +
+    '</div>';
+}
+function playFajrClip() {
+  if (!fajrPrevAudio) { fajrPrevAudio = new Audio(); fajrPrevAudio.preload = 'none'; }
+  stopAdhanPreview();
+  stopSplashAudio();
+  if (cur) { try { audio.pause(); } catch (e) { /* ignore */ } }
+  const note = document.getElementById('frMsg');
+  if (note) { note.hidden = true; note.textContent = ''; }
+  const fail = () => { if (note) { note.textContent = 'النغمة لسه مش محمّلة'; note.hidden = false; } };
+  fajrPrevAudio.onerror = fail;
+  fajrPrevAudio.src = './' + FAJR_CLIP;
+  fajrPrevAudio.play().catch(fail);
+}
+function bindFajrReminder() {
+  const sw = document.getElementById('frSw');
+  if (sw) sw.addEventListener('click', () => {
+    const c = prayerCfg();
+    c.fajrOn = !c.fajrOn;
+    savePrayerCfg(c);
+    sw.classList.toggle('on', c.fajrOn);
+  });
+  app.querySelectorAll('.frchip').forEach(b => b.addEventListener('click', () => {
+    const c = prayerCfg();
+    c.fajrMin = +b.dataset.m;
+    savePrayerCfg(c);
+    app.querySelectorAll('.frchip').forEach(x => x.classList.toggle('on', +x.dataset.m === c.fajrMin));
+  }));
+  const pv = document.getElementById('frPrev');
+  if (pv) pv.addEventListener('click', playFajrClip);
+}
 function renderPrayer() {
   view = 'prayer';
   tab = 'prayer';
@@ -1064,15 +1111,17 @@ function renderPrayer() {
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
     '<div class="list plist">' + rows + '</div>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
+    fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
     '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان: ' + toAr(String(ADHAN.length)) + ' تسجيلًا — ' + toAr(String(ADHAN.length - 1)) + ' من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a>، وأذان ناصر القطامي بعته هو. الكل بدون تعديل.</p>';
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/'; });
-  app.querySelectorAll('.psw').forEach(b => b.addEventListener('click', () => {
+  app.querySelectorAll('.psw[data-k]').forEach(b => b.addEventListener('click', () => {
     const c = prayerCfg();
     c.on[b.dataset.k] = !c.on[b.dataset.k];
     savePrayerCfg(c);
     b.classList.toggle('on', c.on[b.dataset.k]);
   }));
+  bindFajrReminder();
   bindAdhanRows();
   paintTabbar();
   pushPrayerSchedule();
