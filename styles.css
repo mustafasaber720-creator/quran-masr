@@ -507,3 +507,41 @@ html[data-skin="dark"]{
 /* بوصلة واقفة: نطفي المؤشر والكعبة بدل ما يبانوا حيين */
 .qbwrap.stale .qbneedle,.qbwrap.stale .qbkm{opacity:.22}
 .qbwrap.stale .qbneedle,.qbwrap.stale .qbkm{transition:opacity .2s}
+/* ---------------- التقويم الهجري ---------------- */
+.hchip{
+  flex:0 0 auto;border:1px solid var(--gold-dim);background:rgba(214,178,110,.10);color:var(--gold2);
+  border-radius:999px;padding:5px 10px;font-family:inherit;font-size:11.5px;line-height:1.5;
+  white-space:nowrap;cursor:pointer;
+}
+.topbar .hchip{margin-inline-start:auto}
+.calbar{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.calnav{
+  width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--gold);font-size:20px;display:grid;place-items:center;cursor:pointer;padding:0;
+}
+.calboth{flex:1;text-align:center;display:flex;flex-direction:column;gap:2px}
+.calboth b{font-size:16px;color:var(--gold2)}
+.calboth span{font-size:12px;color:var(--dim)}
+.hwd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}
+.hwd span{text-align:center;font-size:11px;color:var(--dim)}
+.hgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.hcell{
+  border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:52px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 1px;
+}
+.hcell.pad{background:none;border:0}
+.hcell.today{border-color:var(--gold);background:rgba(214,178,110,.14)}
+.hday{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.hcell.today .hday{color:var(--gold)}
+.hgday{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+.htoday{font-size:8.5px;color:var(--gold);line-height:1}
+.hlist{display:flex;flex-direction:column;gap:8px}
+.hrow{
+  display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);
+  border-radius:var(--r);padding:10px 12px;
+}
+.hname{flex:0 0 auto;font-size:13.5px;color:var(--gold2)}
+.hdate{flex:1;text-align:center;font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.haway{flex:0 0 auto;font-size:11.5px;color:var(--dim)}
+.hrow.now{border-color:var(--gold-dim);background:rgba(214,178,110,.10)}
+.hnow{display:block;font-size:9.5px;color:var(--gold);margin-top:2px}

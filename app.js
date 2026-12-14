@@ -473,7 +473,7 @@ function renderReciters() {
   const list = tabList();
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div></header>' +
+    '<p class="brand-sub">' + toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة</p></div>' + hijriChipHtml() + '</header>' +
     '<div class="orn"></div>' +
     regionChips() +
     '<div class="search"><span class="mag">' + ICON.search + '</span><input id="q" type="search" placeholder="دور على قارئ" autocomplete="off" aria-label="بحث عن قارئ"></div>' +
@@ -735,7 +735,7 @@ function renderAdhkarList() {
     '<span class="chev">‹</span></a>').join('') : '<div class="empty">محتاج تحميل الصفحة تاني — الأذكار مش موجودة في النسخة دي</div>';
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">أذكار الصباح والمساء والنوم والاستيقاظ · بصوت مشاري راشد العفاسي</p></div></header>' +
+    '<p class="brand-sub">أذكار الصباح والمساء والنوم والاستيقاظ · بصوت مشاري راشد العفاسي</p></div>' + hijriChipHtml() + '</header>' +
     '<div class="orn"></div>' +
     '<div class="list">' + rows + '</div>' +
     '<p class="foot">الصوت من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a><br>' +
@@ -1040,7 +1040,7 @@ function renderPrayer() {
   app.innerHTML =
     '<div class="topbar">' +
     '<div><h2 class="page-title">مواقيت الصلاة</h2>' +
-    '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div></div>' +
+    '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div>' + hijriChipHtml() + '</div>' +
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
     '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
@@ -1515,7 +1515,7 @@ function renderQibla() {
   app.innerHTML =
     '<div class="topbar">' +
     '<div><h2 class="page-title">القبلة</h2>' +
-    '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div></div>' +
+    '<p class="page-sub">' + cfg.place + ' · ' + (cfg.auto ? 'موقعك الحالي' : 'مدينتك') + '</p></div>' + hijriChipHtml() + '</div>' +
     '<div class="qbwrap">' + dial +
     '<div class="qbread"><b id="qbDeg">' + toAr(Math.round(bearing)) + '°</b>' +
     '<span>اتجاه الكعبة من الشمال</span></div>' +
@@ -1704,7 +1704,7 @@ function renderReadList() {
     '<span class="chev">‹</span></a>').join('');
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div></header>' +
+    '<p class="brand-sub">قراءة المصحف · ١١٤ سورة · ٦٢٣٦ آية · ٦٠٤ صفحات</p></div>' + hijriChipHtml() + '</header>' +
     '<div class="orn"></div>' +
     cont + '<div class="list">' + rows + '</div>' +
     '<p class="foot">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0 · تقسيم الصفحات من <a href="https://alquran.cloud" target="_blank" rel="noopener">alquran.cloud</a><br>' +
@@ -1876,6 +1876,161 @@ function renderPage(p) {
   });
 }
 
+/* ---------------- التقويم الهجري (أم القرى) ---------------- */
+const HIJRI_MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const HIJRI_DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const HIJRI_WD = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+let hijriFmt = null, hijriTried = false;
+function hijriIntl() {
+  if (hijriTried) return hijriFmt;
+  hijriTried = true;
+  try {
+    hijriFmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    const p = hijriFmt.formatToParts(new Date(Date.UTC(2026, 0, 1))).reduce((o, x) => (o[x.type] = x.value, o), {});
+    if (!p.year || !p.month || !p.day) hijriFmt = null;
+  } catch (e) { hijriFmt = null; }
+  return hijriFmt;
+}
+/* الحساب الاحتياطي: التقويم الحسابي (ما يسمّى التقويم المجرّد) لو الـWebView مفيهوش أم القرى */
+function hijriCalc(date) {
+  const y = date.getUTCFullYear(), m = date.getUTCMonth() + 1, d = date.getUTCDate();
+  let jy = y, jm = m;
+  if (jm < 3) { jy = y - 1; jm = m + 12; }
+  const jd = Math.floor(365.25 * (jy + 4716)) + Math.floor(30.6001 * (jm + 1)) + d - 1524.5;
+  const l0 = jd - 1948440 + 10632;
+  const n = Math.floor((l0 - 1) / 10631);
+  let l = l0 - 10631 * n + 354;
+  const j = Math.floor((10985 - l) / 5316) * Math.floor((50 * l) / 17719) + Math.floor(l / 5670) * Math.floor((43 * l) / 15238);
+  l = l - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+  const mm = Math.floor((24 * l) / 709);
+  const dd = l - Math.floor((709 * mm) / 24);
+  const yy = 30 * n + j - 30;
+  return { y: yy, m: mm, d: dd };
+}
+function hijriParts(date) {
+  /* منتصف النهار بالتوقيت العالمي لليوم المحلي: عشان التاريخ ما يتزحلقش بعد نص الليل */
+  const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+  const f = hijriIntl();
+  if (f) {
+    try {
+      const o = f.formatToParts(utc).reduce((a, x) => (a[x.type] = x.value, a), {});
+      const y = +o.year, m = +o.month, d = +o.day;
+      if (y && m >= 1 && m <= 12 && d >= 1 && d <= 30) return { y: y, m: m, d: d };
+    } catch (e) { /* ignore */ }
+  }
+  return hijriCalc(utc);
+}
+function hijriLabel(date, withYear) {
+  const h = hijriParts(date);
+  return toAr(String(h.d)) + ' ' + HIJRI_MONTHS[h.m - 1] + (withYear ? ' ' + toAr(String(h.y)) + 'هـ' : '');
+}
+function hijriChipHtml() {
+  return '<button class="hchip" id="hijriChip" type="button" aria-label="التقويم الهجري">' + hijriLabel(new Date(), true) + '</button>';
+}
+function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function daysBetween(a, b) { return Math.round((dayStart(b) - dayStart(a)) / 86400000); }
+function hijriToGreg(hy, hm, hd) {
+  const approx = Date.UTC(622, 6, 19) + Math.round(((hy - 1) * 354.367 + (hm - 1) * 29.5306 + (hd - 1)) * 86400000);
+  let t = new Date(approx);
+  for (let i = 0; i < 120; i++) {
+    const p = hijriParts(t);
+    const cmp = (p.y - hy) || (p.m - hm) || (p.d - hd);
+    if (cmp === 0) return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+    t = new Date(t.getTime() + (cmp < 0 ? 86400000 : -86400000));
+  }
+  return new Date(approx);
+}
+function hijriMonthLen(hy, hm) {
+  const a = hijriToGreg(hy, hm, 1);
+  const b = hm === 12 ? hijriToGreg(hy + 1, 1, 1) : hijriToGreg(hy, hm + 1, 1);
+  return Math.round((b - a) / 86400000);
+}
+/* المناسبات الجاية: أول رمضان، العيدين، عرفة، رأس السنة، المولد، عاشوراء */
+const ISLAMIC_DATES = [
+  ['رأس السنة الهجرية', 1, 1], ['عاشوراء', 1, 10], ['المولد النبوي', 3, 12],
+  ['الإسراء والمعراج', 7, 27], ['ليلة النصف من شعبان', 8, 15], ['أول رمضان', 9, 1],
+  ['ليلة القدر', 9, 27], ['عيد الفطر', 10, 1], ['يوم عرفة', 12, 9],
+  ['عيد الأضحى', 12, 10], ['أيام التشريق', 12, 11]
+];
+function upcomingIslamic(limit) {
+  const today = dayStart(new Date());
+  const now = hijriParts(today);
+  const out = [];
+  ISLAMIC_DATES.forEach(d => {
+    for (let k = 0; k < 3; k++) {
+      const g = hijriToGreg(now.y + k, d[1], d[2]);
+      if (daysBetween(today, g) >= 0) { out.push({ name: d[0], date: g, days: daysBetween(today, g) }); break; }
+    }
+  });
+  out.sort((a, b) => a.date - b.date);
+  return out.slice(0, limit || 7);
+}
+function gregShort(d) { return toAr(String(d.getDate())) + ' ' + ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][d.getMonth()]; }
+function gregFull(d) { return toAr(String(d.getDate())) + ' ' + ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][d.getMonth()] + ' ' + toAr(String(d.getFullYear())); }
+let calY = null, calM = null;   /* الهجري المعروض */
+function renderCalendar() {
+  view = 'calendar';
+  currentRid = null;
+  storeRid = null;
+  const today = dayStart(new Date());
+  const now = hijriParts(today);
+  if (calY == null || calM == null) { calY = now.y; calM = now.m; }
+  const first = hijriToGreg(calY, calM, 1);
+  const len = hijriMonthLen(calY, calM);
+  const nextFirst = calM === 12 ? hijriToGreg(calY + 1, 1, 1) : hijriToGreg(calY, calM + 1, 1);
+  const last = new Date(nextFirst.getTime() - 86400000);
+  const offset = first.getDay();          /* الأحد = ٠ */
+  let cells = '';
+  for (let i = 0; i < offset; i++) cells += '<div class="hcell pad"></div>';
+  for (let d = 1; d <= len; d++) {
+    const g = new Date(first.getFullYear(), first.getMonth(), first.getDate() + d - 1);
+    const isToday = g.getTime() === today.getTime();
+    cells += '<div class="hcell' + (isToday ? ' today' : '') + '">' +
+      '<span class="hday">' + toAr(String(d)) + '</span>' +
+      '<span class="hgday">' + toAr(String(g.getDate())) + '/' + toAr(String(g.getMonth() + 1)) + '</span>' +
+      (isToday ? '<span class="htoday">النهارده</span>' : '') + '</div>';
+  }
+  const list = upcomingIslamic(11).map(u => {
+    const hp = hijriParts(u.date);
+    const inMonth = hp.y === calY && hp.m === calM;
+    return '<div class="hrow' + (inMonth ? ' now' : '') + '"><span class="hname">' + u.name +
+      (inMonth ? '<span class="hnow">الشهر ده</span>' : '') + '</span>' +
+      '<span class="hdate">' + gregFull(u.date) + '</span>' +
+      '<span class="haway">' + (u.days === 0 ? 'النهارده' : 'بعد ' + toAr(String(u.days)) + ' يوم') + '</span></div>';
+  }).join('');
+  app.innerHTML =
+    '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
+    '<div><h2 class="page-title">التقويم الهجري</h2>' +
+    '<p class="page-sub">' + HIJRI_MONTHS[calM - 1] + ' ' + toAr(String(calY)) + 'هـ · ' +
+    ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][first.getMonth()] + ' ' + toAr(String(first.getFullYear())) + 'م</p></div></div>' +
+    '<div class="calbar">' +
+    '<button class="calnav" id="calPrev" type="button" aria-label="الشهر اللي فات">‹</button>' +
+    '<div class="calboth"><b>' + HIJRI_MONTHS[calM - 1] + ' ' + toAr(String(calY)) + 'هـ</b>' +
+    '<span>' + gregShort(first) + ' — ' + gregShort(last) + ' ' + toAr(String(last.getFullYear())) + 'م</span></div>' +
+    '<button class="calnav" id="calNext" type="button" aria-label="الشهر اللي جاي">›</button></div>' +
+    '<div class="hwd">' + HIJRI_WD.map(w => '<span>' + w + '</span>').join('') + '</div>' +
+    '<div class="hgrid">' + cells + '</div>' +
+    '<div class="sect"><h3 class="sect-t">المناسبات الجاية</h3></div>' +
+    '<div class="hlist">' + list + '</div>' +
+    '<p class="foot">التواريخ على تقويم أم القرى، وممكن تفرق يوم عن الرؤية الشرعية في مصر أو غيرها.</p>';
+  paintTabbar();
+  document.getElementById('back').addEventListener('click', () => {
+    if (history.length > 1) history.back(); else location.hash = '#/reciters';
+  });
+  document.getElementById('calPrev').addEventListener('click', () => {
+    calM -= 1; if (calM < 1) { calM = 12; calY -= 1; }
+    renderCalendar();
+  });
+  document.getElementById('calNext').addEventListener('click', () => {
+    calM += 1; if (calM > 12) { calM = 1; calY += 1; }
+    renderCalendar();
+  });
+}
+document.addEventListener('click', ev => {
+  const c = ev.target && ev.target.closest ? ev.target.closest('#hijriChip') : null;
+  if (c) location.hash = '#/calendar';
+});
+
 /* ---------------- router ---------------- */
 function route() {
   const h = location.hash || '#/';
@@ -1887,6 +2042,7 @@ function route() {
   const mread = h.match(/^#\/read(?:$|\/)/);
   const madhk = h.match(/^#\/adhkar(?:$|\/)/);
   const mplc = h.match(/^#\/place(?:$|\/)/);
+  const mcal = h.match(/^#\/calendar(?:$|\/)/);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
   const mp = h.match(/^#\/p\/(\d+)/);
@@ -1904,6 +2060,7 @@ function route() {
   else if (mread) renderReadList();
   else if (madhk) renderAdhkarList();
   else if (mplc) renderPlace();
+  else if (mcal) renderCalendar();
   else if (mr) renderReciter(+mr[1], mr[2] != null ? +mr[2] : null);
   else if (mp) renderPage(+mp[1]);
   else if (ms) { loadText().then(() => { location.replace('#/p/' + pageOfSurah(+ms[1])); }).catch(() => {}); }
