@@ -162,9 +162,9 @@
   }
 
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, SVG: 1, PATH: 1, TEXT: 1 };
-  var NOI18N = '[data-no-i18n],.qpage,.pbody,.pfoot,.adbody,.adtext,.tf,.tfsrc,.sname,.aname,.hname,.qbcard,.pn-l';
+  var NOI18N = '[data-no-i18n],.qpage,.pbody,.pfoot,.adbody,.adtext,.tf,.tfsrc,.sname,.aname,.hname,.qbcard,.pn-l,.stxt,.stprov';
 
-  var CONTENT_SEL = '.page,.ayah,.adh,.adht,.qbread,.tf,.tfsrc,.tfbar,.pfoot,.tz';
+  var CONTENT_SEL = '.page,.ayah,.adh,.adht,.qbread,.tf,.tfsrc,.tfbar,.pfoot,.tz,.stxt,.stprov';
   function isContent(node) {
     var el = node.parentNode;
     return !!(el && el.closest && el.closest(CONTENT_SEL));

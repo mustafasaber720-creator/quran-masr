@@ -303,6 +303,7 @@ audio.addEventListener('playing', () => { scheduleAutoSave(); });
 audio.addEventListener('timeupdate', () => { if (cur && !SAVED.has(keyOf(cur.rid, cur.mi, cur.sn))) scheduleAutoSave(); });
 audio.addEventListener('pause', () => { document.getElementById('pPlay').innerHTML = ICON.play; });
 audio.addEventListener('ended', () => {
+  if (cur && cur.story) return;   // stories.js plays its own parts in order
   if (qIdx >= queue.length - 1) { closePlayer(); return; }
   nextTrack(1);
 });
@@ -370,10 +371,12 @@ const HOME_ROWS = [
   ['reciters', 'القراء', toAr(D.reciters.length) + ' قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
   ['read', 'قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
   ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
+  ['qisas', 'قصص الأنبياء', 'ابن كثير · قراءة وسماع، من آدم إلى عيسى'],
+  ['sirah', 'السيرة النبوية', 'ابن هشام · قراءة وسماع، ٢٦٤ فصلًا'],
   ['qibla', 'القبلة', 'بوصلة على اتجاه الكعبة، ومسافتك منها'],
   ['prayer', 'الصلاة', 'المواقيت على موقعك، الأذان، وتنبيه الفجر']
 ];
-const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qibla: '#/qibla', prayer: '#/prayer' };
+const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qisas: '#/qisas', sirah: '#/sirah', qibla: '#/qibla', prayer: '#/prayer' };
 const REGIONS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
 let tab = 'reciters';
 let region = 'eg';
@@ -416,7 +419,7 @@ function paintTabbar() {
 function backBtn() { return '<button class="back" id="back" aria-label="رجوع">→</button>'; }
 
 /* the five sections, so the delegated #back handler knows which screens own an arrow */
-const SECTION_VIEWS = ['reciters', 'readlist', 'adhkar', 'qibla', 'prayer'];
+const SECTION_VIEWS = ['reciters', 'readlist', 'adhkar', 'stories', 'qibla', 'prayer'];
 
 function renderHome() {
   view = 'home';
@@ -2136,6 +2139,7 @@ function route() {
   const mplc = h.match(/^#\/place(?:$|\/)/);
   const mcal = h.match(/^#\/calendar(?:$|\/)/);
   const msw = h.match(/^#\/salawat(?:$|\/)/);
+  const mst = h.match(/^#\/(qisas|sirah)(?:\/(\d+|dl))?$/);
   const mhome = /^#\/(?:home)?$/.test(h);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
@@ -2146,7 +2150,8 @@ function route() {
   if (!mqib) stopCompass();
   /* leaving the prayer tab stops an adhan preview */
   if (!mpray) stopAdhanPreview();
-  if (ma) renderAdhkarSet(ma[1]);
+  if (mst && window.StoriesUI) window.StoriesUI.route(mst[1], mst[2]);
+  else if (ma) renderAdhkarSet(ma[1]);
   else if (mpray) renderPrayer();
   else if (mqib) renderQibla();
   else if (madh) renderAdhanPicker(h.indexOf('/fajr') > 0 ? 'fajr' : 'gen');
@@ -2230,4 +2235,26 @@ setTimeout(hideSplash, SPLASH_MAX_MS);
 addEventListener('resize', measureBottomPad);
 addEventListener('orientationchange', () => setTimeout(measureBottomPad, 250));
 document.addEventListener('DOMContentLoaded', measureBottomPad);
+
+/* stories.js lives outside this closure: it gets the few things it needs through here */
+window.MasrApp = {
+  get app() { return app; },
+  get audio() { return audio; },
+  get playerEl() { return playerEl; },
+  get cur() { return cur; },
+  /* NATIVE and the poller exist only in the app build, where the build step adds them */
+  get NATIVE() { return (typeof NATIVE !== 'undefined') && NATIVE; },
+  getView() { return view; },
+  setView(v) { view = v; currentRid = null; storeRid = null; },
+  hideTabbar() { const tb = document.getElementById('tabbar'); if (tb) { tb.hidden = true; tb.innerHTML = ''; } },
+  toAr, measureBottomPad, stopSplashAudio, closePlayer, setPlayerState, route,
+  prepStory(key) {
+    stopSplashAudio();
+    try { stopAdhkar(); } catch (e) { /* ignore */ }
+    if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+    queue = []; qIdx = -1; autosaveFor = null;
+    cur = { story: key, rid: 0, mi: 0, sn: 0 };
+  },
+  nativeStarted() { if (typeof nativeActive !== 'undefined') { nativeActive = true; startNativePoll(); } }
+};
 })();
