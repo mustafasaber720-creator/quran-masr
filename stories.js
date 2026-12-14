@@ -23,7 +23,11 @@
       tag: 'qisas-audio', relId: 481636741, parts: false,
       sub: 'ابن كثير · من آدم إلى عيسى عليهم السلام',
       names: { 11: 'يعقوب ويوسف' },
-      groups: { main: 'الأنبياء', extra: 'فصول أخرى' },
+      /* ترتيب ابن كثير للأنبياء: رقم الفصل في الملف مش رقم النبي */
+      order: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29],
+      /* الفصول اللي مش عن نبي: ملحق في الآخر */
+      appendix: [14, 15, 26],
+      groups: { main: 'الأنبياء على ترتيبهم', extra: 'ملحق' },
       provAr: 'نص «قصص الأنبياء» لابن كثير (ت ٧٧٤هـ)، عن طبعة تحقيق د. مصطفى عبد الواحد، دار التأليف، القاهرة، ١٩٦٨م، من المكتبة الشاملة (كتاب ٩٣٢) عبر مدونة OpenITI. ' + PROV_COMMON_AR + ' النص يُنقل كما طُبع، وفيه روايات ينبّه ابن كثير نفسه إلى ضعفها.',
       provEn: 'Text: "Qisas al-Anbiya" by Ibn Kathir (d. 774 AH), from the edition edited by Dr. Mustafa Abd al-Wahid (Dar al-Ta\'lif, Cairo, 1968), Shamela book 932, via the OpenITI corpus. ' + PROV_COMMON_EN + ' The text is passed on as printed and contains reports that Ibn Kathir himself marks as weak.'
     },
@@ -83,6 +87,19 @@
     return DATA[sec.key];
   }
   function chTitle(sec, ch) { return sec.names[ch.order] || ch.name_ar; }
+  /* ترتيب العرض: الأنبياء على ترتيب ابن كثير، وبعدهم الملحق */
+  function seqOf(sec, data) {
+    if (!sec.order) {
+      return data.slice().sort((x, y) => (x.group === 'extra') - (y.group === 'extra') || x.order - y.order);
+    }
+    const by = {};
+    data.forEach(c => { by[c.order] = c; });
+    const out = [];
+    sec.order.forEach(o => { if (by[o]) out.push(by[o]); });
+    (sec.appendix || []).forEach(o => { if (by[o]) out.push(by[o]); });
+    return out;
+  }
+  const isAppendix = (sec, ch) => !!(sec.appendix && sec.appendix.indexOf(ch.order) >= 0);
   function chFiles(sec, ch) {
     if (!sec.parts) return [pad(ch.order, 2) + '.mp3'];
     const n = +PARTS[ch.order] || 1, out = [];
@@ -165,19 +182,20 @@
     }
     html += '<a class="stdl" href="' + sec.hash + '/dl"><span>' + esc(t('نزّل الصوت')) + '</span><span class="stdl-s" id="stdlS"></span></a>';
     let lastGroup = null;
-    /* في قصص الأنبياء الفصول الأخرى في الآخر، وباقي الترتيب زي الكتاب */
-    const ordered = sec.groups ? data.slice().sort((x, y) => (x.group === 'extra') - (y.group === 'extra') || x.order - y.order) : data;
-    ordered.forEach(ch => {
-      const g = sec.groups ? (sec.groups[ch.group] || ch.group) : ch.group;
+    const ordered = seqOf(sec, data);
+    ordered.forEach((ch, i) => {
+      const app = isAppendix(sec, ch);
+      const g = sec.order ? (app ? sec.groups.extra : sec.groups.main) : (sec.groups ? (sec.groups[ch.group] || ch.group) : ch.group);
+      const badge = sec.order ? (app ? sec.appendix.indexOf(ch.order) + 1 : i + 1) : ch.order;
       if (g !== lastGroup) { html += '<h3 class="stgroup">' + esc(t(g)) + '</h3>'; lastGroup = g; }
       const a = chAudio(sec, ch);
       const have = a.files.every(f => saved[idOf(sec, f)]);
-      const base = readLine(ch.word_count) + ' · ';
+      const base = (app ? tf('ملحق {n}', { n: num(sec.appendix.indexOf(ch.order) + 1) }) + ' · ' : '') + readLine(ch.word_count) + ' · ';
       const st = a.ready ? (have ? t('محفوظ ✓') : t('صوت')) : t('التسجيل لسه جاري');
       ROWS[ch.order] = { sec: sec, ch: ch, files: a.files, bytes: a.bytes, ready: a.ready, base: base };
       html += '<div class="srow strow' + (a.ready ? '' : ' nosnd') + '" data-o="' + ch.order + '">' +
         '<a class="stgo" href="' + sec.hash + '/' + ch.order + '">' +
-        '<span class="snum">' + toAr(ch.order) + '</span>' +
+        '<span class="snum">' + num(badge) + '</span>' +
         '<span class="sbody"><span class="sname" data-no-i18n>' + esc(chTitle(sec, ch)) + '</span>' +
         '<span class="smeta">' + base + st + '</span></span>' +
         '<span class="chev">‹</span></a>' +
@@ -290,7 +308,9 @@
     const have = a.ready && a.files.every(f => saved[idOf(sec, f)]);
     const playing = !!(A.cur && A.cur.story === sec.key + ':' + order);
     const paras = ch.body.split(/\n\n+/).filter(p => p.trim());
-    const prev = data.find(c => c.order === order - 1), next = data.find(c => c.order === order + 1);
+    const seq = seqOf(sec, data);
+    const at = seq.findIndex(c => c.order === order);
+    const prev = at > 0 ? seq[at - 1] : null, next = at >= 0 && at + 1 < seq.length ? seq[at + 1] : null;
     let audioRow;
     if (a.ready) {
       audioRow = '<button class="playset' + (playing ? ' on' : '') + '" id="stPlay" type="button"><span class="ps-ico">▶</span><span>' +
