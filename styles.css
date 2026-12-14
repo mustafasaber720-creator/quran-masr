@@ -485,3 +485,4 @@ html[data-skin="dark"]{
 .rprev:active{border-color:var(--gold)}
 .rp-note{color:var(--dim);font-size:12px}
 .rpline.home{justify-content:center;margin:-2px 0 10px}
+.adsrc{color:var(--dim);font-size:10.5px;border:1px solid var(--line);border-radius:8px;padding:0 6px;line-height:1.7}
