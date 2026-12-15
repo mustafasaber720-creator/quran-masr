@@ -208,7 +208,9 @@
       const a = chAudio(sec, ch);
       const have = a.files.every(f => saved[idOf(sec, f)]);
       const base = (app ? tf('ملحق {n}', { n: num(sec.appendix.indexOf(ch.order) + 1) }) + ' · ' : '') + readLine(ch.word_count) + ' · ';
-      const st = a.ready ? (have ? t('محفوظ ✓') : t('صوت')) : t('التسجيل لسه جاري');
+      const st = a.ready
+        ? (have ? t('محفوظ ✓') : t('صوت') + (a.bytes ? ' · ' + mb(a.bytes) : ''))
+        : t('التسجيل لسه جاري');
       ROWS[ch.order] = { sec: sec, ch: ch, files: a.files, bytes: a.bytes, ready: a.ready, base: base };
       html += '<div class="srow strow' + (a.ready ? '' : ' nosnd') + '" data-o="' + ch.order + '">' +
         '<a class="stgo" href="' + sec.hash + '/' + ch.order + '">' +
@@ -456,7 +458,15 @@
           '<button class="rprev" id="stStop" type="button" hidden>' + esc(t('وقّف التنزيل')) + '</button> ' +
           '<button class="rprev" id="stDel" type="button">' + esc(t('امسح الصوت المحمّل')) + '</button>'
         : '<p class="stnote">' + esc(t('التنزيل عشان تسمع من غير نت متاح في التطبيق على الأندرويد. من الموقع بيتشغّل من النت.')) + '</p>') +
-      '</div>' + provHtml(sec),
+      '</div>' +
+      '<div class="list">' + data.map(ch => {
+        const a = chAudio(sec, ch);
+        const done = a.ready && chFiles(sec, ch).every(f => b0.saved[idOf(sec, f)]);
+        return '<div class="srow strow' + (a.ready ? '' : ' nosnd') + '">' +
+          '<span class="snum">' + num(ch.order) + '</span>' +
+          '<span class="sbody"><span class="sname" data-no-i18n>' + esc(chTitle(sec, ch)) + '</span>' +
+          '<span class="smeta">' + (a.ready ? mb(a.bytes) + (done ? ' · ' + t('محفوظ ✓') : '') : t('التسجيل لسه جاري')) + '</span></span></div>';
+      }).join('') + '</div>' + provHtml(sec),
       sec.hash, t('نزّل الصوت'), t(sec.title));
     const info = document.getElementById('stdlInfo');
     const paint = () => {
