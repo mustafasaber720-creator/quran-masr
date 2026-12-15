@@ -41,11 +41,11 @@
     },
     ahdath: {
       key: 'ahdath', hash: '#/ahdath', title: 'أحداث النهاية', json: 'stories/ahdath.json',
-      tag: 'ahdath-audio', relId: 483531529, parts: false, noAudio: true,
+      tag: 'ahdath-audio', relId: 483531529, parts: false, noAudio: false,
       sub: 'ما بعد الموت وأشراط الساعة وأهوال القيامة',
       names: {}, groups: null,
-      provAr: 'النص مُستخرج من الصحيحين والسنن والآثار، وكُتب عليه ما لم يثبت أنه حديث. الصوت لسه ما اتسجلش، والقسم للقراءة بس دلوقتي.',
-      provEn: 'The text is drawn from the two Sahihs, the Sunan and the reports, with what is not established as hadith marked as such. There is no narration yet; the section is for reading only for now.'
+      provAr: 'النص مُستخرج من الصحيحين والسنن والآثار، وكُتب عليه ما لم يثبت أنه حديث. الصوت بصوت واحد في كل الفصول التسعتاشر.',
+      provEn: 'The text is drawn from the two Sahihs, the Sunan and the reports, with what is not established as hadith marked as such. All nineteen chapters are narrated.'
     },
     sahaba: {
       key: 'sahaba', hash: '#/sahaba', title: 'سيرة الصحابة والتابعين', json: 'stories/sahaba.json',
