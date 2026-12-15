@@ -522,6 +522,70 @@
   };
   const AR = { key: 'arkan', hash: '#/arkan', title: 'أركان الإسلام', sub: 'خمسة أركان، كل ركن بادلته ومصادره' };
 
+  /* صوت القسم: مقدمة + ملف لكل ركن، من إصدار arkan-audio على جيت هاب.
+     00 المقدمة، 01 الشهادتان، 02 الصلاة، 03 الزكاة، 04 الصوم، 05 الحج. */
+  const ARK_AUDIO = {
+    tag: 'arkan-audio', relId: 483099644, intro: '00.mp3',
+    files: { shahada: '01.mp3', salah: '02.mp3', zakah: '03.mp3', sawm: '04.mp3', hajj: '05.mp3' }
+  };
+  const ARK_SEC = { key: 'arkan', tag: ARK_AUDIO.tag, title: ARK_AUDIO.title };
+  let ARK_AVAIL = null, ARK_LOADED = false;
+  const arkFileFor = key => (key === 'intro' ? ARK_AUDIO.intro : ARK_AUDIO.files[key]);
+  const arkId = f => 'arkan-' + f.replace(/\.mp3$/, '');
+  const arkUrl = f => BASE + ARK_AUDIO.tag + '/' + f;
+  const arkInfo = f => ({ ready: !!(ARK_AVAIL && ARK_AVAIL[f]), bytes: (ARK_AVAIL && ARK_AVAIL[f]) || 0 });
+  const arkSaved = f => { if (!NAT) return false; try { return !!NAT.path(arkId(f)); } catch (e) { return false; } };
+  async function loadArkanAvail(force) {
+    const k = 'stories-avail-arkan';
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { saved = null; }
+    if (saved && !ARK_AVAIL) ARK_AVAIL = saved.m;
+    if (!force && saved && Date.now() - saved.t < 20 * 60 * 1000) { ARK_LOADED = true; return ARK_AVAIL; }
+    try {
+      const m = {};
+      for (let page = 1; page <= 3; page++) {
+        const r = await fetch(API + ARK_AUDIO.relId + '/assets?per_page=100&page=' + page);
+        if (!r.ok) throw new Error('api ' + r.status);
+        const list = await r.json();
+        list.forEach(a => { if (/\.mp3$/.test(a.name) && a.state === 'uploaded') m[a.name] = a.size; });
+        if (list.length < 100) break;
+      }
+      ARK_AVAIL = m; ARK_LOADED = true;
+      try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), m: m })); } catch (e) { /* ignore */ }
+    } catch (e) {
+      if (!ARK_AVAIL) ARK_AVAIL = {};
+    }
+    return ARK_AVAIL;
+  }
+  /* نفس مشغّل الفصول: الجزء الأصلي لو موجود، وإلا العنصر الصوتي في الصفحة */
+  function playArkan(key, title) {
+    const f = arkFileFor(key);
+    if (!f || !arkInfo(f).ready) return;
+    A.prepStory('arkan:' + key);
+    const sources = sourcesFor(ARK_SEC, [f]);
+    const titles = [title];
+    playerEl.hidden = false;
+    requestAnimationFrame(measureBottomPad);
+    document.getElementById('pSurah').textContent = title;
+    document.getElementById('pReciter').textContent = AR.title + ' · سرد صوتي آلي';
+    document.getElementById('pCur').textContent = '٠:٠٠';
+    document.getElementById('pDur').textContent = '٠:٠٠';
+    A.setPlayerState(sources[0].indexOf('http') === 0 ? 'بيتشغّل من النت' : 'محفوظ على تليفونك ✓');
+    const pb = document.getElementById('arkPlay') || document.getElementById('arkIntro');
+    if (pb) pb.classList.add('on');
+    if (NATIVE) {
+      try {
+        window.MasrPlayer.playQueue(JSON.stringify(titles), JSON.stringify(sources), 0, AR.title);
+        A.nativeStarted();
+        return;
+      } catch (e) { /* fall through to the page player */ }
+    }
+    webQ = { files: [f], idx: 0, sec: ARK_SEC, ch: { order: key }, sources: sources, titles: titles };
+    audio.src = sources[0];
+    audio.play().catch(() => A.setPlayerState('دوس تشغيل ▶'));
+  }
+
+
   async function renderArkanList() {
     A.setView('stories');
     shell(AR, '<div class="empty">' + t('بيحمّل…') + '</div>', '#/', t(AR.title), t(AR.sub));
@@ -531,7 +595,19 @@
       return;
     }
     if (location.hash.indexOf('#/arkan') !== 0) return;
+    await loadArkanAvail(false);
     let html = '';
+    /* مقدمة القسم بصوت، وتنزيل صوت القسم كله للاستماع بدون إنترنت */
+    const ai = arkInfo(ARK_AUDIO.intro);
+    if (ai.ready) {
+      html += '<button class="playset' + (A.cur && A.cur.story === 'arkan:intro' ? ' on' : '') + '" id="arkIntro" type="button">' +
+        '<span class="ps-ico">▶</span><span>' + esc(t(AR.title)) + '</span></button>' +
+        '<p class="stnote">' + mb(ai.bytes) + ' · ' + esc(t(arkSaved(ARK_AUDIO.intro) ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>';
+    }
+    if (NAT) {
+      html += '<div class="rpline"><button class="rprev" id="arkDl" type="button">' + esc(t('نزّل الصوت')) + '</button>' +
+        '<span class="rp-note" id="arkDlState"></span></div>';
+    }
     if (!langAr()) html += '<p class="stnote starlin">' + esc(t('نص الفصول عربي، زي ما كتبه ابن كثير وابن هشام. الترجمة للواجهة بس.')) + '</p>';
     html += '<div class="list">' + d.pillars.map(pl =>
       '<a class="srow strow" href="' + AR.hash + '/' + pl.id + '">' +
@@ -542,6 +618,35 @@
     html += '<div class="stprov" data-no-i18n><b>' + esc(t('مصادر القسم')) + '</b><p>' +
       esc(d.pillars[0].sources.map(x => x.title + ' — ' + x.author).join(' · ')) + '</p></div>';
     shell(AR, html, '#/', t(AR.title), t(AR.sub));
+    const arkIntroBtn = document.getElementById('arkIntro');
+    if (arkIntroBtn) arkIntroBtn.addEventListener('click', () => playArkan('intro', t(AR.title)));
+    const arkDl = document.getElementById('arkDl');
+    if (arkDl) {
+      const allFiles = [ARK_AUDIO.intro].concat(Object.keys(ARK_AUDIO.files).map(k => ARK_AUDIO.files[k]));
+      const stateEl = document.getElementById('arkDlState');
+      const paintDl = () => {
+        if (!stateEl) return;
+        const left = allFiles.filter(f => arkInfo(f).ready && !arkSaved(f));
+        const leftBytes = left.reduce((x, f) => x + arkInfo(f).bytes, 0);
+        if (!left.length) { stateEl.textContent = t('كل الصوت المسجّل محمّل ✓'); arkDl.disabled = true; }
+        else { stateEl.textContent = mb(leftBytes); arkDl.disabled = false; }
+        return left;
+      };
+      paintDl();
+      arkDl.addEventListener('click', () => {
+        const left = allFiles.filter(f => arkInfo(f).ready && !arkSaved(f));
+        if (!left.length) return;
+        left.forEach(f => { try { NAT.download(arkId(f), arkUrl(f)); } catch (e) { /* ignore */ } });
+        arkDl.disabled = true;
+        if (stateEl) stateEl.textContent = t('بيتنزّل…');
+        const t0 = Date.now();
+        const iv = setInterval(() => {
+          if (A.getView() !== 'stories' || Date.now() - t0 > 20 * 60 * 1000) { clearInterval(iv); return; }
+          if (!document.getElementById('arkDl')) { clearInterval(iv); return; }
+          if (allFiles.every(f => arkSaved(f))) { clearInterval(iv); paintDl(); }
+        }, 1200);
+      });
+    }
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
   }
 
@@ -552,6 +657,7 @@
     try { d = await loadArkan(); } catch (e) { location.hash = AR.hash; return; }
     const pl = d.pillars.find(x => x.id === id);
     if (!pl) { location.hash = AR.hash; return; }
+    await loadArkanAvail(false);
     const at = d.pillars.indexOf(pl);
     const prev = at > 0 ? d.pillars[at - 1] : null;
     const next = at + 1 < d.pillars.length ? d.pillars[at + 1] : null;
@@ -566,7 +672,15 @@
       return '<section class="ablk">' + (b.heading ? '<h3 class="ahead" data-no-i18n>' + esc(b.heading) + '</h3>' : '') +
         '<div class="stxt" dir="rtl" style="font-size:' + fontSize() + 'px"><p>' + esc(b.text) + '</p></div></section>';
     }).join('');
+    const pf = ARK_AUDIO.files[pl.id];
+    const pi = pf ? arkInfo(pf) : { ready: false };
+    const arkRow = pi.ready
+      ? '<button class="playset' + (A.cur && A.cur.story === 'arkan:' + pl.id ? ' on' : '') + '" id="arkPlay" type="button">' +
+        '<span class="ps-ico">▶</span><span>' + esc(t(pl.short_title)) + '</span></button>' +
+        '<p class="stnote">' + mb(pi.bytes) + ' · ' + esc(t(arkSaved(pf) ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>'
+      : '';
     shell(AR,
+      arkRow +
       '<div class="stbar"><button class="chip" id="fsM" type="button" aria-label="تصغير الخط">أ−</button>' +
       '<button class="chip" id="fsP" type="button" aria-label="تكبير الخط">أ+</button></div>' +
       blocks +
@@ -577,6 +691,8 @@
       AR.hash, t(pl.title), readLine(pl.word_count) + ' · ' + t(AR.title));
     document.getElementById('fsM').addEventListener('click', () => { const v = Math.max(15, fontSize() - 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
     document.getElementById('fsP').addEventListener('click', () => { const v = Math.min(30, fontSize() + 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
+    const arkPlayBtn = document.getElementById('arkPlay');
+    if (arkPlayBtn) arkPlayBtn.addEventListener('click', () => playArkan(pl.id, t(pl.short_title)));
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
   }
 
