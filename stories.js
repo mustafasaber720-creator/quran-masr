@@ -39,6 +39,14 @@
       provAr: 'نص «السيرة النبوية» لابن هشام (ت ٢١٣هـ)، عن طبعة مصطفى السقا وإبراهيم الأبياري وعبد الحفيظ الشلبي، مصطفى البابي الحلبي، مصر، الطبعة الثانية ١٩٥٥م، من المكتبة الشاملة (كتاب ٢٣٨٣٣) عبر مدونة OpenITI. العناوين الفرعية بين الأقواس في السيرة من وضع محققي طبعة السقا، وقد حُذفت من نص التطبيق ومن السرد الصوتي، وبعضها ما زال مسموعًا في الفصول الواحد والأربعين الأولى لأنها سُجّلت قبل هذا القرار. ' + PROV_COMMON_AR + ' النص يُنقل كما طُبع، وفيه روايات ينبّه العلماء إلى ضعفها.',
       provEn: 'Text: "al-Sira al-Nabawiyya" by Ibn Hisham (d. 213 AH), from the edition of Mustafa al-Saqqa, Ibrahim al-Abyari and Abd al-Hafiz al-Shalabi (Mustafa al-Babi al-Halabi, Egypt, 2nd ed., 1955), Shamela book 23833, via the OpenITI corpus. The parenthetical sub-headings in the sirah are the editors\' own, from the al-Saqqa edition. They are omitted from this app\'s text and narration; some are still audible in the audio of the first forty-one chapters, which was narrated before this decision. ' + PROV_COMMON_EN + ' The text is passed on as printed and contains reports that scholars mark as weak.'
     },
+    ahdath: {
+      key: 'ahdath', hash: '#/ahdath', title: 'أحداث النهاية', json: 'stories/ahdath.json',
+      tag: 'ahdath-audio', relId: 483531529, parts: false, noAudio: true,
+      sub: 'ما بعد الموت وأشراط الساعة وأهوال القيامة',
+      names: {}, groups: null,
+      provAr: 'النص مُستخرج من الصحيحين والسنن والآثار، وكُتب عليه ما لم يثبت أنه حديث. الصوت لسه ما اتسجلش، والقسم للقراءة بس دلوقتي.',
+      provEn: 'The text is drawn from the two Sahihs, the Sunan and the reports, with what is not established as hadith marked as such. There is no narration yet; the section is for reading only for now.'
+    },
     sahaba: {
       key: 'sahaba', hash: '#/sahaba', title: 'سيرة الصحابة والتابعين', json: 'stories/sahaba.json',
       tag: 'sahaba-audio', relId: 483229119, parts: false,
@@ -197,26 +205,29 @@
     if (resume) {
       html += '<a class="stresume" href="' + sec.hash + '/' + resume.order + '"><span>' + esc(t('كمّل من')) + '</span><b>' + esc(chTitle(sec, resume)) + '</b></a>';
     }
-    html += '<a class="stdl" href="' + sec.hash + '/dl"><span>' + esc(t('نزّل الصوت')) + '</span><span class="stdl-s" id="stdlS"></span></a>';
+    if (!sec.noAudio) html += '<a class="stdl" href="' + sec.hash + '/dl"><span>' + esc(t('نزّل الصوت')) + '</span><span class="stdl-s" id="stdlS"></span></a>';
     let lastGroup = null;
     const ordered = seqOf(sec, data);
     ordered.forEach((ch, i) => {
       const app = isAppendix(sec, ch);
       const g = sec.order ? (app ? sec.groups.extra : sec.groups.main) : (sec.groups ? (sec.groups[ch.group] || ch.group) : ch.group);
-      const badge = sec.order ? (app ? sec.appendix.indexOf(ch.order) + 1 : i + 1) : ch.order;
-      if (g !== lastGroup) { html += '<h3 class="stgroup">' + esc(t(g)) + '</h3>'; lastGroup = g; }
+      const badge = (ch.no != null) ? ch.no : (sec.order ? (app ? sec.appendix.indexOf(ch.order) + 1 : i + 1) : ch.order);
+      if (g && g !== lastGroup) { html += '<h3 class="stgroup">' + esc(t(g)) + '</h3>'; lastGroup = g; }
       const a = chAudio(sec, ch);
       const have = a.files.every(f => saved[idOf(sec, f)]);
       const base = (app ? tf('ملحق {n}', { n: num(sec.appendix.indexOf(ch.order) + 1) }) + ' · ' : '') + readLine(ch.word_count) + ' · ';
-      const st = a.ready
-        ? (have ? t('محفوظ ✓') : t('صوت') + (a.bytes ? ' · ' + mb(a.bytes) : ''))
-        : t('التسجيل لسه جاري');
+      const st = sec.noAudio
+        ? ''
+        : (a.ready
+          ? (have ? t('محفوظ ✓') : t('صوت') + (a.bytes ? ' · ' + mb(a.bytes) : ''))
+          : t('التسجيل لسه جاري'));
+      const meta = st ? base + st : base.replace(/ · $/, '');
       ROWS[ch.order] = { sec: sec, ch: ch, files: a.files, bytes: a.bytes, ready: a.ready, base: base };
       html += '<div class="srow strow' + (a.ready ? '' : ' nosnd') + '" data-o="' + ch.order + '">' +
         '<a class="stgo" href="' + sec.hash + '/' + ch.order + '">' +
         '<span class="snum">' + num(badge) + '</span>' +
         '<span class="sbody"><span class="sname" data-no-i18n>' + esc(chTitle(sec, ch)) + '</span>' +
-        '<span class="smeta">' + base + st + '</span></span>' +
+        '<span class="smeta">' + meta + '</span></span>' +
         '<span class="chev">‹</span></a>' +
         (NAT && a.ready ? '<button class="stdl1' + (have ? ' done' : '') + '" type="button" data-o="' + ch.order + '" aria-label="نزّل صوت الفصل">' + (have ? '✓' : '⤓') + '</button>' : '') +
         '</div>';
@@ -335,6 +346,8 @@
       audioRow = '<button class="playset' + (playing ? ' on' : '') + '" id="stPlay" type="button"><span class="ps-ico">▶</span><span>' +
         esc(a.files.length > 1 ? tf('اسمع الفصل ({n} أجزاء)', { n: num(a.files.length) }) : t('اسمع الفصل')) + '</span></button>' +
         '<p class="stnote">' + mb(a.bytes) + ' · ' + esc(t(have ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>';
+    } else if (sec.noAudio) {
+      audioRow = '';
     } else {
       audioRow = '<div class="playset nosnd" id="stPlay" aria-disabled="true"><span class="ps-ico">⏳</span><span>' + esc(t('التسجيل لسه جاري، هيظهر هنا أول ما يخلص')) + '</span></div>';
     }
@@ -463,7 +476,7 @@
         const a = chAudio(sec, ch);
         const done = a.ready && chFiles(sec, ch).every(f => b0.saved[idOf(sec, f)]);
         return '<div class="srow strow' + (a.ready ? '' : ' nosnd') + '">' +
-          '<span class="snum">' + num(ch.order) + '</span>' +
+          '<span class="snum">' + num(ch.no != null ? ch.no : ch.order) + '</span>' +
           '<span class="sbody"><span class="sname" data-no-i18n>' + esc(chTitle(sec, ch)) + '</span>' +
           '<span class="smeta">' + (a.ready ? mb(a.bytes) + (done ? ' · ' + t('محفوظ ✓') : '') : t('التسجيل لسه جاري')) + '</span></span></div>';
       }).join('') + '</div>' + provHtml(sec),
@@ -730,7 +743,7 @@
       if (posTimer) { window.removeEventListener('scroll', posTimer); posTimer = null; }
       stopPoll();
       stopRowPoll();
-      if (rest === 'dl') renderDownload(sec);
+      if (rest === 'dl') { if (sec.noAudio) renderList(sec); else renderDownload(sec); }
       else if (/^\d+$/.test(rest || '')) renderChapter(sec, +rest);
       else renderList(sec);
     }
