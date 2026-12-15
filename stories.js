@@ -39,6 +39,14 @@
       provAr: 'نص «السيرة النبوية» لابن هشام (ت ٢١٣هـ)، عن طبعة مصطفى السقا وإبراهيم الأبياري وعبد الحفيظ الشلبي، مصطفى البابي الحلبي، مصر، الطبعة الثانية ١٩٥٥م، من المكتبة الشاملة (كتاب ٢٣٨٣٣) عبر مدونة OpenITI. العناوين الفرعية بين الأقواس في السيرة من وضع محققي طبعة السقا، وقد حُذفت من نص التطبيق ومن السرد الصوتي، وبعضها ما زال مسموعًا في الفصول الواحد والأربعين الأولى لأنها سُجّلت قبل هذا القرار. ' + PROV_COMMON_AR + ' النص يُنقل كما طُبع، وفيه روايات ينبّه العلماء إلى ضعفها.',
       provEn: 'Text: "al-Sira al-Nabawiyya" by Ibn Hisham (d. 213 AH), from the edition of Mustafa al-Saqqa, Ibrahim al-Abyari and Abd al-Hafiz al-Shalabi (Mustafa al-Babi al-Halabi, Egypt, 2nd ed., 1955), Shamela book 23833, via the OpenITI corpus. The parenthetical sub-headings in the sirah are the editors\' own, from the al-Saqqa edition. They are omitted from this app\'s text and narration; some are still audible in the audio of the first forty-one chapters, which was narrated before this decision. ' + PROV_COMMON_EN + ' The text is passed on as printed and contains reports that scholars mark as weak.'
     }
+    sahaba: {
+      key: 'sahaba', hash: '#/sahaba', title: 'سيرة الصحابة والتابعين', json: 'stories/sahaba.json',
+      tag: 'sahaba-audio', relId: 483229119, parts: false,
+      sub: 'الإصابة لابن حجر · رجال ثم نساء',
+      names: {}, groups: null,
+      provAr: 'نص التراجم من «الإصابة في تمييز الصحابة» لابن حجر العسقلاني (ت ٨٥٢هـ)، من المكتبة الشاملة عبر مدونة OpenITI. النص مقتطف من ترجمة كل صحابي ومهيأ للقراءة والسرد. ' + PROV_COMMON_AR,
+      provEn: 'Text: "al-Isaba fi Tamyiz al-Sahaba" by Ibn Hajar al-Asqalani (d. 852 AH), via the OpenITI corpus. Each entry is the biography of that Companion, prepared for reading and narration. ' + PROV_COMMON_EN
+    }
   };
 
   const ARKAN = { key: 'arkan', hash: '#/arkan', title: 'أركان الإسلام', json: 'stories/arkan.json',
@@ -108,6 +116,8 @@
   }
   const isAppendix = (sec, ch) => !!(sec.appendix && sec.appendix.indexOf(ch.order) >= 0);
   function chFiles(sec, ch) {
+    /* قسم الصحابة بيسمّي ملفاته بالـid بتاع الترجمة مش برقم الفصل */
+    if (ch.files && ch.files.length) return ch.files.slice();
     if (!sec.parts) return [pad(ch.order, 2) + '.mp3'];
     const n = +PARTS[ch.order] || 1, out = [];
     for (let i = 1; i <= n; i++) out.push(pad(ch.order, 3) + '-' + pad(i, 2) + '.mp3');

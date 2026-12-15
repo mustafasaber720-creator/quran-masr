@@ -378,6 +378,7 @@ const ROW_ICON = {
   adhkar: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'9.6\' r=\'5.4\' stroke-dasharray=\'1.5 2.3\'/><path d=\'M12 15.2v2.4\'/><path d=\'M10.4 19.6h3.2\'/></svg>',
   qisas: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M12 2.8v2\'/><path d=\'M9 4.8h6\'/><path d=\'M8 8.4h8l-1.1 5.8a3.9 3.9 0 0 1-5.8 0z\'/><path d=\'M12 14.2v3.4\'/><path d=\'M9.4 19.6h5.2\'/></svg>',
   sirah: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.6 19.4l1-3.8 9.4-9.4 2.8 2.8-9.4 9.4z\'/><path d=\'M13.2 7.4l2.8 2.8\'/><path d=\'M4.6 19.4l3.2-.8\'/></svg>',
+  sahaba: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'7.6\' r=\'2.9\'/><path d=\'M6.4 20.2c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6\'/><path d=\'M3.5 13.4c.7-1.3 1.9-2 3.3-2\'/><path d=\'M20.5 13.4c-.7-1.3-1.9-2-3.3-2\'/></svg>',
   arkan: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M6.2 11.4a5.8 5.8 0 0 1 11.6 0\'/><path d=\'M3.8 20.2h16.4\'/><path d=\'M6.8 20.2v-6.2\'/><path d=\'M9.6 20.2v-8.4\'/><path d=\'M12 20.2v-9.2\'/><path d=\'M14.4 20.2v-8.4\'/><path d=\'M17.2 20.2v-6.2\'/></svg>',
   qibla: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'12\' r=\'8.4\'/><path d=\'M15.2 8.8l-1.9 4.7-4.7 1.9 1.9-4.7z\'/></svg>',
   prayer: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.4 20V12a7.6 7.6 0 0 1 15.2 0v8\'/><path d=\'M3.4 20h17.2\'/><path d=\'M12 4.4V2.8\'/></svg>',
@@ -388,11 +389,12 @@ const HOME_ROWS = [
   ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
   ['qisas', 'قصص الأنبياء', 'ابن كثير · قراءة وسماع'],
   ['sirah', 'السيرة النبوية', 'ابن هشام · قراءة وسماع'],
+  ['sahaba', 'سيرة الصحابة والتابعين', 'الإصابة لابن حجر · قراءة وسماع'],
   ['arkan', 'أركان الإسلام', 'الشهادتان والصلاة والزكاة والصوم والحج، بادلتها'],
   ['qibla', 'القبلة', 'بوصلة على اتجاه الكعبة، ومسافتك منها'],
   ['prayer', 'الصلاة', 'المواقيت على موقعك، الأذان، وتنبيه الفجر']
 ];
-const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qisas: '#/qisas', sirah: '#/sirah', arkan: '#/arkan', qibla: '#/qibla', prayer: '#/prayer' };
+const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qisas: '#/qisas', sirah: '#/sirah', sahaba: '#/sahaba', arkan: '#/arkan', qibla: '#/qibla', prayer: '#/prayer' };
 const REGIONS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
 let tab = 'reciters';
 let region = 'eg';
@@ -2359,7 +2361,7 @@ function route() {
   const mplc = h.match(/^#\/place(?:$|\/)/);
   const mcal = h.match(/^#\/calendar(?:$|\/)/);
   const msw = h.match(/^#\/salawat(?:$|\/)/);
-  const mst = h.match(/^#\/(qisas|sirah)(?:\/(\d+|dl))?$/);
+  const mst = h.match(/^#\/(qisas|sirah|sahaba)(?:\/(\d+|dl))?$/);
   const mark = h.match(/^#\/arkan(?:\/([a-z-]+))?$/);
   const mhome = /^#\/(?:home)?$/.test(h);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
@@ -2511,10 +2513,10 @@ document.addEventListener('DOMContentLoaded', measureBottomPad);
 window.MasrNav = {
   parent: function (h) {
     h = h || '#/';
-    if (/^#\/(qisas|sirah)\/\d+$/.test(h)) return h.replace(/\/\d+$/, '');
-    if (/^#\/(qisas|sirah)\/dl$/.test(h)) return h.replace(/\/dl$/, '');
+    if (/^#\/(qisas|sirah|sahaba)\/\d+$/.test(h)) return h.replace(/\/\d+$/, '');
+    if (/^#\/(qisas|sirah|sahaba)\/dl$/.test(h)) return h.replace(/\/dl$/, '');
     if (/^#\/arkan\/[a-z-]+$/.test(h)) return '#/arkan';
-    if (/^#\/(qisas|sirah|arkan)$/.test(h)) return '#/';
+    if (/^#\/(qisas|sirah|sahaba|arkan)$/.test(h)) return '#/';
     if (/^#\/r\/\d+/.test(h)) return '#/reciters';
     if (/^#\/a\//.test(h)) return '#/adhkar';
     if (/^#\/adhan/.test(h)) return '#/prayer';
