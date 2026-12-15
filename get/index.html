@@ -42,6 +42,10 @@
   .meta{color:var(--dim);font-size:14.5px;margin:10px 0 0;font-variant-numeric:tabular-nums}
 
   /* شاشات التطبيق */
+  /* فيديو الشرح */
+  .vidwrap{margin:22px 0 0}
+  .vidwrap video{width:100%;height:auto;display:block;border-radius:16px;border:1px solid var(--line);background:#08120e}
+  .vidcap{color:var(--dim);font-size:14.5px;margin:10px 0 0}
   .shots{margin:24px 0 0}
   .strip{display:flex;gap:11px;overflow-x:auto;padding:2px 0 12px;
     scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
@@ -100,6 +104,14 @@
 
   <a class="btn" id="dl" href="https://github.com/mustafasaber720-creator/quran-masr/releases/download/v2.8.5/MASR-MOSHAF-2.8.5.apk" data-bytes="147349517" download>حمّل التطبيق</a>
   <p class="meta"><span id="dlMeta">الإصدار ٢.٨.٥ · ١٤٠ ميجابايت</span> · أندرويد ٥ أو أحدث</p>
+
+  <div class="vidwrap">
+    <video id="appvideo" controls playsinline preload="none" width="1080" height="1350"
+           poster="explainer-poster.jpg" aria-label="فيديو قصير بيشرح أقسام التطبيق">
+      <source src="explainer.mp4" type="video/mp4">
+    </video>
+    <p class="vidcap">دقيقة واحدة تشوف فيها كل قسم، من القراءة والتفسير لمواقيت الصلاة.</p>
+  </div>
 
   <div class="shots">
     <div class="strip">
