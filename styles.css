@@ -552,23 +552,15 @@ html[data-skin="dark"]{
 /* أزرار الهيدر: التقويم والجرس */
 .hacts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .topbar .hacts{margin-inline-start:auto}
+/* .hbell هو إطار زرار الهيدر المستدير، وبيستخدمه زرار اللغة كمان (hbell hlang).
+   الجرس نفسه اتشال، فمافيش #bellBtn ولا mask خالص. */
 .hbell{
   width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px;border-radius:999px;
   border:1px solid var(--line);background:var(--card);color:var(--gold2);
   display:grid;place-items:center;padding:0;margin:0;line-height:0;overflow:visible;cursor:pointer;
 }
 .hbell svg{display:block}
-/* الجرس (زرار التنبيه بس): شكل واحد مسطح بلون واحد بدل إطار دائري وأيقونة جواه،
-   فمافيش صندوق تاني يتطلى في الهيدر. زرار اللغة بيفضل زي ما هو. */
-#bellBtn{
-  width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;
-  border:0;border-radius:0;background-color:var(--gold2);
-  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z'/%3E%3Cpath d='M9.6 21a2.6 2.6 0 0 0 4.8 0'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z'/%3E%3Cpath d='M9.6 21a2.6 2.6 0 0 0 4.8 0'/%3E%3C/svg%3E");
-  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
-  -webkit-mask-position:center;mask-position:center;
-  -webkit-mask-size:19px 19px;mask-size:19px 19px;
-}
-#bellBtn:active{background-color:var(--gold)}
+
 
 .swline{margin:8px 0 4px}
 
@@ -583,7 +575,6 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
   .hacts{gap:4px}
   .hchip{padding:0 8px;font-size:11px}
   .hbell{width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px}
-  #bellBtn{-webkit-mask-size:17px 17px;mask-size:17px 17px}
   body.lang-ltr .brand-title{font-size:15px}
 }
 /* الهيدر: بلوك النص بيصغر، والأزرار ما تصغرش، والشيب بيقص بنقط */

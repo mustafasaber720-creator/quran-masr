@@ -1140,6 +1140,8 @@ function renderPrayer() {
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
     '<div class="list plist">' + rows + '</div>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
+    '<a class="prow link" id="salawatRow" href="#/salawat"><span class="pname">الصلاة على النبي</span>' +
+    '<span class="ptime small">' + (salawatOn() ? 'تذكير كل ساعة' : 'متوقف') + '</span><span class="chev">‹</span></a>' +
     fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
@@ -2221,10 +2223,9 @@ const ICON_BELL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 /* الجرس مرسوم كشكل واحد بلون واحد (قناع CSS) بدل إطار دائري + أيقونة جواه: مفيش
    صندوق تاني يتطلى، فمافيش نسخة قديمة من الهيدر تفضل معلّقة على الشاشة. مساحة
    اللمس ٤٤ بكسل زي باقي الأزرار. */
-function bellHtml() {
-  return '<button class="hbell" id="bellBtn" type="button" aria-label="تنبيه الصلاة على النبي"></button>';
-}
-function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + bellHtml() + '</div>'; }
+/* الجرس اتشال من الهيدر خلاص: الشكل المقصوص/المكرر كان بيربكه، ومكانه بقى
+   سطر واضح في تاب الصلاة اسمه «الصلاة على النبي». */
+function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + '</div>'; }
 function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function daysBetween(a, b) { return Math.round((dayStart(b) - dayStart(a)) / 86400000); }
 function hijriToGreg(hy, hm, hd) {
@@ -2327,7 +2328,6 @@ function renderCalendar() {
 document.addEventListener('click', ev => {
   if (!ev.target || !ev.target.closest) return;
   if (ev.target.closest('#hijriChip')) location.hash = '#/calendar';
-  else if (ev.target.closest('#bellBtn')) location.hash = '#/salawat';
   /* the arrow on a section screen goes back to the list; deeper screens keep
      their own history.back() handler */
   else if (ev.target.closest('#back') && SECTION_VIEWS.indexOf(view) >= 0) location.hash = '#/';
