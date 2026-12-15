@@ -51,6 +51,9 @@
       key: 'sahaba', hash: '#/sahaba', title: 'سيرة الصحابة والتابعين', json: 'stories/sahaba.json',
       tag: 'sahaba-audio', relId: 483229119, parts: false,
       sub: 'الإصابة لابن حجر · رجال ثم نساء',
+      /* تبويبين جوه القسم بدل عنوانين في قايمة واحدة: الرجال ٦٥ والنساء ٣٤،
+         وكل تبويب بيفضل مرقّم من ١ زي ما طلب (١٥ ديسمبر ٢٠٢٦) */
+      tabs: ['الصحابة', 'الصحابيات'],
       names: {}, groups: null,
       provAr: 'نص التراجم من «الإصابة في تمييز الصحابة» لابن حجر العسقلاني (ت ٨٥٢هـ)، من المكتبة الشاملة عبر مدونة OpenITI. النص مقتطف من ترجمة كل صحابي ومهيأ للقراءة والسرد. ' + PROV_COMMON_AR,
       provEn: 'Text: "al-Isaba fi Tamyiz al-Sahaba" by Ibn Hajar al-Asqalani (d. 852 AH), via the OpenITI corpus. Each entry is the biography of that Companion, prepared for reading and narration. ' + PROV_COMMON_EN
@@ -185,6 +188,19 @@
       '<p><a href="' + LICENCE + '" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p></div>';
   }
   function lastKey(sec) { return 'stories-last-' + sec.key; }
+  /* التبويب المختار جوه القسم، لو القسم ليه تبويبات */
+  function tabKey(sec) { return 'stories-tab-' + sec.key; }
+  function secTab(sec) {
+    if (!sec.tabs || !sec.tabs.length) return null;
+    let v = null;
+    try { v = localStorage.getItem(tabKey(sec)); } catch (e) { v = null; }
+    return sec.tabs.indexOf(v) >= 0 ? v : sec.tabs[0];
+  }
+  function tabsHtml(sec, active) {
+    if (!sec.tabs || !sec.tabs.length) return '';
+    return '<div class="tabs" role="tablist">' + sec.tabs.map(g =>
+      '<button class="tab' + (g === active ? ' on' : '') + '" data-sttab="' + esc(g) + '" role="tab" type="button">' + esc(t(g)) + '</button>').join('') + '</div>';
+  }
 
   async function renderList(sec) {
     A.setView('stories');
@@ -206,13 +222,16 @@
       html += '<a class="stresume" href="' + sec.hash + '/' + resume.order + '"><span>' + esc(t('كمّل من')) + '</span><b>' + esc(chTitle(sec, resume)) + '</b></a>';
     }
     if (!sec.noAudio) html += '<a class="stdl" href="' + sec.hash + '/dl"><span>' + esc(t('نزّل الصوت')) + '</span><span class="stdl-s" id="stdlS"></span></a>';
+    const activeTab = secTab(sec);
+    if (activeTab) html += tabsHtml(sec, activeTab);
     let lastGroup = null;
-    const ordered = seqOf(sec, data);
+    let ordered = seqOf(sec, data);
+    if (activeTab) ordered = ordered.filter(ch => (ch.group || '') === activeTab);
     ordered.forEach((ch, i) => {
       const app = isAppendix(sec, ch);
       const g = sec.order ? (app ? sec.groups.extra : sec.groups.main) : (sec.groups ? (sec.groups[ch.group] || ch.group) : ch.group);
       const badge = (ch.no != null) ? ch.no : (sec.order ? (app ? sec.appendix.indexOf(ch.order) + 1 : i + 1) : ch.order);
-      if (g && g !== lastGroup) { html += '<h3 class="stgroup">' + esc(t(g)) + '</h3>'; lastGroup = g; }
+      if (!activeTab && g && g !== lastGroup) { html += '<h3 class="stgroup">' + esc(t(g)) + '</h3>'; lastGroup = g; }
       const a = chAudio(sec, ch);
       const have = a.files.every(f => saved[idOf(sec, f)]);
       const base = (app ? tf('ملحق {n}', { n: num(sec.appendix.indexOf(ch.order) + 1) }) + ' · ' : '') + readLine(ch.word_count) + ' · ';
@@ -238,6 +257,14 @@
     const s = document.getElementById('stdlS');
     if (s) s.textContent = tf('{a} من {b} فصل مسجّل', { a: num(ready), b: num(data.length) });
     bindRows();
+    if (activeTab) {
+      app.querySelectorAll('.tab[data-sttab]').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.sttab === secTab(sec)) return;
+        try { localStorage.setItem(tabKey(sec), b.dataset.sttab); } catch (e) { /* ignore */ }
+        renderList(sec);
+        window.scrollTo(0, 0);
+      }));
+    }
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
   }
 
