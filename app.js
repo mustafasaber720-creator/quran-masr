@@ -818,9 +818,9 @@ function renderSalawat() {
     '<div><h2 class="page-title">تنبيه الصلاة على النبي</h2>' +
     '<p class="page-sub">تنبيه لوحده بجدوله الخاص</p></div></div>' +
     '<div class="swblock">' +
-    '<div class="frrow"><span class="fr-l">التنبيه كل ساعة</span>' +
+    '<div class="frrow"><span class="fr-l">التنبيه كل ربع ساعة</span>' +
     '<button class="psw fsw' + (on ? ' on' : '') + '" id="swSw" type="button" aria-label="تنبيه الصلاة على النبي"><span></span></button></div>' +
-    '<p class="sect-s swline">ده تنبيه مستقل بجدوله الخاص (كل ساعة)، ومش مربوط بمواقيت الصلاة ولا بالأذان.</p>' +
+    '<p class="sect-s swline">ده تنبيه مستقل بجدوله الخاص (كل ربع ساعة)، ومش مربوط بمواقيت الصلاة ولا بالأذان.</p>' +
     '<div class="rpline"><button class="rprev" id="salawatPlay" type="button">' + ICON_PLAY + ' اسمع النغمة</button>' +
     '<span class="rp-note" id="swNote"></span></div>' +
     (nativeSettings ? '<button class="playset" id="swNative" type="button"><span class="ps-ico">⚙</span><span>إعدادات التنبيه في التطبيق</span></button>' : '') +
@@ -1147,7 +1147,7 @@ function renderPrayer() {
     '<div class="list plist">' + rows + '</div>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
     '<a class="prow link" id="salawatRow" href="#/salawat"><span class="pname">الصلاة على النبي</span>' +
-    '<span class="ptime small">' + (salawatOn() ? 'تذكير كل ساعة' : 'متوقف') + '</span><span class="chev">‹</span></a>' +
+    '<span class="ptime small">' + (salawatOn() ? 'تذكير كل ربع ساعة' : 'متوقف') + '</span><span class="chev">‹</span></a>' +
     fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
