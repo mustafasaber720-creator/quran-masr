@@ -341,12 +341,13 @@
           for (var j = 0; j < m.addedNodes.length; j++) {
             var a = m.addedNodes[j];
             if (a.nodeType === 1) { pass(a); if (a.classList && a.classList.contains('hacts')) addLangBtn(a); }
-            else if (a.nodeType === 3 && a.parentNode && !SKIP[a.parentNode.nodeName] && !insideNo(a)) {
+            else if (a.nodeType === 3 && lang !== 'ar' && a.parentNode && !SKIP[a.parentNode.nodeName] && !insideNo(a)) {
               var v = fixText(a.nodeValue); if (v != null) a.nodeValue = v;
             }
           }
           sweepButtons();
         } else if (m.type === 'characterData') {
+          if (lang === 'ar') continue;
           var p = m.target.parentNode;
           if (p && !SKIP[p.nodeName] && !insideNo(m.target)) {
             var v2 = fixText(m.target.nodeValue);
