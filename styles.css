@@ -559,7 +559,12 @@ html[data-skin="dark"]{
   border:1px solid var(--line);background:var(--card);color:var(--gold2);
   display:grid;place-items:center;padding:0;margin:0;line-height:0;overflow:visible;cursor:pointer;
 }
-.hbell svg{display:block}
+.hbell svg{display:block;width:18px;height:18px}
+/* الجرس بيسيب إطار .hbell زي زرار اللغة بالظبط، وما بيمدّش هدف اللمس بره الصف
+   عشان ما يغطّيش الشيب اللي جنبه ولا يبان طالع من الهيدر. */
+#bellBtn{position:relative}
+#bellBtn::after{content:none}
+.hacts{flex-wrap:nowrap}
 
 
 .swline{margin:8px 0 4px}
@@ -581,8 +586,8 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
 .brand>div{flex:1 1 auto;min-width:0}
 .brand .hacts{flex:0 0 auto}
 .brand-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hchip{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:340px){ .hchip{max-width:30vw} }
+.hchip{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:340px){ .hchip{max-width:34vw} }
 
 /* نفس قواعد الهيدر على الشريط العلوي في باقي الشاشات */
 .topbar{display:flex;align-items:center;gap:10px;min-width:0}
@@ -605,7 +610,7 @@ body.lang-ltr .brand-title span{margin-inline-start:5px}
   .brand-sub{display:none}
   body.lang-ltr .brand-title{white-space:normal;line-height:1.15;font-size:15px}
   body.lang-ltr .brand-title span{display:block;margin:0}
-  .hchip{max-width:27vw}
+  .hchip{max-width:34vw}
 }
 /* لا شريط تمرير ظاهر */
 html,body{scrollbar-width:none;-ms-overflow-style:none}

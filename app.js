@@ -2223,9 +2223,17 @@ const ICON_BELL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 /* الجرس مرسوم كشكل واحد بلون واحد (قناع CSS) بدل إطار دائري + أيقونة جواه: مفيش
    صندوق تاني يتطلى، فمافيش نسخة قديمة من الهيدر تفضل معلّقة على الشاشة. مساحة
    اللمس ٤٤ بكسل زي باقي الأزرار. */
-/* الجرس اتشال من الهيدر خلاص: الشكل المقصوص/المكرر كان بيربكه، ومكانه بقى
-   سطر واضح في تاب الصلاة اسمه «الصلاة على النبي». */
-function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + '</div>'; }
+/* جرس التنبيه: عنصر عادي جوه صف الهيدر جنب شيب التاريخ — مش طبقة عايمة ولا
+   ما سك ولا مقاس أكبر من باقي الأزرار، فمافيش حاجة تطلع بره الصف أو تتقص.
+   وبيفتح نفس شاشة «الصلاة على النبي» اللي ليها سطر في تاب الصلاة كمان. */
+function bellHtml() {
+  return '<button class="hbell" id="bellBtn" type="button" aria-label="تنبيه الصلاة على النبي">' +
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z"/><path d="M9.6 21a2.6 2.6 0 0 0 4.8 0"/></svg>' +
+    '</button>';
+}
+function headerActsHtml() { return '<div class="hacts">' + hijriChipHtml() + bellHtml() + '</div>'; }
 function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function daysBetween(a, b) { return Math.round((dayStart(b) - dayStart(a)) / 86400000); }
 function hijriToGreg(hy, hm, hd) {
@@ -2328,6 +2336,7 @@ function renderCalendar() {
 document.addEventListener('click', ev => {
   if (!ev.target || !ev.target.closest) return;
   if (ev.target.closest('#hijriChip')) location.hash = '#/calendar';
+  else if (ev.target.closest('#bellBtn')) location.hash = '#/salawat';
   /* the arrow on a section screen goes back to the list; deeper screens keep
      their own history.back() handler */
   else if (ev.target.closest('#back') && SECTION_VIEWS.indexOf(view) >= 0) location.hash = '#/';
