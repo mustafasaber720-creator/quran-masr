@@ -536,8 +536,8 @@
     html += '<div class="list">' + d.pillars.map(pl =>
       '<a class="srow strow" href="' + AR.hash + '/' + pl.id + '">' +
       '<span class="sicon">' + (PILLAR_ICON[pl.id] || '') + '</span>' +
-      '<span class="sbody"><span class="sname" data-no-i18n>' + esc(pl.short_title) + '</span>' +
-      '<span class="smeta">' + esc(pl.summary) + '</span></span>' +
+      '<span class="sbody"><span class="sname">' + esc(t(pl.short_title)) + '</span>' +
+      '<span class="smeta">' + esc(t(pl.summary)) + '</span></span>' +
       '<span class="chev">‹</span></a>').join('') + '</div>';
     html += '<div class="stprov" data-no-i18n><b>' + esc(t('مصادر القسم')) + '</b><p>' +
       esc(d.pillars[0].sources.map(x => x.title + ' — ' + x.author).join(' · ')) + '</p></div>';
@@ -557,9 +557,10 @@
     const next = at + 1 < d.pillars.length ? d.pillars[at + 1] : null;
     const blocks = (pl.blocks || []).map(b => {
       if (b.type === 'evidence') {
-        const label = b.kind === 'quran' ? 'قرآن' : 'حديث';
+        const label = b.kind === 'quran' ? t('قرآن') : t('حديث');
         const cite = (b.citation && b.citation.display) ? b.citation.display : '';
-        return '<figure class="arev"><figcaption><span class="arkind">' + esc(label) + '</span>' + esc(cite) + '</figcaption>' +
+        return '<figure class="arev"><figcaption><span class="arkind">' + esc(label) + '</span>' +
+          '<span data-no-i18n dir="rtl">' + esc(cite) + '</span></figcaption>' +
           '<blockquote data-no-i18n dir="rtl">' + esc(b.text) + '</blockquote></figure>';
       }
       return '<section class="ablk">' + (b.heading ? '<h3 class="ahead" data-no-i18n>' + esc(b.heading) + '</h3>' : '') +
@@ -570,10 +571,10 @@
       '<button class="chip" id="fsP" type="button" aria-label="تكبير الخط">أ+</button></div>' +
       blocks +
       '<div class="stnav">' +
-      (prev ? '<a class="chip" href="' + AR.hash + '/' + prev.id + '">‹ ' + esc(prev.short_title) + '</a>' : '<span></span>') +
-      (next ? '<a class="chip" href="' + AR.hash + '/' + next.id + '">' + esc(next.short_title) + ' ›</a>' : '<span></span>') +
+      (prev ? '<a class="chip" href="' + AR.hash + '/' + prev.id + '">‹ ' + esc(t(prev.short_title)) + '</a>' : '<span></span>') +
+      (next ? '<a class="chip" href="' + AR.hash + '/' + next.id + '">' + esc(t(next.short_title)) + ' ›</a>' : '<span></span>') +
       '</div>',
-      AR.hash, pl.title, readLine(pl.word_count) + ' · ' + t(AR.title), true);
+      AR.hash, t(pl.title), readLine(pl.word_count) + ' · ' + t(AR.title));
     document.getElementById('fsM').addEventListener('click', () => { const v = Math.max(15, fontSize() - 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
     document.getElementById('fsP').addEventListener('click', () => { const v = Math.min(30, fontSize() + 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
