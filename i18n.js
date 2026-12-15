@@ -104,7 +104,7 @@
   var RE_COUNT = /^([0-9٠-٩]+) (آية|آيات|ذكر|أذكار|سورة|سور)$/;
   var RE_HIJRI = /^([٠-٩]+) ([\u0600-\u06FF ]+?) ([٠-٩]+)هـ$/;
   var RE_DUR = /^بعد ([٠-٩]+) س ([٠-٩]+) د$/;
-  var LANG_AH = { en: 'AH', fr: 'H', de: 'n. H.', es: 'H', tr: 'H', ur: 'ھ', id: 'H', ms: 'H', ru: 'х.л.', hi: 'हि.सं.', bn: 'হিজরি', fa: 'ق.ه', zh: '伊历' };
+  var LANG_AH = { en: 'AH', fr: 'H', de: 'H', es: 'H', tr: 'H', ur: 'ھ', id: 'H', ms: 'H', ru: 'х.л.', hi: 'हि.सं.', bn: 'হিজরি', fa: 'ق.ه', zh: '伊历' };
 
   var RE_REC_SUB = /^([٠-٩]+) قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة$/;
   var RE_REC_SUB2 = /^([٠-٩]+) قارئًا · مصاحف كاملة$/;
@@ -253,6 +253,7 @@
     s.id = 'i18nStyle';
     s.textContent =
       '.hlang{font:600 12px/1 system-ui,"Segoe UI",Tahoma,sans-serif;letter-spacing:.3px}' +
+      '.hbell.hlang{width:auto;flex:0 0 auto;min-width:38px;padding:0 8px}' +
       '.langwrap{position:fixed;inset:0;z-index:9999;background:rgba(4,10,7,.72);display:flex;align-items:flex-end;justify-content:center}' +
       '.langsheet{width:100%;max-width:620px;max-height:78vh;overflow:auto;background:var(--card,#0f261d);' +
       'border:1px solid var(--line,#1e3a2e);border-radius:18px 18px 0 0;padding:14px 14px 22px}' +
