@@ -42,16 +42,18 @@ function ayahWord(n) {
 }
 
 /* ---------------- storage ---------------- */
-const DB = 'quran-masr', ST = 'audio', IX = 'idx';
+const DB = 'quran-masr', ST = 'audio', IX = 'idx', TR = 'tr';
 let dbp = null;
 function db() {
   if (!dbp) dbp = new Promise((res, rej) => {
     const to = setTimeout(() => rej(new Error('idb timeout')), 4000);
-    const r = indexedDB.open(DB, 1);
+    const r = indexedDB.open(DB, 2);
     r.onupgradeneeded = () => {
       const d = r.result;
       if (!d.objectStoreNames.contains(ST)) d.createObjectStore(ST, { keyPath: 'key' });
       if (!d.objectStoreNames.contains(IX)) d.createObjectStore(IX, { keyPath: 'key' });
+      /* ترجمات معاني القرآن: مخزن لوحده عشان مايتحسبش مع مساحة التنزيلات */
+      if (!d.objectStoreNames.contains(TR)) d.createObjectStore(TR, { keyPath: 'key' });
     };
     r.onsuccess = () => { clearTimeout(to); res(r.result); };
     r.onerror = () => { clearTimeout(to); rej(r.error); };
@@ -68,6 +70,8 @@ function tx(store, mode, fn) {
   }));
 }
 const idbGet = k => tx(ST, 'readonly', s => s.get(k));
+const trGet = k => tx(TR, 'readonly', s => s.get(k));
+const trPut = (k, value) => tx(TR, 'readwrite', s => s.put({ key: k, value: value }));
 const idbAllIdx = () => tx(IX, 'readonly', s => s.getAll());
 const idbClear = () => Promise.all([tx(ST, 'readwrite', s => s.clear()), tx(IX, 'readwrite', s => s.clear())]);
 function idbDeleteKeys(keys) {
@@ -1703,6 +1707,186 @@ function fillTafsir(el) {
   el.classList.add('filled');
 }
 
+/* ---------------- ترجمة معاني القرآن — QuranEnc ----------------
+   النصوص من موسوعة القرآن الكريم quranenc.com، بتتجاب من واجهتهم المفتوحة وقت
+   الحاجة وبتتحفظ على الجهاز، وبتتعرض زي ما هي بالحرف: مفيش تعديل ولا إضافة ولا
+   حذف. شروطهم السبعة محفوظة: النص كما هو، والناشر والمصدر مذكورين (QuranEnc.com)،
+   ورقم إصدار الترجمة معروض، وبنستخدم أحدث نسخة من المصدر لأن الجلب مباشر من
+   الواجهة، ومفيش أي إعلانات في التطبيق. النص العثماني هو الأساس وما بيتغيّرش.
+   الروسية والماليزية: مفيش لهم ترجمة عند QuranEnc، فمش بيظهروا في القايمة. */
+const QTR_PREF = 'quran-translation';
+const QTR_API = 'https://quranenc.com/api/v1';
+/* [كود اللغة, اسمها بلغتها, مفتاح الترجمة عند QuranEnc, اسم المترجم, عنوانها المنشور] */
+const QTR_LANGS = [
+  ['en', 'English', 'english_rwwad', 'Rowwad Translation Center', 'English Translation - Rowwad Translation Center'],
+  ['fr', 'Français', 'french_rashid', 'Rachid Maach', 'French Translation - Rachid Maach'],
+  ['de', 'Deutsch', 'german_rwwad', 'Rowwad Translation Center', 'German Translation - Rowwad Translation Center'],
+  ['es', 'Español', 'spanish_garcia', 'Isa Garcia', 'Spanish Translation - Isa Garcia'],
+  ['tr', 'Türkçe', 'turkish_rwwad', 'Rowwad Translation Center', 'Turkish Translation - Rowwad Translation Center'],
+  ['ur', 'اردو', 'urdu_junagarhi', 'Muhammad Junagarhi', 'Urdu Translation - Muhammad Junagarhi'],
+  ['id', 'Bahasa Indonesia', 'indonesian_sabiq', 'Sabiq Company', 'Indonesian Translation - Sabiq Company'],
+  ['hi', 'हिन्दी', 'hindi_omari', 'Azizul Haq Al-Omari', 'Hindi Translation - Azizul Haq Al-Omari'],
+  ['bn', 'বাংলা', 'bengali_rwwad', 'Rowwad Translation Center', 'Bengali Translation - Rowwad Translation Center'],
+  ['fa', 'فارسی', 'persian_ih', 'Rowwad Translation Center', 'Persian Translation - Rowwad Translation Center'],
+  ['zh', '中文', 'chinese_suliman', 'Muhammad Suleiman', 'Chinese Translation - Muhammad Suleiman'],
+];
+function qt(s) { return (window.MOSHAF_LANG && window.MOSHAF_LANG.t) ? window.MOSHAF_LANG.t(s) : s; }
+function qesc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function qtrPref() { try { return localStorage.getItem(QTR_PREF) || ''; } catch (e) { return ''; } }
+function setQtrPref(k) { try { if (k) localStorage.setItem(QTR_PREF, k); else localStorage.removeItem(QTR_PREF); } catch (e) { /* ignore */ } }
+function qtrLangOf(key) { for (let i = 0; i < QTR_LANGS.length; i++) if (QTR_LANGS[i][2] === key) return QTR_LANGS[i]; return null; }
+const QTR_META = {};      // key -> {title, version, dir, iso}
+const QTR_SURA = {};      // key + ':' + sn -> {version, ayat: {aya: {t, f}}}
+const QTR_BUSY = {};
+
+/* معلومات الترجمة (اسمها وإصدارها) — تتخزن أسبوع وتتجاب تاني بعد كده */
+function qtrMeta(key) {
+  if (QTR_META[key]) return Promise.resolve(QTR_META[key]);
+  const lang = qtrLangOf(key);
+  const iso = lang ? lang[0] : 'en';
+  const ck = 'meta:' + key;
+  return trGet(ck).catch(() => null).then(row => {
+    const now = Date.now();
+    const old = row && row.value;
+    if (old && now - (old.ts || 0) < 7 * 864e5) return old;
+    return fetch(QTR_API + '/translations/list/' + iso, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        const list = (j && j.translations) || [];
+        let t = null;
+        for (let i = 0; i < list.length; i++) if (list[i].key === key) t = list[i];
+        if (!t) return old || null;
+        const meta = { title: t.title, version: t.version || '', dir: t.direction || 'ltr', iso: iso, ts: now };
+        trPut(ck, meta).catch(() => { /* ignore */ });
+        return meta;
+      })
+      .catch(() => old || null);
+  }).then(m => { if (m) QTR_META[key] = m; return m; });
+}
+
+/* سورة كاملة بلغة واحدة: من الجهاز لو موجودة وبنفس الإصدار، وإلا من الواجهة */
+function qtrSura(key, sn, version) {
+  const k = key + ':' + sn;
+  if (QTR_SURA[k] && (!version || !QTR_SURA[k].version || QTR_SURA[k].version === version)) {
+    return Promise.resolve(QTR_SURA[k]);
+  }
+  if (QTR_BUSY[k]) return QTR_BUSY[k];
+  const ck = 'sura:' + k;
+  QTR_BUSY[k] = trGet(ck).catch(() => null).then(row => {
+    const old = row && row.value;
+    if (old && old.ayat && (!version || !old.version || old.version === version)) return old;
+    return fetch(QTR_API + '/translation/sura/' + key + '/' + sn, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        const arr = (j && j.result) || [];
+        const ayat = {};
+        for (let i = 0; i < arr.length; i++) {
+          const x = arr[i] || {};
+          const n = +x.aya;
+          if (n) ayat[n] = { t: x.translation || '', f: x.footnotes || '' };
+        }
+        if (!arr.length) return old || null;
+        const data = { version: version || '', ayat: ayat, ts: Date.now() };
+        trPut(ck, data).catch(() => { /* ignore */ });
+        return data;
+      })
+      .catch(() => old || null);
+  }).then(d => { QTR_BUSY[k] = null; if (d) QTR_SURA[k] = d; return d; });
+  return QTR_BUSY[k];
+}
+
+/* شريط الترجمة فوق الصفحة: زر بيفتح قايمة اللغات */
+function trBar() {
+  const k = qtrPref();
+  const cur = k ? qtrLangOf(k) : null;
+  return '<div class="tfbar trbar"><button class="tfchip' + (k ? ' on' : '') + '" id="trBtn" type="button">' +
+    qesc(cur ? cur[1] : qt('بدون ترجمة')) + '</button>' +
+    '<span class="tfbar-l">' + qesc(qt('الترجمة')) + '</span></div>';
+}
+
+function openTrSheet() {
+  const had = document.getElementById('trWrap');
+  if (had) had.parentNode.removeChild(had);
+  const wrap = document.createElement('div');
+  wrap.className = 'langwrap';
+  wrap.id = 'trWrap';
+  wrap.setAttribute('data-no-i18n', '1');
+  const sheet = document.createElement('div');
+  sheet.className = 'langsheet';
+  const cur = qtrPref();
+  let html = '<h3>' + qesc(qt('ترجمة معاني القرآن')) + '</h3>';
+  html += '<button class="langrow" data-k="" type="button" aria-current="' + (cur ? 'false' : 'true') + '">' +
+    '<span>' + qesc(qt('بدون ترجمة')) + '</span><span class="lcode">—</span></button>';
+  QTR_LANGS.forEach(l => {
+    html += '<button class="langrow" data-k="' + qesc(l[2]) + '" type="button" aria-current="' +
+      (cur === l[2] ? 'true' : 'false') + '"><span>' + qesc(l[1]) + '</span>' +
+      '<span class="lcode">' + qesc(l[3]) + '</span></button>';
+  });
+  html += '<p class="trnote">' + qesc(qt('الترجمات من موسوعة القرآن الكريم')) +
+    ' · <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a></p>';
+  sheet.innerHTML = html;
+  wrap.appendChild(sheet);
+  wrap.addEventListener('click', e => { if (e.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); });
+  sheet.querySelectorAll('.langrow').forEach(b => b.addEventListener('click', () => {
+    setQtrPref(b.dataset.k || '');
+    if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    route();
+  }));
+  document.body.appendChild(wrap);
+}
+
+/* بعد ما الصفحة تترسم: تجيب ترجمة سور الصفحة وتfill الخانات */
+function loadTranslations(key, ranges) {
+  const suras = [];
+  ranges.forEach(rg => { if (suras.indexOf(rg[0]) < 0) suras.push(rg[0]); });
+  let version = '';
+  qtrMeta(key).then(meta => {
+    version = (meta && meta.version) || '';
+    return Promise.all(suras.map(sn => qtrSura(key, sn, version)));
+  }).then(list => {
+    if (qtrPref() !== key) return;
+    let any = false;
+    document.querySelectorAll('#qtext .qtr').forEach(el => {
+      const sn = +el.dataset.s, a = +el.dataset.a;
+      const d = QTR_SURA[key + ':' + sn];
+      const v = d && d.ayat ? d.ayat[a] : null;
+      if (!v || !v.t) return;
+      any = true;
+      const m = QTR_META[key] || {};
+      el.setAttribute('dir', m.dir === 'rtl' ? 'rtl' : 'ltr');
+      if (m.iso) el.setAttribute('lang', m.iso);
+      el.innerHTML = qesc(v.t) +
+        (v.f ? '<details class="trf"><summary>' + qesc(qt('الحواشي')) + '</summary><div>' + qesc(v.f) + '</div></details>' : '');
+    });
+    if (!any) {
+      const note = document.getElementById('trNote');
+      if (note) { note.textContent = qt('الترجمة مش محمّلة — محتاجة نت مرة واحدة'); note.hidden = false; }
+    }
+    paintTrCredit(key, version);
+  }).catch(() => {
+    const note = document.getElementById('trNote');
+    if (note) { note.textContent = qt('الترجمة مش محمّلة — محتاجة نت مرة واحدة'); note.hidden = false; }
+  });
+}
+
+/* سطر المصدر: الناشر + اسم الترجمة + رقم الإصدار، زي ما شروطهم بتطلب */
+function paintTrCredit(key, version) {
+  const box = document.getElementById('trSrc');
+  if (!box) return;
+  const lang = qtrLangOf(key);
+  if (!lang) { box.hidden = true; return; }
+  box.hidden = false;
+  const m = QTR_META[key] || {};
+  const title = m.title || lang[4];
+  const ver = version || m.version || '';
+  box.innerHTML = qesc(qt('ترجمة المعاني:')) + ' ' + qesc(title) +
+    (ver ? ' · ' + qesc(qt('إصدار')) + ' ' + qesc(ver) : '') +
+    ' · <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>';
+}
+
 /* ---------------- reading (مصحف مكتوب) ---------------- */
 const MARKS = /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\u08F0-\u08FF]/;
 /* splits the basmala off ayah 1 using the source's own characters:
@@ -1869,8 +2053,11 @@ function renderPage(p) {
     '<div class="pnav"><button id="pPrev" type="button">الصفحة السابقة</button>' +
     '<button id="pNext" type="button">الصفحة التالية</button></div>' +
     tafsirBar(p) +
+    trBar() +
+    '<p class="tz" id="trNote" hidden></p>' +
     '<p class="tz">النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · رخصة CC BY 3.0' +
-    (tafsirMode() === 'off' ? '' : '<br>' + TAFSIR_SRC) + '</p>';
+    (tafsirMode() === 'off' ? '' : '<br>' + TAFSIR_SRC) + '</p>' +
+    '<p class="tz qtrsrc" id="trSrc" hidden></p>';
 
   document.getElementById('back').addEventListener('click', () => { location.hash = '#/read'; });
   document.getElementById('skinBtn').addEventListener('click', () => {
@@ -1887,10 +2074,12 @@ function renderPage(p) {
   document.getElementById('fsPlus').addEventListener('click', () => setFs(2));
   document.getElementById('pPrev').addEventListener('click', () => { if (p > 1) { turnDir = -1; location.hash = '#/p/' + (p - 1); } });
   document.getElementById('pNext').addEventListener('click', () => { if (p < 604) { turnDir = 1; location.hash = '#/p/' + (p + 1); } });
-  app.querySelectorAll('.tfchip').forEach(b => b.addEventListener('click', () => {
+  app.querySelectorAll('.tfchip[data-m]').forEach(b => b.addEventListener('click', () => {
     setTafsirMode(b.dataset.m);
     renderPage(p);
   }));
+  const trBtn = document.getElementById('trBtn');
+  if (trBtn) trBtn.addEventListener('click', openTrSheet);
 
   loadText().then(() => {
     const T = window.QTEXT, P = window.QPAGES, J = window.QJUZ;
@@ -1902,6 +2091,7 @@ function renderPage(p) {
 
     let html = '';
     const tfMode = tafsirMode();
+    const trKey = qtrPref();
     ranges.forEach(rg => {
       const sn = rg[0], a1 = rg[1], a2 = rg[2];
       if (a1 === 1) {
@@ -1921,12 +2111,14 @@ function renderPage(p) {
         }
         html += '<span class="ayah" id="a' + sn + '_' + a + '">' + body +
           ' <span class="anum">' + toAr(a) + '</span></span>' +
+          (trKey ? '<div class="qtr" data-s="' + sn + '" data-a="' + a + '"></div>' : '') +
           (tfMode === 'off' ? '' : '<span class="tfbtn" data-s="' + sn + '" data-a="' + a + '">تفسير</span>' +
             '<span class="tfb" id="tf_' + sn + '_' + a + '" data-s="' + sn + '" data-a="' + a + '"></span>') + ' ';
       }
     });
     document.getElementById('qtext').innerHTML = html;
     bindTafsir(ranges, tfMode);
+    if (trKey) { paintTrCredit(trKey, ''); loadTranslations(trKey, ranges); }
 
     const pageEl = document.getElementById('pageEl');
     if (turnDir) {
