@@ -65,6 +65,7 @@ a{color:inherit;text-decoration:none}
 .rec-body{flex:1;min-width:0}
 .rec-name{font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rec-meta{color:var(--dim);font-size:14.5px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.rec-nat{font-size:11px;font-weight:500;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 5px;line-height:1.55;white-space:nowrap}
 .tag{font-size:11px;color:var(--gold);border:1px solid var(--gold-dim);border-radius:999px;padding:1px 8px;white-space:nowrap}
 .tag.dead{color:#c8a86a;opacity:.95}
 .chev{color:var(--gold-dim);font-size:18px;flex:0 0 auto}

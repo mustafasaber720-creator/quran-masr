@@ -383,8 +383,8 @@ const ROW_ICON = {
   prayer: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.4 20V12a7.6 7.6 0 0 1 15.2 0v8\'/><path d=\'M3.4 20h17.2\'/><path d=\'M12 4.4V2.8\'/></svg>',
 };
 const HOME_ROWS = [
-  ['reciters', 'القراء', toAr(D.reciters.length) + ' قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
-  ['read', 'قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
+  ['reciters', 'المقرئون', toAr(D.reciters.length) + ' قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
+  ['read', 'القرآن الكريم — قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
   ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
   ['qisas', 'قصص الأنبياء', 'ابن كثير · قراءة وسماع'],
   ['sirah', 'السيرة النبوية', 'ابن هشام · قراءة وسماع'],
@@ -476,11 +476,15 @@ function bindRegionChips() {
 function recRow(r) {
   const m = r.moshaf[r.default];
   const initial = r.name.replace(/^(الشيخ|القارئ)\s+/, '').charAt(0);
+  /* الجنسية في تاب العرب بس، من الجدول اللي اتراجع: علامة هادية جنب الاسم،
+     ومصدرها الجدول مش حقل الدولة القديم، عشان مفيش معلومة غير مؤكدة تتعرض */
+  const arab = region === 'ar';
+  const nat = (arab && r.nat) ? ' <span class="rec-nat" data-no-i18n>' + r.nat + '</span>' : '';
   return '<a class="rec" href="#/r/' + r.id + '">' +
     '<span class="rec-badge">' + initial + '</span>' +
-    '<span class="rec-body"><span class="rec-name">' + r.name +
+    '<span class="rec-body"><span class="rec-name">' + r.name + nat +
     (r.deceased ? ' <span class="tag dead">رحمه الله</span>' : '') + '</span>' +
-    '<span class="rec-meta"><span>' + (r.country ? r.country + ' · ' : '') + m.name + '</span><span>' + toAr(m.surahs.length) + ' سورة</span></span></span>' +
+    '<span class="rec-meta"><span>' + ((!arab && r.country) ? r.country + ' · ' : '') + m.name + '</span><span>' + toAr(m.surahs.length) + ' سورة</span></span></span>' +
     '<span class="chev">‹</span></a>';
 }
 
