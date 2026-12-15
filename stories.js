@@ -38,7 +38,7 @@
       names: {}, groups: null,
       provAr: 'نص «السيرة النبوية» لابن هشام (ت ٢١٣هـ)، عن طبعة مصطفى السقا وإبراهيم الأبياري وعبد الحفيظ الشلبي، مصطفى البابي الحلبي، مصر، الطبعة الثانية ١٩٥٥م، من المكتبة الشاملة (كتاب ٢٣٨٣٣) عبر مدونة OpenITI. العناوين الفرعية بين الأقواس في السيرة من وضع محققي طبعة السقا، وقد حُذفت من نص التطبيق ومن السرد الصوتي، وبعضها ما زال مسموعًا في الفصول الواحد والأربعين الأولى لأنها سُجّلت قبل هذا القرار. ' + PROV_COMMON_AR + ' النص يُنقل كما طُبع، وفيه روايات ينبّه العلماء إلى ضعفها.',
       provEn: 'Text: "al-Sira al-Nabawiyya" by Ibn Hisham (d. 213 AH), from the edition of Mustafa al-Saqqa, Ibrahim al-Abyari and Abd al-Hafiz al-Shalabi (Mustafa al-Babi al-Halabi, Egypt, 2nd ed., 1955), Shamela book 23833, via the OpenITI corpus. The parenthetical sub-headings in the sirah are the editors\' own, from the al-Saqqa edition. They are omitted from this app\'s text and narration; some are still audible in the audio of the first forty-one chapters, which was narrated before this decision. ' + PROV_COMMON_EN + ' The text is passed on as printed and contains reports that scholars mark as weak.'
-    }
+    },
     sahaba: {
       key: 'sahaba', hash: '#/sahaba', title: 'سيرة الصحابة والتابعين', json: 'stories/sahaba.json',
       tag: 'sahaba-audio', relId: 483229119, parts: false,
