@@ -563,16 +563,10 @@
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
   }
 
-  /* ---------- أركان الإسلام ----------
-     النص عربي، والواجهة بلغة التطبيق. مفيش صوت لسه، فمفيش زرار سماع ولا تنزيل. */
-  async function loadArkan() {
-    if (ARKAN_DATA) return ARKAN_DATA;
-    const r = await fetch('./' + ARKAN.json);
-    if (!r.ok) throw new Error('load arkan');
-    ARKAN_DATA = await r.json();
-    return ARKAN_DATA;
-  }
-  /* أيقونة لكل ركن من نفس عائلة أيقونات القايمة */
+  /* ---------- أقسام الأركان ----------
+     أركان الإسلام، أحكام القراءة، أحكام الصلاة: نص عربي، وواجهة بلغة التطبيق.
+     الصوت من إصدار خاص بكل قسم على جيت هاب: 00.mp3 للمقدمة، وبعدها ملف لكل
+     رِكن بنفس ترتيبه في النص (01.mp3، 02.mp3 …). relId = 0 يعني مفيش صوت لسه. */
   const PILLAR_ICON = {
     shahada: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M12 2.6a1.6 1.6 0 0 1 1.6 1.6v6.2\'/><path d=\'M13.6 10.4h1.6a2.6 2.6 0 0 1 2.6 2.6v2.6a4 4 0 0 1-4 4h-3.6a4 4 0 0 1-4-4v-4.4a1.8 1.8 0 0 1 3.6 0v1.4\'/></svg>',
     salah: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'6.4\' r=\'2.2\'/><path d=\'M3.6 19.6h16.8\'/><path d=\'M7.2 19.6c0-3.9 2.1-6.6 4.8-6.6s4.8 2.7 4.8 6.6\'/></svg>',
@@ -580,144 +574,146 @@
     sawm: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M15.4 4.2a7.8 7.8 0 1 0 0 15.6 8.6 8.6 0 0 1 0-15.6z\'/><path d=\'M18.4 8.4l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z\'/></svg>',
     hajj: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.6 8.6 12 4.8l7.4 3.8v7.4L12 19.8 4.6 16z\'/><path d=\'M4.6 8.6 12 12.4l7.4-3.8\'/><path d=\'M12 12.4v7.4\'/></svg>',
   };
-  const AR = { key: 'arkan', hash: '#/arkan', title: 'أركان الإسلام', sub: 'خمسة أركان، كل ركن بادلته ومصادره' };
-
-  /* صوت القسم: مقدمة + ملف لكل ركن، من إصدار arkan-audio على جيت هاب.
-     00 المقدمة، 01 الشهادتان، 02 الصلاة، 03 الزكاة، 04 الصوم، 05 الحج. */
-  const ARK_AUDIO = {
-    tag: 'arkan-audio', relId: 483099644, intro: '00.mp3',
-    files: { shahada: '01.mp3', salah: '02.mp3', zakah: '03.mp3', sawm: '04.mp3', hajj: '05.mp3' }
-  };
-  const ARK_SEC = { key: 'arkan', tag: ARK_AUDIO.tag, title: ARK_AUDIO.title };
-  let ARK_AVAIL = null, ARK_LOADED = false;
-  const arkFileFor = key => (key === 'intro' ? ARK_AUDIO.intro : ARK_AUDIO.files[key]);
-  const arkId = f => 'arkan-' + f.replace(/\.mp3$/, '');
-  const arkUrl = f => BASE + ARK_AUDIO.tag + '/' + f;
-  const arkInfo = f => ({ ready: !!(ARK_AVAIL && ARK_AVAIL[f]), bytes: (ARK_AVAIL && ARK_AVAIL[f]) || 0 });
-  const arkSaved = f => { if (!NAT) return false; try { return !!NAT.path(arkId(f)); } catch (e) { return false; } };
-  async function loadArkanAvail(force) {
-    const k = 'stories-avail-arkan';
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { saved = null; }
-    if (saved && !ARK_AVAIL) ARK_AVAIL = saved.m;
-    if (!force && saved && Date.now() - saved.t < 20 * 60 * 1000) { ARK_LOADED = true; return ARK_AVAIL; }
-    try {
-      const m = {};
-      for (let page = 1; page <= 3; page++) {
-        const r = await fetch(API + ARK_AUDIO.relId + '/assets?per_page=100&page=' + page);
-        if (!r.ok) throw new Error('api ' + r.status);
-        const list = await r.json();
-        list.forEach(a => { if (/\.mp3$/.test(a.name) && a.state === 'uploaded') m[a.name] = a.size; });
-        if (list.length < 100) break;
-      }
-      ARK_AVAIL = m; ARK_LOADED = true;
-      try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), m: m })); } catch (e) { /* ignore */ }
-    } catch (e) {
-      if (!ARK_AVAIL) ARK_AVAIL = {};
+  /* أيقونة عامة لأي رِكن مالوش أيقونة خاصة: مصحف مفتوح */
+  const PILLAR_ICON_DEF = '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.6 5.4h5.6a1.8 1.8 0 0 1 1.8 1.8v11.4a1.8 1.8 0 0 0-1.8-1.8H4.6z\'/><path d=\'M19.4 5.4h-5.6A1.8 1.8 0 0 0 12 7.2v11.4a1.8 1.8 0 0 1 1.8-1.8h5.6z\'/></svg>';
+  const PILLARS = {
+    arkan: {
+      key: 'arkan', hash: '#/arkan', json: 'stories/arkan.json',
+      title: 'أركان الإسلام', sub: 'خمسة أركان، كل ركن بادلته ومصادره',
+      tag: 'arkan-audio', relId: 483099644,
+      files: { shahada: '01.mp3', salah: '02.mp3', zakah: '03.mp3', sawm: '04.mp3', hajj: '05.mp3' }
+    },
+    'ahkam-al-qiraah': {
+      key: 'ahkam-al-qiraah', hash: '#/ahkam-al-qiraah', json: 'stories/ahkam-al-qiraah.json',
+      title: 'أحكام القراءة', sub: 'أدب التلاوة ومخارج الحروف وأحكام التجويد، بأدلتها',
+      tag: 'ahkam-al-qiraah-audio', relId: 484061950,
+      files: { adab: '01.mp3', makharij: '02.mp3', 'nun-sakinah': '03.mp3', 'mim-sakinah': '04.mp3', mudud: '05.mp3', qalqalah: '06.mp3', tafkhim: '07.mp3', waqf: '08.mp3', kalimat: '09.mp3' }
+    },
+    'ahkam-al-salah': {
+      key: 'ahkam-al-salah', hash: '#/ahkam-al-salah', json: 'stories/ahkam-al-salah.json',
+      title: 'أحكام الصلاة', sub: 'شروطها وأركانها وواجباتها وسننها ومبطلاتها، بأدلتها',
+      tag: 'ahkam-al-salah-audio', relId: 484061969,
+      files: { tarif: '01.mp3', shurut: '02.mp3', arkan: '03.mp3', wajibat: '04.mp3', sunan: '05.mp3', mubtilat: '06.mp3', sahw: '07.mp3', adhan: '08.mp3', jamaah: '09.mp3', musafir: '10.mp3', khushu: '11.mp3' }
     }
-    return ARK_AVAIL;
+  };
+  const AR = PILLARS.arkan;
+  const PDATA = {};
+  const psec = key => PILLARS[key] || AR;
+  const pIntroFile = '00.mp3';
+  const pFileFor = (sec, key) => (key === 'intro' ? pIntroFile : (sec.files || {})[key]);
+  const pInfo = (sec, f) => { const av = AVAIL[sec.key] || {}; return { ready: !!av[f], bytes: av[f] || 0 }; };
+  const pSaved = (sec, f) => { if (!NAT) return false; try { return !!NAT.path(idOf(sec, f)); } catch (e) { return false; } };
+  const pAllFiles = sec => [pIntroFile].concat(Object.keys(sec.files || {}).map(k => sec.files[k]));
+  async function loadPillars(sec) {
+    if (PDATA[sec.key]) return PDATA[sec.key];
+    const r = await fetch('./' + sec.json);
+    if (!r.ok) throw new Error('load ' + sec.key);
+    PDATA[sec.key] = await r.json();
+    return PDATA[sec.key];
   }
-  /* نفس مشغّل الفصول: الجزء الأصلي لو موجود، وإلا العنصر الصوتي في الصفحة */
-  function playArkan(key, title) {
-    const f = arkFileFor(key);
-    if (!f || !arkInfo(f).ready) return;
-    A.prepStory('arkan:' + key);
-    const sources = sourcesFor(ARK_SEC, [f]);
+  /* نفس مشغّل الفصول: الملف المحمّل لو موجود، وإلا العنصر الصوتي في الصفحة */
+  function playPillar(sec, key, title) {
+    const f = pFileFor(sec, key);
+    if (!f || !pInfo(sec, f).ready) return;
+    A.prepStory(sec.key + ':' + key);
+    const sources = sourcesFor(sec, [f]);
     const titles = [title];
     playerEl.hidden = false;
     requestAnimationFrame(measureBottomPad);
     document.getElementById('pSurah').textContent = title;
-    document.getElementById('pReciter').textContent = AR.title + ' · سرد صوتي آلي';
+    document.getElementById('pReciter').textContent = sec.title + ' · سرد صوتي آلي';
     document.getElementById('pCur').textContent = '٠:٠٠';
     document.getElementById('pDur').textContent = '٠:٠٠';
     A.setPlayerState(sources[0].indexOf('http') === 0 ? 'بيتشغّل من النت' : 'محفوظ على تليفونك ✓');
-    const pb = document.getElementById('arkPlay') || document.getElementById('arkIntro');
+    const pb = document.getElementById('pillPlay') || document.getElementById('pillIntro');
     if (pb) pb.classList.add('on');
     if (NATIVE) {
       try {
-        window.MasrPlayer.playQueue(JSON.stringify(titles), JSON.stringify(sources), 0, AR.title);
+        window.MasrPlayer.playQueue(JSON.stringify(titles), JSON.stringify(sources), 0, sec.title);
         A.nativeStarted();
         return;
       } catch (e) { /* fall through to the page player */ }
     }
-    webQ = { files: [f], idx: 0, sec: ARK_SEC, ch: { order: key }, sources: sources, titles: titles };
+    webQ = { files: [f], idx: 0, sec: sec, ch: { order: key }, sources: sources, titles: titles };
     audio.src = sources[0];
     audio.play().catch(() => A.setPlayerState('دوس تشغيل ▶'));
   }
 
-
-  async function renderArkanList() {
+  async function renderPillarList(sec) {
     A.setView('stories');
-    shell(AR, '<div class="empty">' + t('بيحمّل…') + '</div>', '#/', t(AR.title), t(AR.sub));
+    shell(sec, '<div class="empty">' + t('بيحمّل…') + '</div>', '#/', t(sec.title), t(sec.sub));
     let d;
-    try { d = await loadArkan(); } catch (e) {
+    try { d = await loadPillars(sec); } catch (e) {
       document.querySelector('.empty').textContent = t('مش قادر يفتح النص. جرّب تاني.');
       return;
     }
-    if (location.hash.indexOf('#/arkan') !== 0) return;
-    await loadArkanAvail(false);
+    if (location.hash.indexOf(sec.hash) !== 0) return;
+    if (sec.relId) await loadAvail(sec, false);
     let html = '';
     /* مقدمة القسم بصوت، وتنزيل صوت القسم كله للاستماع بدون إنترنت */
-    const ai = arkInfo(ARK_AUDIO.intro);
+    const ai = pInfo(sec, pIntroFile);
     if (ai.ready) {
-      html += '<button class="playset' + (A.cur && A.cur.story === 'arkan:intro' ? ' on' : '') + '" id="arkIntro" type="button">' +
-        '<span class="ps-ico">▶</span><span>' + esc(t(AR.title)) + '</span></button>' +
-        '<p class="stnote">' + mb(ai.bytes) + ' · ' + esc(t(arkSaved(ARK_AUDIO.intro) ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>';
+      html += '<button class="playset' + (A.cur && A.cur.story === sec.key + ':intro' ? ' on' : '') + '" id="pillIntro" type="button">' +
+        '<span class="ps-ico">▶</span><span>' + esc(t(sec.title)) + '</span></button>' +
+        '<p class="stnote">' + mb(ai.bytes) + ' · ' + esc(t(pSaved(sec, pIntroFile) ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>';
     }
-    if (NAT) {
-      html += '<div class="rpline"><button class="rprev" id="arkDl" type="button">' + esc(t('نزّل الصوت')) + '</button>' +
-        '<span class="rp-note" id="arkDlState"></span></div>';
+    if (NAT && sec.relId) {
+      html += '<div class="rpline"><button class="rprev" id="pillDl" type="button">' + esc(t('نزّل الصوت')) + '</button>' +
+        '<span class="rp-note" id="pillDlState"></span></div>';
     }
     if (!langAr()) html += '<p class="stnote starlin">' + esc(t('نص الفصول عربي، زي ما كتبه ابن كثير وابن هشام. الترجمة للواجهة بس.')) + '</p>';
     html += '<div class="list">' + d.pillars.map(pl =>
-      '<a class="srow strow" href="' + AR.hash + '/' + pl.id + '">' +
-      '<span class="sicon">' + (PILLAR_ICON[pl.id] || '') + '</span>' +
+      '<a class="srow strow" href="' + sec.hash + '/' + pl.id + '">' +
+      '<span class="sicon">' + (PILLAR_ICON[pl.id] || PILLAR_ICON_DEF) + '</span>' +
       '<span class="sbody"><span class="sname">' + esc(t(pl.short_title)) + '</span>' +
       '<span class="smeta">' + esc(t(pl.summary)) + '</span></span>' +
       '<span class="chev">‹</span></a>').join('') + '</div>';
-    html += '<div class="stprov" data-no-i18n><b>' + esc(t('مصادر القسم')) + '</b><p>' +
-      esc(d.pillars[0].sources.map(x => x.title + ' — ' + x.author).join(' · ')) + '</p></div>';
-    shell(AR, html, '#/', t(AR.title), t(AR.sub));
-    const arkIntroBtn = document.getElementById('arkIntro');
-    if (arkIntroBtn) arkIntroBtn.addEventListener('click', () => playArkan('intro', t(AR.title)));
-    const arkDl = document.getElementById('arkDl');
-    if (arkDl) {
-      const allFiles = [ARK_AUDIO.intro].concat(Object.keys(ARK_AUDIO.files).map(k => ARK_AUDIO.files[k]));
-      const stateEl = document.getElementById('arkDlState');
+    const srcs = (d.pillars[0].sources || []);
+    if (srcs.length) {
+      html += '<div class="stprov" data-no-i18n><b>' + esc(t('مصادر القسم')) + '</b><p>' +
+        esc(srcs.map(x => x.title + ' — ' + x.author).join(' · ')) + '</p></div>';
+    }
+    shell(sec, html, '#/', t(sec.title), t(sec.sub));
+    const introBtn = document.getElementById('pillIntro');
+    if (introBtn) introBtn.addEventListener('click', () => playPillar(sec, 'intro', t(sec.title)));
+    const dlBtn = document.getElementById('pillDl');
+    if (dlBtn) {
+      const allFiles = pAllFiles(sec);
+      const stateEl = document.getElementById('pillDlState');
       const paintDl = () => {
         if (!stateEl) return;
-        const left = allFiles.filter(f => arkInfo(f).ready && !arkSaved(f));
-        const leftBytes = left.reduce((x, f) => x + arkInfo(f).bytes, 0);
-        if (!left.length) { stateEl.textContent = t('كل الصوت المسجّل محمّل ✓'); arkDl.disabled = true; }
-        else { stateEl.textContent = mb(leftBytes); arkDl.disabled = false; }
+        const left = allFiles.filter(f => pInfo(sec, f).ready && !pSaved(sec, f));
+        const leftBytes = left.reduce((x, f) => x + pInfo(sec, f).bytes, 0);
+        if (!left.length) { stateEl.textContent = t('كل الصوت المسجّل محمّل ✓'); dlBtn.disabled = true; }
+        else { stateEl.textContent = mb(leftBytes); dlBtn.disabled = false; }
         return left;
       };
       paintDl();
-      arkDl.addEventListener('click', () => {
-        const left = allFiles.filter(f => arkInfo(f).ready && !arkSaved(f));
+      dlBtn.addEventListener('click', () => {
+        const left = allFiles.filter(f => pInfo(sec, f).ready && !pSaved(sec, f));
         if (!left.length) return;
-        left.forEach(f => { try { NAT.download(arkId(f), arkUrl(f)); } catch (e) { /* ignore */ } });
-        arkDl.disabled = true;
+        left.forEach(f => { try { NAT.download(idOf(sec, f), urlOf(sec, f)); } catch (e) { /* ignore */ } });
+        dlBtn.disabled = true;
         if (stateEl) stateEl.textContent = t('بيتنزّل…');
         const t0 = Date.now();
         const iv = setInterval(() => {
           if (A.getView() !== 'stories' || Date.now() - t0 > 20 * 60 * 1000) { clearInterval(iv); return; }
-          if (!document.getElementById('arkDl')) { clearInterval(iv); return; }
-          if (allFiles.every(f => arkSaved(f))) { clearInterval(iv); paintDl(); }
+          if (!document.getElementById('pillDl')) { clearInterval(iv); return; }
+          if (allFiles.every(f => pSaved(sec, f))) { clearInterval(iv); paintDl(); }
         }, 1200);
       });
     }
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
   }
 
-  async function renderArkanPillar(id) {
+  async function renderPillar(sec, id) {
     A.setView('storychapter');
     A.hideTabbar();
     let d;
-    try { d = await loadArkan(); } catch (e) { location.hash = AR.hash; return; }
+    try { d = await loadPillars(sec); } catch (e) { location.hash = sec.hash; return; }
     const pl = d.pillars.find(x => x.id === id);
-    if (!pl) { location.hash = AR.hash; return; }
-    await loadArkanAvail(false);
+    if (!pl) { location.hash = sec.hash; return; }
+    if (sec.relId) await loadAvail(sec, false);
     const at = d.pillars.indexOf(pl);
     const prev = at > 0 ? d.pillars[at - 1] : null;
     const next = at + 1 < d.pillars.length ? d.pillars[at + 1] : null;
@@ -732,38 +728,40 @@
       return '<section class="ablk">' + (b.heading ? '<h3 class="ahead" data-no-i18n>' + esc(b.heading) + '</h3>' : '') +
         '<div class="stxt" dir="rtl" style="font-size:' + fontSize() + 'px"><p>' + esc(b.text) + '</p></div></section>';
     }).join('');
-    const pf = ARK_AUDIO.files[pl.id];
-    const pi = pf ? arkInfo(pf) : { ready: false };
-    const arkRow = pi.ready
-      ? '<button class="playset' + (A.cur && A.cur.story === 'arkan:' + pl.id ? ' on' : '') + '" id="arkPlay" type="button">' +
+    const pf = pFileFor(sec, pl.id);
+    const pi = pf ? pInfo(sec, pf) : { ready: false };
+    const pillRow = pi.ready
+      ? '<button class="playset' + (A.cur && A.cur.story === sec.key + ':' + pl.id ? ' on' : '') + '" id="pillPlay" type="button">' +
         '<span class="ps-ico">▶</span><span>' + esc(t(pl.short_title)) + '</span></button>' +
-        '<p class="stnote">' + mb(pi.bytes) + ' · ' + esc(t(arkSaved(pf) ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>'
+        '<p class="stnote">' + mb(pi.bytes) + ' · ' + esc(t(pSaved(sec, pf) ? 'محفوظ على تليفونك ✓' : 'بيتشغّل من النت')) + '</p>'
       : '';
-    shell(AR,
-      arkRow +
+    shell(sec,
+      pillRow +
       '<div class="stbar"><button class="chip" id="fsM" type="button" aria-label="تصغير الخط">أ−</button>' +
       '<button class="chip" id="fsP" type="button" aria-label="تكبير الخط">أ+</button></div>' +
       blocks +
       '<div class="stnav">' +
-      (prev ? '<a class="chip" href="' + AR.hash + '/' + prev.id + '">‹ ' + esc(t(prev.short_title)) + '</a>' : '<span></span>') +
-      (next ? '<a class="chip" href="' + AR.hash + '/' + next.id + '">' + esc(t(next.short_title)) + ' ›</a>' : '<span></span>') +
+      (prev ? '<a class="chip" href="' + sec.hash + '/' + prev.id + '">‹ ' + esc(t(prev.short_title)) + '</a>' : '<span></span>') +
+      (next ? '<a class="chip" href="' + sec.hash + '/' + next.id + '">' + esc(t(next.short_title)) + ' ›</a>' : '<span></span>') +
       '</div>',
-      AR.hash, t(pl.title), readLine(pl.word_count) + ' · ' + t(AR.title));
+      sec.hash, t(pl.title), readLine(pl.word_count) + ' · ' + t(sec.title));
     document.getElementById('fsM').addEventListener('click', () => { const v = Math.max(15, fontSize() - 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
     document.getElementById('fsP').addEventListener('click', () => { const v = Math.min(30, fontSize() + 2); setFont(v); app.querySelectorAll('.stxt').forEach(e => { e.style.fontSize = v + 'px'; }); });
-    const arkPlayBtn = document.getElementById('arkPlay');
-    if (arkPlayBtn) arkPlayBtn.addEventListener('click', () => playArkan(pl.id, t(pl.short_title)));
+    const playBtn = document.getElementById('pillPlay');
+    if (playBtn) playBtn.addEventListener('click', () => playPillar(sec, pl.id, t(pl.short_title)));
     if (window.MOSHAF_LANG && window.MOSHAF_LANG.pass) window.MOSHAF_LANG.pass(app);
   }
 
   /* ---------- router hook ---------- */
   window.StoriesUI = {
     SECTIONS: SEC,
-    routeArkan: function (rest) {
+    routePillars: function (key, rest) {
+      const sec = psec(key);
       if (posTimer) { window.removeEventListener('scroll', posTimer); posTimer = null; }
       stopPoll(); stopRowPoll();
-      if (rest) renderArkanPillar(rest); else renderArkanList();
+      if (rest) renderPillar(sec, rest); else renderPillarList(sec);
     },
+    routeArkan: function (rest) { window.StoriesUI.routePillars('arkan', rest); },
     route: function (key, rest) {
       const sec = SEC[key];
       if (!sec) return;
@@ -776,5 +774,5 @@
     }
   };
   /* app.js ran route() before this file loaded: run it again for a stories hash */
-  if (/^#\/(qisas|sirah)(?:\/|$)/.test(location.hash || '')) A.route();
+  if (/^#\/(qisas|sirah|arkan|ahkam-al-qiraah|ahkam-al-salah)(?:\/|$)/.test(location.hash || '')) A.route();
 })();

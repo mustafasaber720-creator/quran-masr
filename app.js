@@ -381,6 +381,8 @@ const ROW_ICON = {
   sahaba: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'7.6\' r=\'2.9\'/><path d=\'M6.4 20.2c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6\'/><path d=\'M3.5 13.4c.7-1.3 1.9-2 3.3-2\'/><path d=\'M20.5 13.4c-.7-1.3-1.9-2-3.3-2\'/></svg>',
   ahdath: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M12 3.4v2.2\'/><path d=\'M8.6 6.2h6.8\'/><path d=\'M9.4 9.6h5.2\'/><path d=\'M7.2 20.2h9.6\'/><path d=\'M12 6.2v14\'/><path d=\'M5.4 13.2h2.4\'/><path d=\'M16.2 13.2h2.4\'/></svg>',
   arkan: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M6.2 11.4a5.8 5.8 0 0 1 11.6 0\'/><path d=\'M3.8 20.2h16.4\'/><path d=\'M6.8 20.2v-6.2\'/><path d=\'M9.6 20.2v-8.4\'/><path d=\'M12 20.2v-9.2\'/><path d=\'M14.4 20.2v-8.4\'/><path d=\'M17.2 20.2v-6.2\'/></svg>',
+  'ahkam-al-qiraah': '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.6 5.4h5.6a1.8 1.8 0 0 1 1.8 1.8v11.4a1.8 1.8 0 0 0-1.8-1.8H4.6z\'/><path d=\'M19.4 5.4h-5.6A1.8 1.8 0 0 0 12 7.2v11.4a1.8 1.8 0 0 1 1.8-1.8h5.6z\'/></svg>',
+  'ahkam-al-salah': '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M5.2 20.2v-8.6a6.8 6.8 0 0 1 13.6 0v8.6\'/><path d=\'M4 20.2h16\'/><path d=\'M12 4.8V3\'/><path d=\'M9.4 12.4h5.2\'/></svg>',
   qibla: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'12\' r=\'8.4\'/><path d=\'M15.2 8.8l-1.9 4.7-4.7 1.9 1.9-4.7z\'/></svg>',
   prayer: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.4 20V12a7.6 7.6 0 0 1 15.2 0v8\'/><path d=\'M3.4 20h17.2\'/><path d=\'M12 4.4V2.8\'/></svg>',
 };
@@ -393,10 +395,12 @@ const HOME_ROWS = [
   ['sahaba', 'سيرة الصحابة والتابعين', 'الإصابة لابن حجر · قراءة وسماع'],
   ['ahdath', 'أحداث النهاية', 'أشراط الساعة وأهوال القيامة · قراءة'],
   ['arkan', 'أركان الإسلام', 'الشهادتان والصلاة والزكاة والصوم والحج، بادلتها'],
+  ['ahkam-al-qiraah', 'أحكام القراءة', 'أدب التلاوة ومخارج الحروف وأحكام التجويد، بأدلتها'],
+  ['ahkam-al-salah', 'أحكام الصلاة', 'شروطها وأركانها وواجباتها وسننها ومبطلاتها، بأدلتها'],
   ['qibla', 'القبلة', 'بوصلة على اتجاه الكعبة، ومسافتك منها'],
   ['prayer', 'الصلاة', 'المواقيت على موقعك، الأذان، وتنبيه الفجر']
 ];
-const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qisas: '#/qisas', sirah: '#/sirah', sahaba: '#/sahaba', ahdath: '#/ahdath', arkan: '#/arkan', qibla: '#/qibla', prayer: '#/prayer' };
+const TAB_HASH = { reciters: '#/reciters', read: '#/read', adhkar: '#/adhkar', qisas: '#/qisas', sirah: '#/sirah', sahaba: '#/sahaba', ahdath: '#/ahdath', arkan: '#/arkan', 'ahkam-al-qiraah': '#/ahkam-al-qiraah', 'ahkam-al-salah': '#/ahkam-al-salah', qibla: '#/qibla', prayer: '#/prayer' };
 const REGIONS = [['eg', 'مصر'], ['ar', 'العرب']].concat(HAS_MUALLEM ? [['muallem', 'المعلم']] : []);
 let tab = 'reciters';
 let region = 'eg';
@@ -2364,7 +2368,7 @@ function route() {
   const mcal = h.match(/^#\/calendar(?:$|\/)/);
   const msw = h.match(/^#\/salawat(?:$|\/)/);
   const mst = h.match(/^#\/(qisas|sirah|sahaba|ahdath)(?:\/(\d+|dl))?$/);
-  const mark = h.match(/^#\/arkan(?:\/([a-z-]+))?$/);
+  const mark = h.match(/^#\/(arkan|ahkam-al-qiraah|ahkam-al-salah)(?:\/([a-z-]+))?$/);
   const mhome = /^#\/(?:home)?$/.test(h);
   const mr = h.match(/^#\/r\/(\d+)(?:\/(\d+))?/);
   const ms = h.match(/^#\/s\/(\d+)/);
@@ -2375,7 +2379,7 @@ function route() {
   if (!mqib) stopCompass();
   /* leaving the prayer tab stops an adhan preview */
   if (!mpray) stopAdhanPreview();
-  if (mark && window.StoriesUI) window.StoriesUI.routeArkan(mark[1]);
+  if (mark && window.StoriesUI) window.StoriesUI.routePillars(mark[1], mark[2]);
   else if (mst && window.StoriesUI) window.StoriesUI.route(mst[1], mst[2]);
   else if (ma) renderAdhkarSet(ma[1]);
   else if (mpray) renderPrayer();
@@ -2517,8 +2521,8 @@ window.MasrNav = {
     h = h || '#/';
     if (/^#\/(qisas|sirah|sahaba|ahdath)\/\d+$/.test(h)) return h.replace(/\/\d+$/, '');
     if (/^#\/(qisas|sirah|sahaba|ahdath)\/dl$/.test(h)) return h.replace(/\/dl$/, '');
-    if (/^#\/arkan\/[a-z-]+$/.test(h)) return '#/arkan';
-    if (/^#\/(qisas|sirah|sahaba|ahdath|arkan)$/.test(h)) return '#/';
+    if (/^#\/(arkan|ahkam-al-qiraah|ahkam-al-salah)\/[a-z-]+$/.test(h)) return h.replace(/\/[a-z-]+$/, '');
+    if (/^#\/(qisas|sirah|sahaba|ahdath|arkan|ahkam-al-qiraah|ahkam-al-salah)$/.test(h)) return '#/';
     if (/^#\/r\/\d+/.test(h)) return '#/reciters';
     if (/^#\/a\//.test(h)) return '#/adhkar';
     if (/^#\/adhan/.test(h)) return '#/prayer';
