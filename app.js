@@ -432,7 +432,7 @@ const ROW_ICON = {
   prayer: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.4 20V12a7.6 7.6 0 0 1 15.2 0v8\'/><path d=\'M3.4 20h17.2\'/><path d=\'M12 4.4V2.8\'/></svg>',
 };
 const HOME_ROWS = [
-  ['reciters', 'المقرئون', toAr(D.reciters.length) + ' قارئًا مصريًا وعربيًا · مصاحف كاملة ١١٤ سورة'],
+  ['reciters', 'المقرئون', toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة ١١٤ سورة'],
   ['read', 'القرآن الكريم — قراءة', '١١٤ سورة بالرسم العثماني مع التفسير'],
   ['adhkar', 'أذكار', 'الصباح والمساء والنوم والاستيقاظ'],
   ['qisas', 'قصص الأنبياء', 'ابن كثير · قراءة وسماع'],
@@ -566,7 +566,7 @@ function storeFootHtml(rid) {
     '</div>';
 }
 
-/* the 95 reciters, with the مصر / العرب / المعلم split as chips inside the tab */
+/* الـ١٠٨ قارئ (٣٠ مصري + ٧٣ عربي + ٥ مصاحف معلّم)، والتقسيمة شرايح جوه التاب */
 function renderReciters() {
   view = 'reciters';
   tab = 'reciters';
