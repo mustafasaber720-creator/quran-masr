@@ -46,12 +46,14 @@
   .qrbox b{display:block;color:var(--ink);font-size:15.5px;margin:0 0 3px}
 
   .ded{margin:24px 0 0;color:var(--dim);font-size:14.5px;line-height:1.95}
+  .dlcount{margin:10px 0 0;text-align:center;color:var(--dim);font-size:13.5px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
 <main>
   <a class="btn" id="dl" href="https://github.com/mustafasaber720-creator/quran-masr/releases/download/v2.9.7/MASR-MOSHAF-2.9.7.apk" data-bytes="147488857" download>حمّل التطبيق</a>
   <p class="meta"><span id="dlMeta">الإصدار ٢.٩.١ · ١٤٠ ميجابايت</span> · أندرويد ٥ أو أحدث</p>
+  <p class="dlcount" id="dlCount" hidden></p>
 
   <div class="vidwrap">
     <video id="appvideo" controls playsinline preload="none" width="1080" height="1350"
@@ -91,6 +93,40 @@
       meta.textContent='الإصدار '+ar(String(j.tag_name).replace(/^v/,''))+' · '+mb(apk.size);
     })
     .catch(function(){ /* لو النت مقطوع، القيم اللي في الصفحة تفضل زي ما هي */ });
+
+  /* ---------- عدّاد التحميلات ----------
+     مجموع تحميلات ملفات الأبك في كل الإصدارات (ملفات الصوت مش داخلة). الرقم
+     بيتخزن ٦ ساعات عشان ما نضربش حد الـapi (٦٠ طلب في الساعة للـIP). ومابيظهرش
+     خالص لو أقل من MIN_DOWNLOADS: رقم صغير بيضر أكتر ما بيفيد. */
+  var MIN_DOWNLOADS = 500;
+  var CACHE_KEY = 'moshaf-dlcount', CACHE_MS = 6 * 60 * 60 * 1000;
+  var slot = document.getElementById('dlCount');
+  function paint(n) {
+    if (!slot || !(n > MIN_DOWNLOADS)) return;
+    var s = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u066C');
+    slot.textContent = 'اتحمّل ' + ar(s) + ' مرة';
+    slot.hidden = false;
+  }
+  try {
+    var hit = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (hit && typeof hit.n === 'number' && Date.now() - hit.t < CACHE_MS) {
+      paint(hit.n);
+    } else {
+      fetch('https://api.github.com/repos/mustafasaber720-creator/quran-masr/releases?per_page=100',
+            {headers: {'Accept': 'application/vnd.github+json'}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(list){
+          if (!list || !list.length) return;
+          var n = 0;
+          list.forEach(function(rel){
+            (rel.assets || []).forEach(function(x){ if (/\.apk$/i.test(x.name)) n += (+x.download_count || 0); });
+          });
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({t: Date.now(), n: n})); } catch (e) { /* ignore */ }
+          paint(n);
+        })
+        .catch(function(){ /* مفيش نت أو الـapi رفض: نسكت من غير أي رسالة */ });
+    }
+  } catch (e) { /* localStorage مقفول: نسكت */ }
 })();
 </script>
 </body>
