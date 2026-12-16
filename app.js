@@ -346,9 +346,54 @@ function closePlayer() {
   queue = [];
   qIdx = -1;
   document.querySelectorAll('.surah.playing').forEach(el => el.classList.remove('playing'));
+  syncMini();
 }
 
 document.getElementById('pClose').addEventListener('click', closePlayer);
+
+/* ---------- المشغّل المصغّر ----------
+   الشاشة الكبيرة بتتقفل بالرجوع أو بالسحب، والصوت بيفضل شغال: إما من خدمة
+   التشغيل الأصلية في التطبيق، أو من عنصر الصوت في الصفحة على الموقع. السطر
+   الصغير ده بيخلي التحكم في متناول اليد من غير ما يوقف حاجة. */
+const miniEl = document.getElementById('mini');
+function syncMini() {
+  if (!miniEl) return;
+  const active = !!cur || (typeof nativeActive !== 'undefined' && nativeActive);
+  const show = active && playerEl.hidden;
+  if (miniEl.hidden === show) {
+    miniEl.hidden = !show;
+    requestAnimationFrame(measureBottomPad);
+  }
+  if (!show) return;
+  const t = document.getElementById('pSurah'), r = document.getElementById('pReciter');
+  const ic = document.getElementById('miniIco');
+  if (t) document.getElementById('miniTitle').textContent = t.textContent || '';
+  if (r) document.getElementById('miniReciter').textContent = r.textContent || '';
+  if (ic) ic.innerHTML = document.getElementById('pPlay').innerHTML;
+}
+/* الرجوع بيصغّر المشغّل ومش بيوقف الصوت. الإيقاف الحقيقي هو زر الإغلاق ✕. */
+function hidePlayer() {
+  playerEl.hidden = true;
+  requestAnimationFrame(measureBottomPad);
+  syncMini();
+}
+if (miniEl) {
+  const openMini = document.getElementById('miniOpen');
+  if (openMini) openMini.addEventListener('click', () => {
+    playerEl.hidden = false;
+    requestAnimationFrame(measureBottomPad);
+    syncMini();
+  });
+  const togMini = document.getElementById('miniToggle');
+  if (togMini) togMini.addEventListener('click', () => { document.getElementById('pPlay').click(); });
+  try {
+    const mo = new MutationObserver(() => syncMini());
+    ['pSurah', 'pReciter', 'pPlay'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) mo.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  } catch (e) { /* ignore */ }
+}
 const seekEl = document.getElementById('pSeek');
 seekEl.addEventListener('input', () => {
   scrubbing = true;
@@ -428,7 +473,8 @@ function measureBottomPad() {
   const tb = document.getElementById('tabbar');
   const bar = (tb && !tb.hidden) ? tb.offsetHeight : 0;
   const pl = (playerEl && !playerEl.hidden) ? playerEl.offsetHeight : 0;
-  const pad = Math.max(bar, pl, 40) + 26;
+  const mn = (miniEl && !miniEl.hidden) ? miniEl.offsetHeight : 0;
+  const pad = Math.max(bar, pl, mn, 40) + 26;
   document.documentElement.style.setProperty('--bottom-pad', pad + 'px');
 }
 
@@ -2535,7 +2581,12 @@ window.MasrNav = {
     try {
       var wrap = document.getElementById('langWrap');
       if (wrap && wrap.parentNode) { wrap.parentNode.removeChild(wrap); return true; }
-      if (playerEl && !playerEl.hidden) { closePlayer(); return true; }
+      if (playerEl && !playerEl.hidden) {
+        hidePlayer();
+        var pt = window.MasrNav.parent(location.hash || '#/');
+        if (pt) location.hash = pt;
+        return true;
+      }
       var t = window.MasrNav.parent(location.hash || '#/');
       if (t) { location.hash = t; return true; }
       return false;
@@ -2553,7 +2604,7 @@ window.MasrApp = {
   getView() { return view; },
   setView(v) { view = v; currentRid = null; storeRid = null; },
   hideTabbar() { const tb = document.getElementById('tabbar'); if (tb) { tb.hidden = true; tb.innerHTML = ''; } },
-  toAr, measureBottomPad, stopSplashAudio, closePlayer, setPlayerState, route,
+  toAr, measureBottomPad, stopSplashAudio, closePlayer, hidePlayer, syncMini, setPlayerState, route,
   prepStory(key) {
     stopSplashAudio();
     try { stopAdhkar(); } catch (e) { /* ignore */ }

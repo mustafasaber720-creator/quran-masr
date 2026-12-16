@@ -676,3 +676,19 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   background:radial-gradient(120% 120% at 30% 20%, rgba(214,178,110,.16), rgba(214,178,110,.03));
 }
 .sicon svg{width:22px;height:22px;display:block}
+
+/* ---------- المشغّل المصغّر: يفضل تحت لما تقفل الشاشة الكبيرة والصوت شغال ---------- */
+.mini{position:fixed;inset-inline:0;bottom:0;z-index:58;display:flex;align-items:center;gap:10px;
+  background:#101014;border-top:1px solid #2b3b33;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  max-width:620px;margin:0 auto;box-shadow:0 -10px 26px rgba(0,0,0,.45)}
+.mini-main{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 2px;
+  color:inherit;text-align:start;font:inherit;min-width:0}
+.mini-dot{width:8px;height:8px;border-radius:50%;background:var(--gold2,#e5c96b);flex:0 0 auto}
+.mini-meta{min-width:0;display:block}
+.mini-t{display:block;font-size:13.5px;font-weight:600;color:var(--gold2,#e5c96b);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-r{display:block;font-size:11px;color:var(--dim,#98a29c);margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-btn{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid #2b3b33;
+  background:#161a17;color:var(--gold2,#e5c96b);display:grid;place-items:center;font-size:13px;line-height:1}
