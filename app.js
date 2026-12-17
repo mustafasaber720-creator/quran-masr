@@ -1176,14 +1176,62 @@ function bindFajrReminder() {
   if (pv) pv.addEventListener('click', playFajrClip);
 }
 /* دليل مرئي: الوقت اللي النظام نفسه شايفه لمنبه الأذان الجاي */
+function minAr(n) {
+  const v = Math.abs(Math.round(n));
+  if (v === 1) return 'دقيقة';
+  if (v === 2) return 'دقيقتين';
+  if (v >= 3 && v <= 10) return toAr(String(v)) + ' دقايق';
+  return toAr(String(v)) + ' دقيقة';
+}
+function clockOfMs(ms) {
+  const d = new Date(ms);
+  return clockAr(d.getHours() * 60 + d.getMinutes());
+}
+/* تشخيص الأذان: التطبيق بيسجل كل أذان رنّ (المجدول جنب الفعلي)،
+   والسطور دي بتعرض آخر ٥ فروق وحالة استثناء البطارية. ملفات مفيها تخمين. */
+function prayerDiagHtml() {
+  const api = window.MasrPlayer;
+  if (!api) return '';
+  let rows = [];
+  if (typeof api.prayerLog === 'function') {
+    try { rows = JSON.parse(api.prayerLog() || '[]') || []; } catch (e) { rows = []; }
+  }
+  let exempt = true;
+  if (typeof api.batteryExempt === 'function') {
+    try { exempt = api.batteryExempt(); } catch (e) { exempt = true; }
+  }
+  const last = rows.slice(0, 5);
+  const lines = last.map(r => {
+    const d = Math.round(((r.act || 0) - (r.sch || 0)) / 60000);
+    let state;
+    if (!r.sch) state = 'اتسجل من غير وقت مجدول';
+    else if (Math.abs(d) <= 1) state = 'في معاده';
+    else if (d > 0) state = 'اتأخر ' + minAr(d);
+    else state = 'اتقدّم ' + minAr(d);
+    const bad = !!r.sch && Math.abs(d) > 1;
+    return '<div class="diagrow"><span class="dname">' + prayerName(r.key) + '</span>' +
+      '<span class="dtime">' + (r.sch ? clockOfMs(r.sch) : '—') + ' ← ' + clockOfMs(r.act) + '</span>' +
+      '<span class="dval' + (bad ? ' bad' : ' ok') + '">' + state + '</span></div>';
+  }).join('');
+  return '<div class="sect diag"><h3 class="sect-t">تشخيص الأذان</h3>' +
+    '<div class="diagrow"><span class="dname">استثناء البطارية</span>' +
+    '<span class="dval ' + (exempt ? 'ok' : 'bad') + '">' + (exempt ? 'ممنوح' : 'مش ممنوح') + '</span></div>' +
+    (lines ? '<p class="sect-s">المجدول ← الرنين الفعلي — آخر ' + toAr(String(last.length)) + ' أذانات</p>' + lines
+           : '<p class="sect-s">لسه مفيش أذان اتسجل على الجهاز. أول ما أذان يرنّ، الفرق بين المجدول والفعلي هيظهر هنا.') +
+    '</div>';
+}
 function prayerAlarmHtml() {
   const api = window.MasrPlayer;
-  if (!api || typeof api.nextAlarmClock !== 'function') return '';
-  let ms = 0;
-  try { ms = api.nextAlarmClock(); } catch (e) { ms = 0; }
-  if (!ms || ms < Date.now()) return '';
-  const d = new Date(ms);
-  return '<p class="stnote" id="alarmProof">المنبه متظبط الساعة ' + clockAr(d.getHours() * 60 + d.getMinutes()) + '</p>';
+  if (!api) return '';
+  let out = '';
+  if (typeof api.nextAlarmClock === 'function') {
+    let ms = 0;
+    try { ms = api.nextAlarmClock(); } catch (e) { ms = 0; }
+    if (ms && ms >= Date.now()) {
+      out = '<p class="stnote" id="alarmProof">المنبه متظبط الساعة ' + clockOfMs(ms) + '</p>';
+    }
+  }
+  return out + prayerDiagHtml();
 }
 /* استثناء تحسين البطارية: من غيره أوبو وشاومي بيوقفوا التطبيق في الخلفية */
 function batteryCardHtml() {

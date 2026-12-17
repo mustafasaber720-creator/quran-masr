@@ -737,3 +737,14 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .updbar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:0 0 10px}
 .updbar span{display:block;height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--gold2));transition:width .3s ease}
 .updtip{font-size:12px;line-height:1.8;color:var(--gold-dim);margin:11px 0 0}
+
+/* تشخيص الأذان: المجدول جنب الرنين الفعلي، وحالة استثناء البطارية */
+.diag{margin:14px 0 0}
+.diagrow{display:flex;align-items:center;gap:10px;justify-content:space-between;
+  border:1px solid var(--line);background:var(--card);border-radius:12px;
+  padding:10px 13px;margin:0 0 7px;font-size:13.5px}
+.diagrow .dname{color:var(--ink);font-weight:600;flex:0 0 auto}
+.diagrow .dtime{color:var(--dim);font-size:12.5px;flex:1;text-align:center;font-variant-numeric:tabular-nums}
+.diagrow .dval{flex:0 0 auto;font-size:12.5px}
+.diagrow .dval.ok{color:var(--ok)}
+.diagrow .dval.bad{color:#e2a06a}
