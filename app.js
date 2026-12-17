@@ -1231,7 +1231,7 @@ function renderPrayer() {
     fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
-    '<p class="foot">المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان: ' + toAr(String(ADHAN.length)) + ' تسجيلًا — ' + toAr(String(ADHAN.length - 1)) + ' من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a>، وأذان ناصر القطامي بعته هو. الكل بدون تعديل.</p>';
+    '<p class="foot"><span data-no-i18n>الحساب: الفجر ١٩٫٥° · العشاء ١٧٫٥° · العصر على ظل مرة واحدة (مذهب الجمهور) — زي الهيئة المصرية العامة للمساحة.</span><br>المواقيت محسوبة على الجهاز بلا إنترنت، وبتتحدّث كل يوم.<br>الأذان: ' + toAr(String(ADHAN.length)) + ' تسجيلًا — ' + toAr(String(ADHAN.length - 1)) + ' من <a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام · IslamHouse</a>، وأذان ناصر القطامي بعته هو. الكل بدون تعديل.</p>';
   app.querySelectorAll('.psw[data-k]').forEach(b => b.addEventListener('click', () => {
     const c = prayerCfg();
     c.on[b.dataset.k] = !c.on[b.dataset.k];
