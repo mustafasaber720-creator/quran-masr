@@ -678,6 +678,9 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .sicon svg{width:22px;height:22px;display:block}
 
 /* ---------- المشغّل المصغّر: يفضل تحت لما تقفل الشاشة الكبيرة والصوت شغال ---------- */
+/* hidden لازم يخفي فعلاً: قاعدة .mini بتحدد display فكانت بتتغلب على الخاصية،
+   فالشريط المصغّر كان ظاهر فاضي (— — وزرار تشغيل) في كل الشاشات. */
+.mini[hidden]{display:none}
 .mini{position:fixed;inset-inline:0;bottom:0;z-index:58;display:flex;align-items:center;gap:10px;
   background:#101014;border-top:1px solid #2b3b33;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom));
