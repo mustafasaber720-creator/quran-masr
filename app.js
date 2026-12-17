@@ -1189,9 +1189,16 @@ function clockOfMs(ms) {
 }
 /* تشخيص الأذان: التطبيق بيسجل كل أذان رنّ (المجدول جنب الفعلي)،
    والسطور دي بتعرض آخر ٥ فروق وحالة استثناء البطارية. ملفات مفيها تخمين. */
+let diagTimer = 0;
+/* قسم التشخيص: بيقول بالأرقام إيه اللي مظبوط فعلًا على الجهاز — الصلاحيات، عدد
+   الإنذارات المظبوطة، أقرب منبه عند النظام نفسه، وآخر أذانات رنّت أو ماجتش.
+   وزرار «جرّب الأذان دلوقتي» بيظبط منبه حقيقي بعد دقيقتين بنفس مسار أذان الصلاة،
+   عشان نعرف النتيجة في دقيقتين بدل ما نستنى صلاة. */
 function prayerDiagHtml() {
   const api = window.MasrPlayer;
   if (!api) return '';
+  let st = {};
+  try { st = JSON.parse(api.prayerState ? (api.prayerState() || '{}') : '{}') || {}; } catch (e) { st = {}; }
   let rows = [];
   if (typeof api.prayerLog === 'function') {
     try { rows = JSON.parse(api.prayerLog() || '[]') || []; } catch (e) { rows = []; }
@@ -1200,25 +1207,75 @@ function prayerDiagHtml() {
   if (typeof api.batteryExempt === 'function') {
     try { exempt = api.batteryExempt(); } catch (e) { exempt = true; }
   }
-  const last = rows.slice(0, 5);
-  const lines = last.map(r => {
-    const d = Math.round(((r.act || 0) - (r.sch || 0)) / 60000);
-    let state;
-    if (!r.sch) state = 'اتسجل من غير وقت مجدول';
-    else if (Math.abs(d) <= 1) state = 'في معاده';
-    else if (d > 0) state = 'اتأخر ' + minAr(d);
-    else state = 'اتقدّم ' + minAr(d);
-    const bad = !!r.sch && Math.abs(d) > 1;
-    return '<div class="diagrow"><span class="dname">' + prayerName(r.key) + '</span>' +
-      '<span class="dtime">' + (r.sch ? clockOfMs(r.sch) : '—') + ' ← ' + clockOfMs(r.act) + '</span>' +
+  const hasNext = typeof api.nextAlarmClock === 'function';
+  let sysNext = 0;
+  if (hasNext) { try { sysNext = api.nextAlarmClock(); } catch (e) { sysNext = 0; } }
+
+  const line = (name, val, ok) => '<div class="diagrow"><span class="dname">' + name + '</span>' +
+    '<span class="dval ' + (ok ? 'ok' : 'bad') + '">' + val + '</span></div>';
+
+  let head = '';
+  head += line('المنبهات الدقيقة', st.exact === false ? 'مش مسموح' : 'مسموح', st.exact !== false);
+  if (st.exact === false && typeof api.openExactAlarmSettings === 'function') {
+    head += '<div class="rpline"><button class="rprev" id="diagExact" type="button">اسمح بالمنبهات الدقيقة</button></div>';
+  }
+  head += line('الإشعارات', st.notifications === false ? 'مقفولة' : 'مفتوحة', st.notifications !== false);
+  head += line('استثناء البطارية', exempt ? 'ممنوح' : 'مش ممنوح', exempt);
+  if (st.dnd && st.dnd !== 'granted') {
+    head += '<div class="diagrow"><span class="dname">عدم الإزعاج</span>' +
+      '<span class="dval bad">' + (st.dnd === 'denied' ? 'مش مسموح' : 'مش معروف') + '</span></div>';
+  }
+  head += line('الجدول', st.schedule ? 'متسجل' : 'مش متسجل', !!st.schedule);
+  const armed = Number(st.armed || 0);
+  head += line('إنذارات مظبوطة', armed ? toAr(String(armed)) + (st.armedNext ? ' · أقربها ' + clockOfMs(st.armedNext) : '') : 'ولا واحد', armed > 0);
+  head += line('أقرب منبه عند النظام', sysNext ? clockOfMs(sysNext) : 'مفيش', !!sysNext);
+
+  const ticks = rows.filter(r => r && r.kind === 'next').slice(0, 1);
+  const fires = rows.filter(r => r && r.kind !== 'next').slice(0, 5);
+  const lines = fires.map(r => {
+    const sch = Number(r.sch || 0), act = Number(r.act || 0);
+    let state, bad = false;
+    if (r.kind === 'missed') { state = 'ما رنّش'; bad = true; }
+    else if (!act) { state = 'مستني'; }
+    else if (!sch) { state = 'اتسجل من غير وقت مجدول'; }
+    else {
+      const d = Math.round((act - sch) / 60000);
+      if (Math.abs(d) <= 1) state = 'في معاده';
+      else if (d > 0) { state = 'اتأخر ' + minAr(d); bad = Math.abs(d) > 1; }
+      else { state = 'اتقدّم ' + minAr(-d); bad = true; }
+    }
+    const nm = r.k === 'test' ? 'تجربة' : prayerName(r.k);
+    return '<div class="diagrow"><span class="dname">' + nm + '</span>' +
+      '<span class="dtime">' + (sch ? clockOfMs(sch) : '—') + (act ? ' ← ' + clockOfMs(act) : '') + '</span>' +
       '<span class="dval' + (bad ? ' bad' : ' ok') + '">' + state + '</span></div>';
   }).join('');
-  return '<div class="sect diag"><h3 class="sect-t">تشخيص الأذان</h3>' +
-    '<div class="diagrow"><span class="dname">استثناء البطارية</span>' +
-    '<span class="dval ' + (exempt ? 'ok' : 'bad') + '">' + (exempt ? 'ممنوح' : 'مش ممنوح') + '</span></div>' +
-    (lines ? '<p class="sect-s">المجدول ← الرنين الفعلي — آخر ' + toAr(String(last.length)) + ' أذانات</p>' + lines
-           : '<p class="sect-s">لسه مفيش أذان اتسجل على الجهاز. أول ما أذان يرنّ، الفرق بين المجدول والفعلي هيظهر هنا.') +
+
+  const tickLine = ticks.length
+    ? '<p class="sect-s">آخر تنبيه «الصلاة الجاية» وصل ' + clockOfMs(Number(ticks[0].act || 0)) + ' (المجدول ' + clockOfMs(Number(ticks[0].sch || 0)) + ')</p>'
+    : '';
+
+  return '<div class="sect diag"><h3 class="sect-t">تشخيص الأذان</h3>' + head +
+    '<div class="rpline"><button class="rprev" id="diagTest" type="button">جرّب الأذان دلوقتي</button></div>' +
+    '<p class="sect-s" id="diagTestNote">بيظبط منبه حقيقي بعد دقيقتين بنفس مسار أذان الصلاة، ويسجّل النتيجة هنا.</p>' +
+    (tickLine || '') +
+    (lines ? '<p class="sect-s">المجدول ← الرنين الفعلي — آخر ' + toAr(String(fires.length)) + '</p>' + lines
+           : '<p class="sect-s">مفيش أي صف لسه. جرّب الزرار فوق، أو استنى صلاة: لو عدّت من غير رنين هيتسجل هنا «ما رنّش».</p>') +
     '</div>';
+}
+function diagTestAdhan() {
+  const api = window.MasrPlayer;
+  if (!api || typeof api.testAdhanNow !== 'function') return;
+  let at = 0;
+  try { at = api.testAdhanNow(); } catch (e) { at = 0; }
+  const box = document.getElementById('diagTestNote');
+  if (box) {
+    if (at) { box.textContent = 'اتظبط على ' + clockOfMs(at) + ' — استنى دقيقتين وهيرنّ، والنتيجة هتتكتب هنا لوحدها.'; box.className = 'sect-s'; }
+    else { box.textContent = 'ماعرفتش أظبط منبه التجربة — ده نفسه سبب مهم، قولّي عليه.'; box.className = 'sect-s bad'; }
+  }
+  if (at) {
+    clearTimeout(diagTimer);
+    diagTimer = setTimeout(() => { if (view === 'prayer') renderPrayer(); }, 135000);
+  }
 }
 function prayerAlarmHtml() {
   const api = window.MasrPlayer;
@@ -1233,7 +1290,6 @@ function prayerAlarmHtml() {
   }
   return out + prayerDiagHtml();
 }
-/* استثناء تحسين البطارية: من غيره أوبو وشاومي بيوقفوا التطبيق في الخلفية */
 function batteryCardHtml() {
   const api = window.MasrPlayer;
   if (!api || typeof api.batteryExempt !== 'function') return '';
@@ -1289,6 +1345,12 @@ function renderPrayer() {
   const batGo = document.getElementById('batGo');
   if (batGo) batGo.addEventListener('click', () => {
     try { window.MasrPlayer.requestBatteryExemption(); } catch (e) { /* ignore */ }
+  });
+  const diagTest = document.getElementById('diagTest');
+  if (diagTest) diagTest.addEventListener('click', diagTestAdhan);
+  const diagExact = document.getElementById('diagExact');
+  if (diagExact) diagExact.addEventListener('click', () => {
+    try { window.MasrPlayer.openExactAlarmSettings(); } catch (e) { /* ignore */ }
   });
   bindFajrReminder();
   bindAdhanRows();
