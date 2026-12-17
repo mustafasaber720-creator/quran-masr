@@ -1099,7 +1099,8 @@ function prayerName(k) {
 function prayerPayload() {
   const cfg = prayerCfg();
   const days = [];
-  for (let i = 0; i < 3; i++) {
+  /* سبعة أيام: لو اليوم اللي فيه الريفريش اتأخر أو التطبيق اتقفل، الجدول مايفضاش */
+  for (let i = 0; i < 7; i++) {
     const d = new Date();
     d.setDate(d.getDate() + i);
     const t = timesFor(d, cfg.lat, cfg.lon);
@@ -1171,6 +1172,28 @@ function bindFajrReminder() {
   const pv = document.getElementById('frPrev');
   if (pv) pv.addEventListener('click', playFajrClip);
 }
+/* دليل مرئي: الوقت اللي النظام نفسه شايفه لمنبه الأذان الجاي */
+function prayerAlarmHtml() {
+  const api = window.MasrPlayer;
+  if (!api || typeof api.nextAlarmClock !== 'function') return '';
+  let ms = 0;
+  try { ms = api.nextAlarmClock(); } catch (e) { ms = 0; }
+  if (!ms || ms < Date.now()) return '';
+  const d = new Date(ms);
+  return '<p class="stnote" id="alarmProof">المنبه متظبط الساعة ' + clockAr(d.getHours() * 60 + d.getMinutes()) + '</p>';
+}
+/* استثناء تحسين البطارية: من غيره أوبو وشاومي بيوقفوا التطبيق في الخلفية */
+function batteryCardHtml() {
+  const api = window.MasrPlayer;
+  if (!api || typeof api.batteryExempt !== 'function') return '';
+  let ok = true;
+  try { ok = api.batteryExempt(); } catch (e) { ok = true; }
+  if (ok) return '';
+  return '<div class="sect"><h3 class="sect-t">خلّي الأذان ميجيش متأخر</h3>' +
+    '<p class="sect-s">أندرويد بيوقف التطبيقات في الخلفية على بعض الأجهزة (أوبو، شاومي، فيفو)، وساعتها الأذان يتأخر. اسمح للتطبيق يشتغل في الخلفية:</p>' +
+    '<div class="rpline"><button class="rprev" id="batGo" type="button">اسمح بالعمل في الخلفية</button></div>' +
+    '<p class="sect-s">ولو جهازك أوبو (ColorOS): الإعدادات › استهلاك البطارية › اسمح للتطبيق بالعمل في الخلفية، وشغّل «Autostart» من نفس الشاشة.</p></div>';
+}
 function renderPrayer() {
   view = 'prayer';
   tab = 'prayer';
@@ -1196,10 +1219,12 @@ function renderPrayer() {
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
     '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
+    prayerAlarmHtml() +
     '<div class="list plist">' + rows + '</div>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
     '<a class="prow link" id="salawatRow" href="#/salawat"><span class="pname">الصلاة على النبي</span>' +
     '<span class="ptime small">' + (salawatOn() ? 'تذكير كل ربع ساعة' : 'متوقف') + '</span><span class="chev">‹</span></a>' +
+    batteryCardHtml() +
     fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
@@ -1210,6 +1235,10 @@ function renderPrayer() {
     savePrayerCfg(c);
     b.classList.toggle('on', c.on[b.dataset.k]);
   }));
+  const batGo = document.getElementById('batGo');
+  if (batGo) batGo.addEventListener('click', () => {
+    try { window.MasrPlayer.requestBatteryExemption(); } catch (e) { /* ignore */ }
+  });
   bindFajrReminder();
   bindAdhanRows();
   paintTabbar();
