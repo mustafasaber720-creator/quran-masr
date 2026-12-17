@@ -430,6 +430,7 @@ const ROW_ICON = {
   'ahkam-al-salah': '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M5.2 20.2v-8.6a6.8 6.8 0 0 1 13.6 0v8.6\'/><path d=\'M4 20.2h16\'/><path d=\'M12 4.8V3\'/><path d=\'M9.4 12.4h5.2\'/></svg>',
   qibla: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx=\'12\' cy=\'12\' r=\'8.4\'/><path d=\'M15.2 8.8l-1.9 4.7-4.7 1.9 1.9-4.7z\'/></svg>',
   prayer: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M4.4 20V12a7.6 7.6 0 0 1 15.2 0v8\'/><path d=\'M3.4 20h17.2\'/><path d=\'M12 4.4V2.8\'/></svg>',
+  update: '<svg viewBox=\'0 0 24 24\' stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d=\'M12 4.4v9.8\'/><path d=\'M8.2 10.6L12 14.4l3.8-3.8\'/><path d=\'M4.6 16.4v2.2a1.6 1.6 0 0 0 1.6 1.6h11.6a1.6 1.6 0 0 0 1.6-1.6v-2.2\'/></svg>',
 };
 const HOME_ROWS = [
   ['reciters', 'المقرئون', toAr(D.reciters.length) + ' قارئًا · مصاحف كاملة ١١٤ سورة'],
@@ -489,7 +490,7 @@ function paintTabbar() {
 function backBtn() { return '<button class="back" id="back" aria-label="رجوع">→</button>'; }
 
 /* the five sections, so the delegated #back handler knows which screens own an arrow */
-const SECTION_VIEWS = ['reciters', 'readlist', 'adhkar', 'stories', 'qibla', 'prayer'];
+const SECTION_VIEWS = ['reciters', 'readlist', 'adhkar', 'stories', 'qibla', 'prayer', 'update'];
 
 function renderHome() {
   view = 'home';
@@ -500,16 +501,18 @@ function renderHome() {
     '<span class="sicon">' + (ROW_ICON[r[0]] || '') + '</span>' +
     '<span class="sbody"><span class="sname">' + r[1] + '</span>' +
     '<span class="smeta">' + r[2] + '</span></span>' +
-    '<span class="chev">‹</span></a>').join('');
+    '<span class="chev">‹</span></a>').join('') + (UPD ? updRowHtml() : '');
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
     '<p class="brand-sub">اختار القسم اللي عايزه</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
+    '<div id="updSlot"></div>' +
     '<div class="list">' + rows + '</div>' +
     '<p class="ded"><span>صدقة جارية على روح أبي وأموات المسلمين جميعًا.</span><span>ما تنسوناش بدعوة حلوة منكم</span></p>' +
     '<p class="foot">الصوت من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> و<a href="https://www.islamhouse.com/" target="_blank" rel="noopener">دار الإسلام</a><br>' +
     'النص العثماني من <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil</a> · التفسير الميسر من مجمع الملك فهد</p>';
   paintTabbar();
+  updFill();
 }
 
 /* the reciters tab keeps the مصر / العرب / المعلم split, as chips inside it */
@@ -2429,6 +2432,207 @@ document.addEventListener('click', ev => {
   else if (ev.target.closest('#back') && SECTION_VIEWS.indexOf(view) >= 0) location.hash = '#/';
 });
 
+/* ---------------- تحديث التطبيق (جوه التطبيق بس) ----------------
+   الصفحة مش بتنزّل حاجة بنفسها: الجسر الأصلي هو اللي بيسأل صفحة الإصدارات على
+   GitHub، بينزّل الـAPK، ويسلّمه لمثبّت أندرويد بعد ما يتأكد إنه موقّع بنفس
+   مفتاح التطبيق. على الموقع مفيش جسر، فالبانر وسطر التحديث مش بيظهروا خالص. */
+const UPD = (window.MasrUpdate && typeof window.MasrUpdate.check === 'function') ? window.MasrUpdate : null;
+const UPD_SEEN = 'quran-upd-seen';
+let updSt = null, updTimer = null, updChecked = false, updPermShown = false;
+
+function updVer(v) { return String(v || '').replace(/^v/i, ''); }
+function updRead() {
+  if (!UPD) return null;
+  try { return JSON.parse(UPD.state() || '{}'); } catch (e) { return null; }
+}
+function updSeen() { try { return localStorage.getItem(UPD_SEEN) || ''; } catch (e) { return ''; } }
+function updMarkSeen() {
+  try { if (updSt && updSt.latest) localStorage.setItem(UPD_SEEN, updVer(updSt.latest)); } catch (e) { /* ignore */ }
+}
+function updStart() {
+  if (!UPD || updChecked) return;
+  updChecked = true;
+  try { UPD.check(); } catch (e) { return; }
+  updPoll();
+}
+function updRecheck() {
+  if (!UPD) return;
+  updChecked = true;
+  updSt = null;
+  updPermShown = false;
+  try { UPD.check(); } catch (e) { return; }
+  updPoll();
+}
+function updPoll() {
+  if (updTimer) return;
+  updTimer = setInterval(() => {
+    const st = updRead();
+    if (!st || !st.phase) return;
+    updSt = st;
+    if (st.phase === 'checking' || st.phase === 'downloading') { updFill(); return; }
+    clearInterval(updTimer); updTimer = null;
+    updFill();
+  }, 500);
+}
+function updPct() {
+  const s = updSt || {};
+  if (!s.size) return 0;
+  return Math.max(0, Math.min(100, Math.floor((s.done || 0) * 100 / s.size)));
+}
+function updNotesHtml(txt) {
+  const lines = String(txt || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) return '';
+  const out = lines.map(l => {
+    const clean = l.replace(/\*\*/g, '').replace(/^[-*•]\s+/, '').replace(/^#+\s*/, '');
+    if (/^[-*•]\s+/.test(l) || /^\*\s+/.test(l)) return '<div class="updli">• ' + qesc(clean) + '</div>';
+    if (/^#+\s*/.test(l)) return '<div class="updh">' + qesc(clean) + '</div>';
+    return '<div class="updp">' + qesc(clean) + '</div>';
+  }).join('');
+  return '<div class="updnotes">' + out + '</div>';
+}
+/* البانر: مرة واحدة لكل إصدار عند الفتح. «لاقًا» بيقفله لهذا الإصدار بس،
+   وسطر التحديث في القايمة بيفضل ظاهر عشان يقدر يحدّث في أي وقت. */
+function updBannerHtml() {
+  if (!UPD || !updSt) return '';
+  const p = updSt.phase;
+  if (p !== 'ready' && p !== 'downloading' && p !== 'downloaded') return '';
+  const v = updVer(updSt.latest);
+  if (p === 'ready' && updSeen() === v) return '';
+  let sub;
+  if (p === 'ready') sub = fmtBytes(updSt.size) + ' · نزّله وثبّته من هنا، من غير ما تفتح المتصفح';
+  else if (p === 'downloading') sub = 'بينزّل… ' + toAr(String(updPct())) + '٪';
+  else sub = 'التحديث جاهز على تليفونك، فاضل التثبيت';
+  return '<div class="updb" data-no-i18n>' +
+    '<div class="updb-h"><span class="updb-t">إصدار جديد ' + toAr(v) + '</span>' +
+    '<span class="updb-p">' + sub + '</span></div>' +
+    '<div class="updb-a">' +
+    '<button class="updb-go" id="updGo" type="button">' + (p === 'ready' ? 'تحديث الآن' : 'افتح شاشة التحديث') + '</button>' +
+    (p === 'ready' ? '<button class="updb-later" id="updLater" type="button">لاحقًا</button>' : '') +
+    '</div></div>';
+}
+function updCurrent() {
+  try { return (UPD && UPD.current) ? UPD.current() : ''; } catch (e) { return ''; }
+}
+function updRowMeta() {
+  let meta = 'الإصدار ' + toAr(updVer((updSt && updSt.current) || updCurrent()) || '—');
+  if (updSt && updSt.phase === 'ready') meta = 'إصدار جديد ' + toAr(updVer(updSt.latest)) + ' متاح · دوس للتحديث';
+  else if (updSt && updSt.phase === 'downloading') meta = 'بينزّل… ' + toAr(String(updPct())) + '٪';
+  else if (updSt && updSt.phase === 'downloaded') meta = 'التحديث جاهز · دوس للتثبيت';
+  return meta;
+}
+function updRowHtml() {
+  return '<a class="srow" href="#/update"><span class="sicon">' + ROW_ICON.update + '</span>' +
+    '<span class="sbody"><span class="sname">تحديث التطبيق</span>' +
+    '<span class="smeta">' + updRowMeta() + '</span></span><span class="chev">‹</span></a>';
+}
+function updBodyHtml() {
+  if (!UPD) return '';
+  const st = updSt || { phase: 'idle' };
+  const p = st.phase;
+  const head = '<div class="updcur"><span>الإصدار اللي عندك</span><b>' +
+    toAr(updVer(st.current || '') || '—') + '</b></div>';
+  if (p === 'idle' || p === 'checking') {
+    return head + '<div class="updcard"><p class="updp">بنتأكد من آخر إصدار على صفحة التطبيق…</p></div>';
+  }
+  if (p === 'uptodate') {
+    return head + '<div class="updcard"><p class="updp">إنت على آخر إصدار (' +
+      toAr(updVer(st.latest)) + '). مفيش جديد دلوقتي.</p>' +
+      '<button class="updbtn" id="updAgain" type="button">اتأكد تاني</button></div>';
+  }
+  if (p === 'ready') {
+    return head + '<div class="updcard">' +
+      '<div class="updnew"><span>إصدار جديد: <b>' + toAr(updVer(st.latest)) + '</b></span>' +
+      '<span class="updsz">' + fmtBytes(st.size) + '</span></div>' +
+      updNotesHtml(st.notes) +
+      '<button class="updbtn go" id="updDownload" type="button">نزّل التحديث</button>' +
+      '<p class="updtip">التنزيل بيكمّل في الخلفية لو سبت الشاشة. الملف موقّع بنفس مفتاح التطبيق — وأي ملف تاني التطبيق بيرفض يثبّته.</p>' +
+      '</div>';
+  }
+  if (p === 'downloading') {
+    const pct = updPct();
+    return head + '<div class="updcard">' +
+      '<div class="updnew"><span>بينزّل إصدار ' + toAr(updVer(st.latest)) + '</span></div>' +
+      '<div class="updbar"><span style="width:' + pct + '%"></span></div>' +
+      '<p class="updp">' + toAr(String(pct)) + '٪ · ' + fmtBytes(st.done || 0) + ' من ' + fmtBytes(st.size) + '</p>' +
+      '<button class="updbtn ghost" id="updCancel" type="button">إلغاء</button></div>';
+  }
+  if (p === 'downloaded') {
+    return head + '<div class="updcard">' +
+      '<div class="updnew"><span>التحديث جاهز على تليفونك</span></div>' +
+      '<p class="updp">دوس «ثبّت الآن» وهيطلعلك مثبّت أندرويد. اختار «تحديث» — بياناتك وحفظك مش بيتمسحوا.</p>' +
+      '<button class="updbtn go" id="updInstall" type="button">ثبّت الآن</button></div>';
+  }
+  if (p === 'needsPermission') {
+    return head + '<div class="updcard">' +
+      '<div class="updnew"><span>محتاج إذن التثبيت من الإعدادات</span></div>' +
+      '<p class="updp">أندرويد مش بيسمح لأي تطبيق يثبّت تطبيق تاني من غير إذنك. الخطوات:</p>' +
+      '<div class="updnotes">' +
+      '<div class="updli">١. دوس «افتح الإعدادات» تحت</div>' +
+      '<div class="updli">٢. شغّل «السماح من هذا المصدر» لمصحف مصر</div>' +
+      '<div class="updli">٣. ارجع للتطبيق ودوس «ثبّت الآن»</div></div>' +
+      '<button class="updbtn go" id="updPerm" type="button">افتح الإعدادات</button>' +
+      '<button class="updbtn ghost" id="updInstall" type="button">ثبّت الآن</button></div>';
+  }
+  if (p === 'installing') {
+    return head + '<div class="updcard"><p class="updp">فاتح مثبّت أندرويد… كمّل التثبيت من هناك.</p>' +
+      '<button class="updbtn ghost" id="updInstall" type="button">افتح المثبّت تاني</button></div>';
+  }
+  return head + '<div class="updcard"><p class="updp">حصلت مشكلة: ' +
+    qesc(st.err || 'مش معروفة') + '</p>' +
+    '<button class="updbtn" id="updAgain" type="button">حاول تاني</button></div>';
+}
+function bindUpdBody() {
+  const again = document.getElementById('updAgain');
+  if (again) again.addEventListener('click', () => updRecheck());
+  const dl = document.getElementById('updDownload');
+  if (dl) dl.addEventListener('click', () => {
+    try { UPD.download(updSt ? updSt.url : '', updSt ? updSt.name : ''); } catch (e) { /* ignore */ }
+    updPoll();
+  });
+  const cancel = document.getElementById('updCancel');
+  if (cancel) cancel.addEventListener('click', () => { try { UPD.cancel(); } catch (e) { /* ignore */ } updPoll(); });
+  const inst = document.getElementById('updInstall');
+  if (inst) inst.addEventListener('click', () => { try { UPD.install(); } catch (e) { /* ignore */ } updPoll(); });
+  const perm = document.getElementById('updPerm');
+  if (perm) perm.addEventListener('click', () => { try { UPD.openInstallSettings(); } catch (e) { /* ignore */ } });
+}
+function updFill() {
+  const slot = document.getElementById('updSlot');
+  if (slot) {
+    slot.innerHTML = updBannerHtml();
+    const go = document.getElementById('updGo');
+    if (go) go.addEventListener('click', () => { location.hash = '#/update'; });
+    const later = document.getElementById('updLater');
+    if (later) later.addEventListener('click', () => { updMarkSeen(); slot.innerHTML = ''; });
+  }
+  const rowMeta = document.querySelector('a.srow[href="#/update"] .smeta');
+  if (rowMeta) rowMeta.textContent = updRowMeta();
+  const body = document.getElementById('updBody');
+  if (body) {
+    body.innerHTML = updBodyHtml();
+    bindUpdBody();
+  }
+  /* لو أندرويد رفض التثبيت، بنفتح شاشة الإذن مرة واحدة وبعدها الشرح مكتوب */
+  if (updSt && updSt.phase === 'needsPermission' && !updPermShown && document.getElementById('updBody')) {
+    updPermShown = true;
+    try { UPD.openInstallSettings(); } catch (e) { /* ignore */ }
+  }
+}
+function renderUpdate() {
+  view = 'update';
+  currentRid = null;
+  storeRid = null;
+  app.innerHTML =
+    '<div class="topbar">' + backBtn() +
+    '<div><h2 class="page-title">تحديث التطبيق</h2>' +
+    '<p class="page-sub">آخر إصدار من صفحة مصحف مصر على GitHub</p></div></div>' +
+    '<div id="updBody" data-no-i18n></div>' +
+    '<p class="foot">التحديث بيتنزّل من صفحة الإصدارات الرسمية للتطبيق، وبنفس مفتاح التوقيع، فبيركب فوق اللي عندك من غير ما يمسح حفظك.</p>';
+  paintTabbar();
+  updFill();
+  if (!updSt || updSt.phase === 'idle') updRecheck();
+}
+
 /* ---------------- router ---------------- */
 function route() {
   const h = location.hash || '#/';
@@ -2440,6 +2644,7 @@ function route() {
   const mread = h.match(/^#\/read(?:$|\/)/);
   const madhk = h.match(/^#\/adhkar(?:$|\/)/);
   const mplc = h.match(/^#\/place(?:$|\/)/);
+  const mupd = h.match(/^#\/update(?:$|\/)/);
   const mcal = h.match(/^#\/calendar(?:$|\/)/);
   const msw = h.match(/^#\/salawat(?:$|\/)/);
   const mst = h.match(/^#\/(qisas|sirah|sahaba|ahdath)(?:\/(\d+|dl))?$/);
@@ -2463,6 +2668,7 @@ function route() {
   else if (mrec) renderReciters();
   else if (mread) renderReadList();
   else if (madhk) renderAdhkarList();
+  else if (mupd) renderUpdate();
   else if (mplc) renderPlace();
   else if (mcal) renderCalendar();
   else if (msw) renderSalawat();
@@ -2551,6 +2757,7 @@ setTimeout(hideSplash, SPLASH_MAX_MS);
   document.addEventListener('click', splashGestureRetry);
   route();                       // show the app at once, never wait on storage
   setTimeout(pushPrayerSchedule, 800);   // and give native the prayer times
+  setTimeout(updStart, 3000);            // and look for a newer version, once per launch
   /* القايمة كانت بتترسم تاني بعد ما الستارة تمشي: قراءة المحفوظ بترجع متأخرة
      على أول فتحة بعد تحديث (الكاش بيتكتب في نفس الوقت)، فالرسمة التانية كانت
      بتحصل على الشاشة قدامه = نفضة ولاج. دلوقتي الستارة بتستنى القراءة، والرسم
@@ -2603,6 +2810,7 @@ window.MasrNav = {
     if (/^#\/adhan/.test(h)) return '#/prayer';
     if (/^#\/(place|calendar|salawat)/.test(h)) return '#/prayer';
     if (/^#\/p\/\d+/.test(h)) return '#/read';
+    if (/^#\/update$/.test(h)) return '#/';
     if (/^#\/(reciters|read|adhkar|qibla|prayer)$/.test(h)) return '#/';
     return null;
   },
