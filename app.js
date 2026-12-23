@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.0';
+const APP_VER = '2.13.1';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -2594,6 +2594,63 @@ const UPD_SEEN = 'quran-upd-seen';
 let updSt = null, updTimer = null, updChecked = false, updPermShown = false;
 
 function updVer(v) { return String(v || '').replace(/^v/i, ''); }
+const UPD_PAGE = 'https://github.com/mustafasaber720-creator/quran-masr/releases/latest';
+function updLink(st) {
+  const s = st || updSt || {};
+  if (s.url) return s.url;
+  const v = updVer(s.latest);
+  if (v && s.name) return 'https://github.com/mustafasaber720-creator/quran-masr/releases/download/v' + v + '/' + s.name;
+  return UPD_PAGE;
+}
+/* بنفتح اللينك بره التطبيق في المتصفح: عن طريق الجسر لو موجود، وإلا تنقّل عادي */
+function updOpen(url) {
+  try { if (UPD && typeof UPD.openUrl === 'function') { UPD.openUrl(url); return true; } } catch (e) { /* ignore */ }
+  try { location.href = url; return true; } catch (e) { return false; }
+}
+/* كل حالة بترجع من الجسر بتتحوّل لجملة عربي + الخطوة اللي بعدها. مفيش نص خام
+   بيظهر للمستخدم: الرسالة الأصلية بتتحوّل لكود صغير تحت الشرح بس. */
+function updErr(st) {
+  const raw = String((st && st.err) || '');
+  const parts = raw.split('|');
+  const three = parts.length >= 3;
+  const kind = three ? parts[0] : '';
+  const step = three ? parts[1] : '';
+  const det = three ? parts.slice(2).join('|') : raw;
+  const arabic = !!(det && /[\u0600-\u06FF]/.test(det));
+  if (arabic) return { txt: det, det: '', code: '' };
+  let txt = 'التحديث مكمّلش. جرّب تاني، ولو فضلت المشكلة نزّله من المتصفح.';
+  if (kind === 'net') {
+    txt = step === 'download'
+      ? 'الاتصال اتقطع وإحنا بننزّل. الجزء اللي نزل محفوظ، ودوس «حاول تاني» هيكمّل من مكانه مش من الأول.'
+      : 'مش قادر أوصل لصفحة التحديث. اتأكد من النت وجرّب تاني، أو نزّله من المتصفح.';
+  } else if (kind === 'http') {
+    txt = step === 'download'
+      ? 'سيرفر التنزيل رفض الطلب. جرّب تاني بعد شوية، ولو فضل نزّله من المتصفح.'
+      : 'صفحة الإصدارات مردّتش دلوقتي. جرّب تاني، أو افتحها من المتصفح.';
+  } else if (kind === 'size') {
+    txt = 'الملف نزل ناقص. «حاول تاني» هيكمّل الباقي، ولو فضل ناقص نزّله من المتصفح.';
+  } else if (kind === 'file') {
+    txt = 'مش قادر أحفظ ملف التحديث على تليفونك. نزّله من المتصفح وثبّته من هناك.';
+  } else if (kind === 'sign') {
+    txt = 'الملف اللي نزل مش موقّع بنفس مفتاح التطبيق، فالتطبيق رفضه. نزّله من صفحة الإصدارات الرسمية.';
+  } else if (kind === 'install') {
+    txt = 'مثبّت أندرويد مافتحش من جوه التطبيق. تقدر تثبّت التحديث من المتصفح.';
+  }
+  const code = det ? (kind + ' · ' + updStepName(step) + ' · ' + det) : '';
+  return { txt: txt, det: det, code: code };
+}
+function updStepName(step) {
+  if (step === 'check') return 'فحص الإصدار';
+  if (step === 'download') return 'تنزيل الملف';
+  if (step === 'install') return 'فتح المثبّت';
+  return 'التحديث';
+}
+function updErrCode(st) {
+  const raw = String((st && st.err) || '');
+  const parts = raw.split('|');
+  if (parts.length < 3) return '';
+  return parts[0] + ' · ' + updStepName(parts[1]) + ' · ' + parts.slice(2).join('|');
+}
 function updRead() {
   if (!UPD) return null;
   try { return JSON.parse(UPD.state() || '{}'); } catch (e) { return null; }
@@ -2698,7 +2755,8 @@ function updBodyHtml() {
       '<span class="updsz">' + fmtBytes(st.size) + '</span></div>' +
       updNotesHtml(st.notes) +
       '<button class="updbtn go" id="updDownload" type="button">نزّل التحديث</button>' +
-      '<p class="updtip">التنزيل بيكمّل في الخلفية لو سبت الشاشة. الملف موقّع بنفس مفتاح التطبيق — وأي ملف تاني التطبيق بيرفض يثبّته.</p>' +
+      '<p class="updtip">التنزيل بيكمّل في الخلفية لو سبت الشاشة، ولو اتقطع بيكمّل من مكانه. الملف موقّع بنفس مفتاح التطبيق — وأي ملف تاني التطبيق بيرفض يثبّته.</p>' +
+      '<button class="updbtn ghost" id="updBrowser" type="button">نزّل من المتصفح بدل كده</button>' +
       '</div>';
   }
   if (p === 'downloading') {
@@ -2713,7 +2771,8 @@ function updBodyHtml() {
     return head + '<div class="updcard">' +
       '<div class="updnew"><span>التحديث جاهز على تليفونك</span></div>' +
       '<p class="updp">دوس «ثبّت الآن» وهيطلعلك مثبّت أندرويد. اختار «تحديث» — بياناتك وحفظك مش بيتمسحوا.</p>' +
-      '<button class="updbtn go" id="updInstall" type="button">ثبّت الآن</button></div>';
+      '<button class="updbtn go" id="updInstall" type="button">ثبّت الآن</button>' +
+      '<button class="updbtn ghost" id="updBrowser" type="button">المثبّت مافتحش؟ نزّل من المتصفح</button></div>';
   }
   if (p === 'needsPermission') {
     return head + '<div class="updcard">' +
@@ -2728,11 +2787,22 @@ function updBodyHtml() {
   }
   if (p === 'installing') {
     return head + '<div class="updcard"><p class="updp">فاتح مثبّت أندرويد… كمّل التثبيت من هناك.</p>' +
-      '<button class="updbtn ghost" id="updInstall" type="button">افتح المثبّت تاني</button></div>';
+      '<button class="updbtn ghost" id="updInstall" type="button">افتح المثبّت تاني</button>' +
+      '<button class="updbtn ghost" id="updBrowser" type="button">المثبّت مافتحش؟ نزّل من المتصفح</button></div>';
   }
-  return head + '<div class="updcard"><p class="updp">حصلت مشكلة: ' +
-    qesc(st.err || 'مش معروفة') + '</p>' +
-    '<button class="updbtn" id="updAgain" type="button">حاول تاني</button></div>';
+  const e = updErr(st);
+  return head + '<div class="updcard">' +
+    '<div class="updnew"><span>التحديث مكمّلش</span></div>' +
+    '<p class="updp">' + qesc(e.txt) + '</p>' +
+    '<button class="updbtn go" id="updBrowser" type="button">نزّل من المتصفح</button>' +
+    '<button class="updbtn ghost" id="updRetry" type="button">حاول تاني</button>' +
+    '<div class="updnotes">' +
+    '<div class="updli">١. دوس «نزّل من المتصفح» — هيفتح صفحة الإصدار</div>' +
+    '<div class="updli">٢. نزّل ملف الأبك وافتحه من الإشعار أو من مجلد التنزيلات</div>' +
+    '<div class="updli">٣. لو أندرويد قال إن التثبيت مش مسموح، اسمح لمصحف مصر بالتثبيت</div>' +
+    '<div class="updli">٤. اختار «تحديث» — حفظك وبياناتك مش بيتمسحوا</div></div>' +
+    (e.code ? '<p class="upderr">كود المشكلة: ' + qesc(e.code) + '</p>' : '') +
+    '</div>';
 }
 function bindUpdBody() {
   const again = document.getElementById('updAgain');
@@ -2748,6 +2818,16 @@ function bindUpdBody() {
   if (inst) inst.addEventListener('click', () => { try { UPD.install(); } catch (e) { /* ignore */ } updPoll(); });
   const perm = document.getElementById('updPerm');
   if (perm) perm.addEventListener('click', () => { try { UPD.openInstallSettings(); } catch (e) { /* ignore */ } });
+  const br = document.getElementById('updBrowser');
+  if (br) br.addEventListener('click', () => { updOpen(updLink(updSt)); });
+  const rt = document.getElementById('updRetry');
+  if (rt) rt.addEventListener('click', () => {
+    const st = updSt || {};
+    if (st.url || st.name) {
+      try { UPD.download(st.url || '', st.name || ''); } catch (e) { /* ignore */ }
+      updPoll();
+    } else { updRecheck(); }
+  });
 }
 function updFill() {
   const slot = document.getElementById('updSlot');
