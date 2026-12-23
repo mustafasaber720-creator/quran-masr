@@ -2,6 +2,9 @@
 'use strict';
 
 const D = window.QURAN;
+/* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
+const APP_VER = '2.13.0';
+try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
 const COLL = new Intl.Collator('ar', { sensitivity: 'base' });
@@ -3793,5 +3796,38 @@ function mzPaintTakes() {
     });
   });
 }
+
+/* ---------- حماية من كاش قديم بعد التحديث ----------
+   لو الصفحة اللي شغالة أقدم من نسخة التطبيق المثبتة (يعني الـService Worker
+   خدم نسخة قديمة من app.js)، بنمسح الكاشات ونسجّل الـSW من جديد ونعمل
+   reload مرة واحدة بس. على الموقع مفيش MasrUpdate فالحماية دي مش بتشتغل. */
+(function verGuard() {
+  try {
+    const nat = (window.MasrUpdate && typeof window.MasrUpdate.current === 'function')
+      ? String(window.MasrUpdate.current() || '') : '';
+    if (!nat || !APP_VER || nat === APP_VER) return;
+    const a = APP_VER.split('.').map(Number), b = nat.split('.').map(Number);
+    let older = false;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const x = a[i] || 0, y = b[i] || 0;
+      if (x < y) { older = true; break; }
+      if (x > y) break;
+    }
+    if (!older) return;
+    try { if (sessionStorage.getItem('quran-verfix') === nat) return; sessionStorage.setItem('quran-verfix', nat); } catch (e) { }
+    Promise.resolve().then(function () {
+      const jobs = [];
+      if (window.caches) jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+      }).catch(function () { }));
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }).catch(function () { }));
+      }
+      Promise.all(jobs).then(function () { location.reload(); }).catch(function () { location.reload(); });
+    });
+  } catch (e) { /* ignore */ }
+})();
 
 })();
