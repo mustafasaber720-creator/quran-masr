@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.1';
+const APP_VER = '2.13.2';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -2286,9 +2286,12 @@ function renderPage(p) {
     '<button class="aybar" id="ayBar" type="button">' +
     '<span class="aybar-i">🎧</span><span class="aybar-t" id="ayBarT">اسمع آية — دوس على أي آية</span>' +
     '<span class="chev">‹</span></button>' +
+    '<div class="mzstick" id="mzStick">' +
     '<button class="aybar mz" id="mzBar" type="button">' +
-    '<span class="aybar-i">↻</span><span class="aybar-t" id="mzBarT">وضع الحفظ — كرّر وسمّع</span>' +
-    '<span class="chev">‹</span></button>' +
+    '<span class="aybar-i" id="mzBarI">↻</span><span class="aybar-t" id="mzBarT">وضع الحفظ — كرّر وسمّع</span>' +
+    '</button>' +
+    '<button class="mzgear" id="mzGear" type="button" aria-label="إعدادات وضع الحفظ">⋯</button>' +
+    '</div>' +
     '<div class="reader"><div class="page" id="pageEl">' +
     '<div class="phead"><span id="headJuz">الجزء ١</span><span id="footSurah">—</span></div>' +
     '<div class="pbody" id="qtext" style="font-size:' + fontSize() + 'px">جارٍ تحضير الصفحة…</div>' +
@@ -2389,6 +2392,7 @@ function renderPage(p) {
         if (cur && cur.id) {
           const parts = cur.id.slice(1).split('_');
           saveReadPos(p, parseInt(parts[1], 10) || 1);
+          mzSetHere(parseInt(parts[0], 10), parseInt(parts[1], 10));
         }
       }, 400);
     });
@@ -3392,10 +3396,29 @@ function bindAyahListen(ranges) {
   const firstSn = ranges && ranges[0] ? ranges[0][0] : 1;
   const firstA = ranges && ranges[0] ? ranges[0][1] : 1;
   const mzb = document.getElementById('mzBar');
+  /* الشريط بيلزم تحت وهو بينزل، ودوسه بيبدأ التكرار من الآية اللي هو واقف
+     عليها أو من الآية اللي داس عليها. العدد والنطاق والتسميع من زرار ⋯ */
+  mzHere = { sn: firstSn, a: firstA };
+  mzPick = null;
   if (mzb) mzb.addEventListener('click', function () {
-    const onPage = ayOn && document.getElementById('a' + ayOn.sn + '_' + ayOn.a);
-    mzOpen(onPage ? ayOn.sn : firstSn, onPage ? ayOn.a : firstA);
+    if (MZ.on) { mzOpen(MZ.sn || firstSn, MZ.ay || MZ.a1 || firstA); return; }
+    const t = mzTarget();
+    if (t) { mzQuick(t.sn, t.a); return; }
+    mzOpen(firstSn, firstA);
   });
+  const mzg = document.getElementById('mzGear');
+  if (mzg) mzg.addEventListener('click', function () {
+    const t = mzTarget() || { sn: firstSn, a: firstA };
+    mzOpen(t.sn, t.a);
+  });
+  const stick = document.getElementById('mzStick');
+  if (stick) {
+    const onSc = function () {
+      stick.classList.toggle('stuck', stick.getBoundingClientRect().top <= 1);
+    };
+    window.addEventListener('scroll', onSc, { passive: true });
+    onSc();
+  }
   if (bar) bar.addEventListener('click', function () {
     /* الشيت بيفتح على الآية اللي بتشتغل لو كانت في نفس الصفحة، وإلا أول آية في الصفحة */
     const onPage = ayOn && document.getElementById('a' + ayOn.sn + '_' + ayOn.a);
@@ -3412,6 +3435,8 @@ function bindAyahListen(ranges) {
     const parts = String(el.id || '').slice(1).split('_');
     const sn = parseInt(parts[0], 10), a = parseInt(parts[1], 10);
     if (!sn || !a) return;
+    /* دوسة على آية بتخلّي وضع الحفظ يبدأ من الآية دي (من غير ما يفتح الشيت) */
+    if (!MZ.on) { mzPick = { sn: sn, a: a }; mzPaintBar(); }
     if (ayOn && ayOn.sn === sn && ayOn.a === a && !audio.paused) {
       audio.pause();
       return;
@@ -3594,6 +3619,25 @@ function ayPaintDl() {
 const MZ = { on: false, sn: 0, a1: 1, a2: 1, reps: 3, round: 0, ay: 1, rec: null, takes: [], note: '' };
 const MZ_REPS = [1, 3, 5, 10, 20, 0];      /* 0 = مستمر */
 const REC_STORE = [];                       /* آخر التسجيلات في الذاكرة */
+let mzHere = null;   /* الآية اللي هو واقف عليها دلوقتي في الصفحة */
+let mzPick = null;   /* الآية اللي داس عليها عشان يبدأ منها */
+function mzTarget() { return mzPick || mzHere; }
+function mzSetHere(sn, a) {
+  if (!sn || !a) return;
+  if (mzHere && mzHere.sn === sn && mzHere.a === a) return;
+  mzHere = { sn: sn, a: a };
+  if (!MZ.on) mzPaintBar();
+}
+/* بدء التكرار على طول من آية معيّنة — من غير شيت */
+function mzQuick(sn, a) {
+  if (!sn || !a) return;
+  MZ.sn = sn; MZ.a1 = a; MZ.a2 = a;
+  MZ.round = 0; MZ.ay = a; MZ.note = '';
+  MZ.on = true;
+  mzPick = null;
+  ayPlay(sn, a, true);
+  mzPaintBar();
+}
 
 function mzSheetOpen() { return !!document.getElementById('mzWrap'); }
 
@@ -3623,14 +3667,26 @@ function mzPaintBar() {
   const t = document.getElementById('mzBarT');
   if (!t) return;
   const rec = ayRec();
+  const ic = document.getElementById('mzBarI');
   if (MZ.on) {
     const rep = MZ.reps ? ('تكرار ' + toAr(Math.min(MZ.round + 1, MZ.reps)) + '/' + toAr(MZ.reps)) : 'مستمر';
     t.textContent = qt('وضع الحفظ') + ' · ' + rep + ' · ' + rec.name;
+    if (ic) ic.textContent = '↻';
   } else {
-    t.textContent = qt('وضع الحفظ — كرّر وسمّع');
+    const g = mzTarget();
+    if (g) {
+      t.textContent = qt('وضع الحفظ') + ' · ' + qt('آية') + ' ' + toAr(g.a) + ' · ' + qt('دوس تكرّر');
+      if (ic) ic.textContent = '▶';
+    } else {
+      t.textContent = qt('وضع الحفظ — كرّر وسمّع');
+      if (ic) ic.textContent = '↻';
+    }
   }
   const b = document.getElementById('mzBar');
-  if (b) b.classList.toggle('on', MZ.on);
+  if (b) {
+    b.classList.toggle('on', MZ.on);
+    b.classList.toggle('pick', !MZ.on && !!mzTarget());
+  }
 }
 
 function mzPaint() {

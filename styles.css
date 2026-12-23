@@ -858,3 +858,15 @@ html[data-skin="light"] #qtext .ayah.on{background:rgba(198,164,104,.26);box-sha
 .mztake-p{width:34px;height:34px;border-radius:50%;border:1px solid var(--gold-dim);background:transparent;color:var(--gold2);font-size:13px;cursor:pointer}
 .mztake-t{flex:1;font-size:12.5px;color:var(--dim)}
 .mztake-d{background:transparent;border:0;font-size:15px;cursor:pointer;opacity:.75}
+
+/* شريط وضع الحفظ بيلزم تحت وهو بينزل في الصفحة: بياخد مكانه في التصميم
+   فمش بيغطي الآية اللي بيقراها، وبيعرض الآية اللي هو واقف عليها. */
+.mzstick{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;display:flex;gap:8px;align-items:stretch;
+  margin:-6px 0 6px;padding:6px 0;background:var(--bg)}
+.mzstick.stuck{box-shadow:0 12px 20px -10px rgba(0,0,0,.65)}
+.mzstick .aybar{margin:0;flex:1;min-width:0}
+.mzgear{flex:0 0 auto;width:46px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(180deg,var(--card),var(--card2));color:var(--gold);
+  font-family:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0}
+.mzgear:active{border-color:var(--gold)}
+.aybar.mz.pick{border-color:var(--gold);background:linear-gradient(180deg,rgba(214,178,110,.16),var(--card2))}

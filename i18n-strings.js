@@ -685,6 +685,7 @@ window.I18N_STRINGS = {};
   D["التسجيل مش موجود"] = ["Recording not found", "Enregistrement introuvable", "Aufnahme nicht gefunden", "Grabación no encontrada", "Kayıt bulunamadı", "ریکارڈنگ نہیں ملی", "Rekaman tidak ditemukan", "Rakaman tidak dijumpai", "Запись не найдена", "रिकॉर्डिंग नहीं मिली", "রেকর্ডিং পাওয়া যায়নি", "ضبط پیدا نشد", "找不到录音"];
 })(window.I18N_STRINGS);
 (function (D) {
+  D['دوس تكرّر'] = ['Tap to repeat', 'Touchez pour répéter', 'Zum Wiederholen tippen', 'Toca para repetir', 'Tekrarlamak için dokun', 'دہرانے کے لیے دبائیں', 'Ketuk untuk mengulang', 'Ketik untuk ulang', 'Нажмите, чтобы повторить', 'दोहराने के लिए टैप करें', 'পুনরাবৃত্তি করতে ট্যাপ করুন', 'برای تکرار بزنید', '点击重复'];
   D['آية'] = ['ayah', 'verset', 'Aya', 'aleya', 'ayet', 'آیت', 'ayat', 'ayat', 'аят', 'आयत', 'আয়াত', 'آیه', '节'];
   D['آيات'] = ['ayahs', 'versets', 'Ayat', 'aleyas', 'ayet', 'آیات', 'ayat', 'ayat', 'аятов', 'आयत', 'আয়াত', 'آیه', '节'];
   D['ذكر'] = ['dhikr', 'dhikr', 'Dhikr', 'dhikr', 'zikir', 'ذکر', 'zikir', 'zikir', 'зикр', 'ज़िक्र', 'যিকর', 'ذکر', '则克尔'];
