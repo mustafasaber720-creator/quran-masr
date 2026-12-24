@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.2';
+const APP_VER = '2.13.3';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -1027,6 +1027,16 @@ const PRAYER_CITIES = [['الجيزة', 30.0131, 31.2089], ['القاهرة', 30
   ['المنصورة', 31.0409, 31.3785], ['طنطا', 30.7865, 31.0004], ['الزقازيق', 30.5877, 31.5020],
   ['بورسعيد', 31.2653, 32.3019], ['الإسماعيلية', 30.6043, 32.2715], ['أسيوط', 27.1809, 31.1837],
   ['المنيا', 28.1099, 30.7503], ['سوهاج', 26.5591, 31.6957], ['الأقصر', 25.6872, 32.6396], ['أسوان', 24.0889, 32.8998]];
+/* أسماء المدن بالحروف اللاتينية للواجهات اللي مش عربي. المفتاح عربي دايمًا
+   في التخزين، والتحويل للعرض بس. */
+const CITY_LATIN = {'الجيزة':'Giza','القاهرة':'Cairo','الإسكندرية':'Alexandria','المنصورة':'Mansoura',
+  'طنطا':'Tanta','الزقازيق':'Zagazig','بورسعيد':'Port Said','الإسماعيلية':'Ismailia','أسيوط':'Asyut',
+  'المنيا':'Minya','سوهاج':'Sohag','الأقصر':'Luxor','أسوان':'Aswan'};
+function langNotAr() {
+  try { return !!(window.MOSHAF_LANG && window.MOSHAF_LANG.get && window.MOSHAF_LANG.get() !== 'ar'); } catch (e) { return false; }
+}
+function cityName(n) { return langNotAr() ? (CITY_LATIN[n] || n) : n; }
+function numUi(n) { return langNotAr() ? String(n) : toAr(String(n)); }
 const PRAYER_KEY = 'quran-prayer';
 const PRAYER_NAMES = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
 const ADHAN_ON = { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true };
@@ -1345,15 +1355,15 @@ function renderPrayer() {
   app.innerHTML =
     '<div class="topbar">' + backBtn() +
     '<div><h2 class="page-title">مواقيت الصلاة</h2>' +
-    '<p class="page-sub">' + cfg.place + ' · الهيئة المصرية العامة للمساحة</p></div>' + headerActsHtml() + '</div>' +
+    '<p class="page-sub">' + cityName(cfg.place) + ' · ' + qt('الهيئة المصرية العامة للمساحة') + '</p></div>' + headerActsHtml() + '</div>' +
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
     '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
     prayerAlarmHtml() +
     '<div class="list plist">' + rows + '</div>' +
-    '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? 'موقعي الحالي' : cfg.place) + '</span><span class="chev">‹</span></a>' +
-    '<a class="prow link" id="salawatRow" href="#/salawat"><span class="pname">الصلاة على النبي</span>' +
-    '<span class="ptime small">' + (salawatOn() ? 'تذكير كل ربع ساعة' : 'متوقف') + '</span><span class="chev">‹</span></a>' +
+    '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? qt('موقعي الحالي') : cityName(cfg.place)) + '</span><span class="chev">‹</span></a>' +
+    '<a class="prow link" id="salawatRow" href="#/salawat"><span class="pname">' + qt('الصلاة على النبي') + '</span>' +
+    '<span class="ptime small">' + (salawatOn() ? qt('تذكير كل ربع ساعة') : qt('متوقف')) + '</span><span class="chev">‹</span></a>' +
     batteryCardHtml() +
     fajrReminderHtml(cfg) +
     adhanSectionHtml(cfg) +
@@ -1707,7 +1717,7 @@ function renderPlace(msg) {
   const rows = PRAYER_CITIES.map(c =>
     '<button class="arow' + (!cfg.auto && Math.abs(cfg.lat - c[1]) < 0.001 && Math.abs(cfg.lon - c[2]) < 0.001 ? ' on' : '') + '" data-i="' + c[0] + '" type="button">' +
     '<span class="acheck">' + (!cfg.auto && Math.abs(cfg.lat - c[1]) < 0.001 ? '✓' : '') + '</span>' +
-    '<span class="abody"><span class="aname">' + c[0] + '</span></span></button>').join('');
+    '<span class="abody"><span class="aname">' + cityName(c[0]) + '</span></span></button>').join('');
   app.innerHTML =
     '<div class="topbar"><button class="back" id="back" aria-label="رجوع">→</button>' +
     '<div><h2 class="page-title">الموقع</h2><p class="page-sub">المواقيت بتتحسب على مكانك</p></div></div>' +
@@ -3669,13 +3679,13 @@ function mzPaintBar() {
   const rec = ayRec();
   const ic = document.getElementById('mzBarI');
   if (MZ.on) {
-    const rep = MZ.reps ? ('تكرار ' + toAr(Math.min(MZ.round + 1, MZ.reps)) + '/' + toAr(MZ.reps)) : 'مستمر';
+    const rep = MZ.reps ? (qt('تكرار') + ' ' + numUi(Math.min(MZ.round + 1, MZ.reps)) + '/' + numUi(MZ.reps)) : qt('مستمر');
     t.textContent = qt('وضع الحفظ') + ' · ' + rep + ' · ' + rec.name;
     if (ic) ic.textContent = '↻';
   } else {
     const g = mzTarget();
     if (g) {
-      t.textContent = qt('وضع الحفظ') + ' · ' + qt('آية') + ' ' + toAr(g.a) + ' · ' + qt('دوس تكرّر');
+      t.textContent = qt('وضع الحفظ') + ' · ' + qt('آية') + ' ' + numUi(g.a) + ' · ' + qt('دوس تكرّر');
       if (ic) ic.textContent = '▶';
     } else {
       t.textContent = qt('وضع الحفظ — كرّر وسمّع');
