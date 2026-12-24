@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.4';
+const APP_VER = '2.13.5';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -1324,6 +1324,28 @@ function diagTestAdhan() {
     diagTimer = setTimeout(() => { if (view === 'prayer') renderPrayer(); }, 135000);
   }
 }
+/* لو المنبهات اتظبطت والنظام ماسمحلهاش تشتغل، بنقولها صريح بدل ما تفضل لغز.
+   بنستدل من صفوف «ما رنّش» اللي في السجل (آخر ٢٤ ساعة). */
+function missedWarnHtml() {
+  const api = window.MasrPlayer;
+  if (!api || typeof api.prayerLog !== 'function') return '';
+  let rows = [];
+  try { rows = JSON.parse(api.prayerLog() || '[]') || []; } catch (e) { return ''; }
+  const since = Date.now() - 24 * 3600 * 1000;
+  const missed = rows.filter(r => r && r.kind === 'missed' && Number(r.sch || 0) > since);
+  if (!missed.length) return '';
+  return '<div class="sect diag warn">' +
+    '<h3 class="sect-t">الأذان مابقاش بيرنّ</h3>' +
+    '<p class="sect-s">التطبيق ظبّط المنبه، بس النظام ماسمحلوش يشتغل في معاده (' +
+      toAr(String(missed.length)) + ' مرة في آخر ٢٤ ساعة). الخطوات على أوبو:</p>' +
+    '<div class="updnotes">' +
+    '<div class="updli">١. دوس «إعدادات التطبيق» تحت</div>' +
+    '<div class="updli">٢. افتح «السماح بالتشغيل التلقائي» وخلّيه مفتوح</div>' +
+    '<div class="updli">٣. من «استخدام البطارية» اختار «بدون قيود»</div></div>' +
+    '<div class="rpline"><button class="rprev" id="warnSettings" type="button">إعدادات التطبيق</button></div>' +
+    '<div class="rpline"><button class="rprev" id="warnBattery" type="button">اسمح بالبطارية</button></div>' +
+    '</div>';
+}
 function prayerAlarmHtml() {
   const api = window.MasrPlayer;
   if (!api) return '';
@@ -1373,7 +1395,7 @@ function renderPrayer() {
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
     '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
-    prayerAlarmHtml() +
+    prayerAlarmHtml() + missedWarnHtml() +
     '<div class="list plist">' + rows + '</div>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? qt('موقعي الحالي') : cityName(cfg.place)) + '</span><span class="chev">‹</span></a>' +
     '<a class="prow link" id="salawatRow" href="#/salawat"><span class="pname">' + qt('الصلاة على النبي') + '</span>' +
@@ -1395,6 +1417,14 @@ function renderPrayer() {
   });
   const diagTest = document.getElementById('diagTest');
   if (diagTest) diagTest.addEventListener('click', diagTestAdhan);
+  const warnSet = document.getElementById('warnSettings');
+  if (warnSet) warnSet.addEventListener('click', () => {
+    try { window.MasrPlayer.openAppSettings(); } catch (e) { /* ignore */ }
+  });
+  const warnBat = document.getElementById('warnBattery');
+  if (warnBat) warnBat.addEventListener('click', () => {
+    try { window.MasrPlayer.requestBatteryExemption(); } catch (e) { /* ignore */ }
+  });
   const diagExact = document.getElementById('diagExact');
   if (diagExact) diagExact.addEventListener('click', () => {
     try { window.MasrPlayer.openExactAlarmSettings(); } catch (e) { /* ignore */ }
