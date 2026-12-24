@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.3';
+const APP_VER = '2.13.4';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -1254,6 +1254,12 @@ function prayerDiagHtml() {
   }
   head += line('الإشعارات', st.notifications === false ? 'مقفولة' : 'مفتوحة', st.notifications !== false);
   head += line('استثناء البطارية', exempt ? 'ممنوح' : 'مش ممنوح', exempt);
+  /* صوت المنبه: لو الدرجة صفر الأذان بيضرب ومحدش بيسمع — لازم تبان كسطر */
+  const av = Number(st.alarmVol), amx = Number(st.alarmMax);
+  if (st.alarmVol !== undefined && st.alarmVol !== null) {
+    const okVol = !(av === 0);
+    head += line('صوت المنبه', (av < 0 || !amx) ? 'مش معروف' : (toAr(String(av)) + ' / ' + toAr(String(amx))), okVol);
+  }
   if (st.dnd && st.dnd !== 'granted') {
     head += '<div class="diagrow"><span class="dname">عدم الإزعاج</span>' +
       '<span class="dval bad">' + (st.dnd === 'denied' ? 'مش مسموح' : 'مش معروف') + '</span></div>';
@@ -1264,9 +1270,17 @@ function prayerDiagHtml() {
   head += line('أقرب منبه عند النظام', sysNext ? clockOfMs(sysNext) : 'مفيش', !!sysNext);
 
   const ticks = rows.filter(r => r && r.kind === 'next').slice(0, 1);
-  const fires = rows.filter(r => r && r.kind !== 'next').slice(0, 5);
+  const fires = rows.filter(r => r && r.kind !== 'next').slice(0, 6);
   const lines = fires.map(r => {
     const sch = Number(r.sch || 0), act = Number(r.act || 0);
+    /* صف منفصل للصوت: المنبه وصل حاجة، والصوت طلع حاجة تانية */
+    if (r.kind === 'sound' || r.kind === 'nosound') {
+      const okS = r.kind === 'sound';
+      const nmS = String(r.k || '').split('|')[0];
+      return '<div class="diagrow"><span class="dname">' + (nmS === 'test' ? 'تجربة' : prayerName(nmS)) + '</span>' +
+        '<span class="dtime">' + (act ? clockOfMs(act) : '—') + '</span>' +
+        '<span class="dval ' + (okS ? 'ok' : 'bad') + '">' + (okS ? 'الصوت بدأ' : 'مافيش صوت') + '</span></div>';
+    }
     let state, bad = false;
     if (r.kind === 'missed') { state = 'ما رنّش'; bad = true; }
     else if (!act) { state = 'مستني'; }
