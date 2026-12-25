@@ -1,5 +1,5 @@
-const V = 'quran-masr-2.13.8';
-const SHELL = ['./', './index.html', './styles.css?v=2.13.8', './app.js?v=2.13.8', './stories.js?v=2.13.8', './i18n-strings.js?v=2.13.8', './i18n.js?v=2.13.8', './data.js?v=2.13.8', './text.js?v=2.13.8', './pages.js?v=2.13.8', './audio/wirattil.mp3?v=2.13.8', './manifest.webmanifest', './TANZIL-LICENSE.txt', './fonts/amiri-quran-arabic.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png'];
+const V = 'quran-masr-2.13.11';
+const SHELL = ['./', './index.html', './styles.css?v=2.13.11', './app.js?v=2.13.11', './stories.js?v=2.13.11', './i18n-strings.js?v=2.13.11', './i18n.js?v=2.13.11', './data.js?v=2.13.11', './text.js?v=2.13.11', './pages.js?v=2.13.11', './audio/wirattil.mp3?v=2.13.11', './manifest.webmanifest', './TANZIL-LICENSE.txt', './fonts/amiri-quran-arabic.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.8';
+const APP_VER = '2.13.11';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -1262,8 +1262,10 @@ function prayerDiagHtml() {
     head += line('صوت المنبه', (av < 0 || !amx) ? 'مش معروف' : (toAr(String(av)) + ' / ' + toAr(String(amx))), okVol);
   }
   if (st.dnd && st.dnd !== 'granted') {
-    head += '<div class="diagrow"><span class="dname">عدم الإزعاج</span>' +
-      '<span class="dval bad">' + (st.dnd === 'denied' ? 'مش مسموح' : 'مش معروف') + '</span></div>';
+    /* السطر ده عن صلاحية الوصول لوضع عدم الإزعاج، مش عن كتم الأذان: الأذان
+       بيطلع على قناة المنبه فمش بيتكتم من «المنبهات فقط». */
+    head += '<div class="diagrow"><span class="dname">الوصول لوضع عدم الإزعاج</span>' +
+      '<span class="dval bad">' + (st.dnd === 'denied' ? 'مش ممنوح' : 'مش معروف') + '</span></div>';
   }
   head += line('الجدول', st.schedule ? 'متسجل' : 'مش متسجل', !!st.schedule);
   const armed = Number(st.armed || 0);
@@ -1434,11 +1436,6 @@ function setupSteps() {
       s: 'في الشاشة اللي هتفتح: «السماح بالتشغيل التلقائي» خليه مفتوح، ومن «استخدام البطارية» اختار «بدون قيود». ده أهم إعداد على أوبو.',
       b: 'افتح إعدادات التطبيق', act: 'openAppSettings' });
   }
-  if (st.dnd && st.dnd !== 'granted') {
-    steps.push({ id: 'dnd', t: 'عدم الإزعاج',
-      s: 'لو «عدم الإزعاج» شغال، الأذان ممكن يتكتم. اسمح للتطبيق، أو اقفله وقت الصلاة.',
-      b: 'افتح عدم الإزعاج', act: 'openDndSettings' });
-  }
   const av = Number(st.alarmVol);
   if (st.alarmVol !== undefined && st.alarmVol !== null && av === 0) {
     steps.push({ id: 'volume', t: 'صوت المنبه صفر',
@@ -1488,6 +1485,25 @@ document.addEventListener('visibilitychange', function () {
     setupPending = false;
     renderPrayer();
   }
+});
+/* كل فتحة جديدة تبدأ من القايمة الرئيسية. التطبيق بيفضل شغال في الخلفية على آخر
+   شاشة، فلو رجع بعد ٥ دقايق أو أكتر بنرجّعه للقايمة — إلا لو فيه صوت شغال
+   (ماينفعش نقطع تلاوة) أو الفتحة جاية من إشعار صلاة. */
+let awayAt = 0;
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') { awayAt = Date.now(); return; }
+  const t = awayAt;
+  awayAt = 0;
+  if (!t || Date.now() - t < 5 * 60 * 1000) return;
+  if (Date.now() - (window.__noticeAt || 0) < 20000) return;
+  try {
+    const a = window.MasrApp && window.MasrApp.audio;
+    if (a && !a.paused) return;
+  } catch (e) { /* ignore */ }
+  const h = location.hash || '#/';
+  if (h === '#/' || h === '') return;
+  location.hash = '#/';
+  window.scrollTo(0, 0);
 });
 /* ---------- الأذانات المتظبطة الجاية ---------- */
 function adhanDayLabel(ms) {
@@ -3247,6 +3263,8 @@ document.addEventListener('DOMContentLoaded', measureBottomPad);
    التطبيق بيستخدم hash، فتاريخ الـWebView ممكن يتلخبط؛ اللادر ده بيحدد الأب
    الحقيقي لكل شاشة، والـback الأصلي بيسأله الأول. */
 window.MasrNav = {
+  /* الفتحة جاية من إشعار صلاة — مانرجّعهاش للقايمة */
+  notice: function () { try { window.__noticeAt = Date.now(); } catch (e) { /* ignore */ } },
   parent: function (h) {
     h = h || '#/';
     if (/^#\/(qisas|sirah|sahaba|ahdath)\/\d+$/.test(h)) return h.replace(/\/\d+$/, '');
