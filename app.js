@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.7';
+const APP_VER = '2.13.8';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -526,7 +526,8 @@ function renderHome() {
     '<span class="chev">‹</span></a>').join('') + (UPD ? updRowHtml() : '');
   app.innerHTML =
     '<header class="brand"><div><h1 class="brand-title">مصحف <span>مصر</span></h1>' +
-    '<p class="brand-sub">اختار القسم اللي عايزه</p></div>' + headerActsHtml() + '</header>' +
+    '<p class="brand-sub">اختار القسم اللي عايزه</p>' +
+    '<p class="verline" data-no-i18n>الإصدار ' + toAr(APP_VER) + '</p></div>' + headerActsHtml() + '</header>' +
     '<div class="orn"></div>' +
     '<div id="updSlot"></div>' +
     '<div class="list">' + rows + '</div>' +
@@ -1384,6 +1385,146 @@ function batteryCardHtml() {
     '<div class="rpline"><button class="rprev" id="batGo" type="button">اسمح بالعمل في الخلفية</button></div>' +
     '<p class="sect-s">ولو جهازك أوبو (ColorOS): الإعدادات › استهلاك البطارية › اسمح للتطبيق بالعمل في الخلفية، وشغّل «Autostart» من نفس الشاشة.</p></div>';
 }
+/* ---------- إعداد الأذان على الجهاز: خطوة واحدة في المرة ----------
+   المشكلة مش في التطبيق بس: أندرويد وأوبو بيوقّفوا المنبه لو الإذن أو البطارية
+   مش مظبوطين. الشاشة دي بتقول للمستخدم حاجة واحدة بس في كل مرة، وبزرار واحد
+   بيفتح شاشة النظام اللي تخصها. */
+let setupPending = false;
+const SETUP_KEY = 'moshaf.setupDone';
+function setupDone() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SETUP_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+function setupMark(id) {
+  try {
+    const v = setupDone();
+    if (v.indexOf(id) < 0) v.push(id);
+    localStorage.setItem(SETUP_KEY, JSON.stringify(v));
+  } catch (e) { /* ignore */ }
+}
+function setupSteps() {
+  const api = window.MasrPlayer || {};
+  let st = {};
+  try { st = JSON.parse(api.prayerState ? (api.prayerState() || '{}') : '{}') || {}; } catch (e) { st = {}; }
+  let ch = -1;
+  try { if (typeof api.adhanChannel === 'function') ch = api.adhanChannel(); } catch (e) { ch = -1; }
+  let exempt = true;
+  try { if (typeof api.batteryExempt === 'function') exempt = api.batteryExempt(); } catch (e) { exempt = true; }
+  const steps = [];
+  if (st.exact === false) {
+    steps.push({ id: 'exact', t: 'اسمح بالمنبهات الدقيقة',
+      s: 'من غير الإذن ده أندرويد بيأجّل منبه الأذان. دوس الزرار، وبعدين خلّي «المنبهات والتذكيرات» مسموح.',
+      b: 'افتح الإعداد', act: 'openExactAlarmSettings' });
+  }
+  if (!exempt) {
+    steps.push({ id: 'battery', t: 'خلّي التطبيق يشتغل في الخلفية',
+      s: 'لما أندرويد يوقف التطبيق في الخلفية، الأذان مابيجيش خالص. دوس الزرار واختار «بدون قيود».',
+      b: 'اسمح بالبطارية', act: 'requestBatteryExemption' });
+  }
+  if (st.notifications === false || (ch >= 0 && ch < 3)) {
+    steps.push({ id: 'notif', t: 'افتح إشعارات الأذان',
+      s: ch >= 0 && ch < 3 ? 'قناة الأذان درجتها واطية على الجهاز، فالصوت بيتكتم. ارفعها لـ«عالي».'
+        : 'الإشعارات مقفولة للتطبيق، والأذان بيمشي من خلالها. افتحها.',
+      b: 'افتح الإشعارات', act: 'openNotificationSettings' });
+  }
+  if (setupDone().indexOf('autostart') < 0) {
+    steps.push({ id: 'autostart', t: 'التشغيل التلقائي',
+      s: 'في الشاشة اللي هتفتح: «السماح بالتشغيل التلقائي» خليه مفتوح، ومن «استخدام البطارية» اختار «بدون قيود». ده أهم إعداد على أوبو.',
+      b: 'افتح إعدادات التطبيق', act: 'openAppSettings' });
+  }
+  if (st.dnd && st.dnd !== 'granted') {
+    steps.push({ id: 'dnd', t: 'عدم الإزعاج',
+      s: 'لو «عدم الإزعاج» شغال، الأذان ممكن يتكتم. اسمح للتطبيق، أو اقفله وقت الصلاة.',
+      b: 'افتح عدم الإزعاج', act: 'openDndSettings' });
+  }
+  const av = Number(st.alarmVol);
+  if (st.alarmVol !== undefined && st.alarmVol !== null && av === 0) {
+    steps.push({ id: 'volume', t: 'صوت المنبه صفر',
+      s: 'درجة صوت المنبه على الجهاز صفر، فالأذان بيضرب ومحدش بيسمعه.',
+      b: 'افتح الصوت', act: 'openSoundSettings' });
+  }
+  return steps.filter(x => x.id !== 'autostart' || setupDone().indexOf('autostart') < 0);
+}
+function adhanSetupHtml() {
+  const api = window.MasrPlayer;
+  if (!api || typeof api.prayerState !== 'function') return '';
+  const steps = setupSteps();
+  if (!steps.length) return '<p class="stnote" id="setupOk">إعدادات الأذان على الجهاز مظبوطة ✓</p>';
+  const st = steps[0];
+  return '<div class="sect diag setup" id="setupCard">' +
+    '<h3 class="sect-t">' + st.t + '</h3>' +
+    '<p class="setup-why">' + st.s + '</p>' +
+    '<div class="rpline"><button class="rprev" id="setupGo" type="button">' + st.b + '</button></div>' +
+    '<div class="rpline">' +
+    (st.id === 'autostart' ? '<button class="setup-mini" id="setupDoneBtn" type="button">عملتها ✓</button>' : '') +
+    '<button class="setup-mini" id="setupLater" type="button">بعدين</button></div>' +
+    (steps.length > 1 ? '<p class="setup-n">فاضل ' + toAr(String(steps.length - 1)) + ' خطوة بعدها</p>' : '') +
+    '</div>';
+}
+function bindSetup() {
+  const go = document.getElementById('setupGo');
+  if (go) go.addEventListener('click', function () {
+    const steps = setupSteps();
+    if (!steps.length) return;
+    const act = steps[0].act;
+    try {
+      if (window.MasrPlayer && typeof window.MasrPlayer[act] === 'function') window.MasrPlayer[act]();
+    } catch (e) { /* ignore */ }
+    setupPending = true;
+  });
+  const dn = document.getElementById('setupDoneBtn');
+  if (dn) dn.addEventListener('click', function () { setupMark('autostart'); renderPrayer(); window.scrollTo(0, 0); });
+  const lt = document.getElementById('setupLater');
+  if (lt) lt.addEventListener('click', function () {
+    const c = document.getElementById('setupCard');
+    if (c) c.style.display = 'none';
+  });
+}
+/* لما يرجع من شاشة النظام، نعيد الفحص تلقائي */
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && setupPending && view === 'prayer') {
+    setupPending = false;
+    renderPrayer();
+  }
+});
+/* ---------- الأذانات المتظبطة الجاية ---------- */
+function adhanDayLabel(ms) {
+  const d = new Date(ms), n = new Date();
+  const d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+  const dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - d0) / 86400000);
+  if (dd === 0) return 'النهارده';
+  if (dd === 1) return 'بكرة';
+  return ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
+}
+function nextAdhansHtml() {
+  const api = window.MasrPlayer;
+  if (!api || typeof api.nextAdhans !== 'function') return '';
+  let list = [];
+  try { list = JSON.parse(api.nextAdhans() || '[]') || []; } catch (e) { list = []; }
+  if (!list.length) {
+    return '<div class="sect diag warn" id="nxEmpty"><h3 class="sect-t">مفيش أي أذان متظبط</h3>' +
+      '<p class="sect-s">التطبيق مش لاقي ولا منبه جاهز على النظام. دوس الزرار يظبطهم من جديد.</p>' +
+      '<div class="rpline"><button class="rprev" id="nxArm" type="button">ظبّط الأذان دلوقتي</button></div></div>';
+  }
+  const rows = list.slice(0, 5).map(function (x) {
+    return '<div class="nxrow"><span class="nxname">' + prayerName(x.k) + '</span>' +
+      '<span class="nxday">' + adhanDayLabel(Number(x.t)) + '</span>' +
+      '<span class="nxtime">' + clockOfMs(Number(x.t)) + '</span></div>';
+  }).join('');
+  return '<div class="sect" id="nxCard"><h3 class="sect-t">الأذانات المتظبطة الجاية</h3>' +
+    '<p class="sect-s">دي المنبهات اللي التطبيق حطها على النظام فعلًا.</p>' +
+    '<div class="nxlist">' + rows + '</div></div>';
+}
+function bindNextAdhans() {
+  const a = document.getElementById('nxArm');
+  if (a) a.addEventListener('click', function () {
+    try { if (window.MasrPrayer && window.MasrPrayer.sync) window.MasrPrayer.sync(); } catch (e) { /* ignore */ }
+    renderPrayer();
+    window.scrollTo(0, 0);
+  });
+}
 function renderPrayer() {
   view = 'prayer';
   tab = 'prayer';
@@ -1409,7 +1550,7 @@ function renderPrayer() {
     '<div class="pnext"><span class="pn-l">الصلاة القادمة</span>' +
     '<span class="pn-n">' + nx.name + ' <b>' + clockAr(nx.at) + '</b></span>' +
     '<span class="pn-c" id="pnCount">' + (nx.inMin >= 60 ? 'بعد ' + toAr(Math.floor(nx.inMin / 60)) + ' س ' + toAr(nx.inMin % 60) + ' د' : 'بعد ' + toAr(nx.inMin) + ' د') + (nx.tomorrow ? ' (بكرة)' : '') + '</span></div>' +
-    prayerAlarmHtml() + missedWarnHtml() +
+    adhanSetupHtml() + nextAdhansHtml() + prayerAlarmHtml() + missedWarnHtml() +
     '<div class="list plist">' + rows + '</div>' +
     '<a class="prow link" href="#/place"><span class="pname">الموقع</span><span class="ptime small">' + (cfg.auto ? qt('موقعي الحالي') : cityName(cfg.place)) + '</span><span class="chev">‹</span></a>' +
     '<a class="prow link" id="salawatRow" href="#/salawat"><span class="pname">' + qt('الصلاة على النبي') + '</span>' +
@@ -1425,6 +1566,8 @@ function renderPrayer() {
     savePrayerCfg(c);
     b.classList.toggle('on', c.on[b.dataset.k]);
   }));
+  bindSetup();
+  bindNextAdhans();
   const batGo = document.getElementById('batGo');
   if (batGo) batGo.addEventListener('click', () => {
     try { window.MasrPlayer.requestBatteryExemption(); } catch (e) { /* ignore */ }
