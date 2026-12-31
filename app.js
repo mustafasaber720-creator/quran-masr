@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.13.11';
+const APP_VER = '2.14.0';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -3845,7 +3845,73 @@ function ayPaintDl() {
    وتقارن بين تسجيلك وصوت الشيخ.
    مفيش تصحيح تلقائي: التطبيق مش بيفهم الكلام، بيسجّل وبيسمّعك بس. */
 
-const MZ = { on: false, sn: 0, a1: 1, a2: 1, reps: 3, round: 0, ay: 1, rec: null, takes: [], note: '' };
+/* ---------- إذن المايك (التطبيق الأصلي أو المتصفح) ---------- */
+let mzAskedOnce = false;
+function mzMicStatus() {
+  try { if (window.MasrMic && window.MasrMic.status) return String(window.MasrMic.status()); } catch (e) { /* ignore */ }
+  return 'web';
+}
+function mzMicAsk() {
+  try { if (window.MasrMic && window.MasrMic.request) { window.MasrMic.request(); return true; } } catch (e) { /* ignore */ }
+  return false;
+}
+function mzMicSettings() {
+  try { if (window.MasrMic && window.MasrMic.openSettings) { window.MasrMic.openSettings(); return true; } } catch (e) { /* ignore */ }
+  return false;
+}
+/* نص الآية العثماني من نفس مصدر صفحة القراءة */
+function mzAyahText(sn, a) {
+  try {
+    const T = window.QTEXT;
+    if (T && T[sn - 1] && T[sn - 1][a - 1]) return T[sn - 1][a - 1];
+  } catch (e) { /* ignore */ }
+  return '';
+}
+/* موجة الصوت: نطلع قمم من التسجيل نفسه ونرسمها */
+function mzPeaks(blob, n, cb) {
+  n = n || 64;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { cb(null); return; }
+    const fr = new FileReader();
+    fr.onload = function () {
+      const ac = new AC();
+      ac.decodeAudioData(fr.result, function (buf) {
+        try {
+          const ch = buf.getChannelData(0);
+          const step = Math.max(1, Math.floor(ch.length / n));
+          const out = [];
+          for (let i = 0; i < n; i++) {
+            let mx = 0;
+            const st = i * step;
+            for (let j = 0; j < step; j += 8) { const v = Math.abs(ch[st + j] || 0); if (v > mx) mx = v; }
+            out.push(mx);
+          }
+          ac.close();
+          cb(out);
+        } catch (e) { cb(null); }
+      }, function () { cb(null); });
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsArrayBuffer(blob);
+  } catch (e) { cb(null); }
+}
+function mzDrawWave(cv, peaks) {
+  if (!cv) return;
+  const w = cv.width || cv.clientWidth || 300, h = cv.height || 56;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(200,169,90,0.9)';
+  if (!peaks || !peaks.length) return;
+  const bw = w / peaks.length;
+  for (let i = 0; i < peaks.length; i++) {
+    const bh = Math.max(2, Math.min(1, peaks[i]) * (h - 4));
+    ctx.fillRect(i * bw + 0.5, (h - bh) / 2, Math.max(1, bw - 1), bh);
+  }
+}
+
+const MZ = { on: false, sn: 0, a1: 1, a2: 1, reps: 3, round: 0, ay: 1, rec: null, takes: [], note: '', micBlocked: false, micErr: '', peaks: null, level: 0 };
 const MZ_REPS = [1, 3, 5, 10, 20, 0];      /* 0 = مستمر */
 const REC_STORE = [];                       /* آخر التسجيلات في الذاكرة */
 let mzHere = null;   /* الآية اللي هو واقف عليها دلوقتي في الصفحة */
@@ -3885,6 +3951,9 @@ function mzOpen(sn, a) {
   wrap.addEventListener('click', e => { if (e.target === wrap) mzClose(); });
   mzPaint();
   mzLoadTakes();
+  if (!window.QTEXT) {
+    try { loadText().then(function () { if (mzSheetOpen()) mzPaint(); }).catch(function () { /* ignore */ }); } catch (e) { /* ignore */ }
+  }
 }
 
 function mzClose() {
@@ -3930,6 +3999,11 @@ function mzPaint() {
   let html = '<div class="ayhead"><h3>' + qt('وضع الحفظ') + '</h3>' +
     '<button class="ayx" id="mzX" type="button" aria-label="إغلاق">✕</button></div>' +
     '<p class="aywhere">' + qt('سورة') + ' ' + SUR[sn].name.replace('سُورَةُ ', '') + ' · ' + range + ' · ' + rec.name + '</p>';
+  /* نص الآية جنب التسجيل — نفس نص صفحة القراءة */
+  const ayaTxt = mzAyahText(sn, MZ.a1);
+  if (ayaTxt) {
+    html += '<div class="mzaya" id="mzAya">' + qesc(ayaTxt) + '</div>';
+  }
 
   /* النطاق */
   html += '<div class="mzrow"><span class="mzl">' + qt('من آية') + '</span>' +
@@ -3964,6 +4038,14 @@ function mzPaint() {
     (MZ.rec ? qt('وقف التسجيل') : qt('سجّل')) + '</span></button>' +
     '<button class="aybtn" id="mzPlayMe" type="button" disabled><span class="ayic">▶</span><span>' + qt('سمّعني نفسي') + '</span></button>' +
     '</div>' +
+    '<div class="ayacts">' +
+    '<button class="aybtn" id="mzCmp" type="button"' + (MZ.takes.length ? '' : ' disabled') + '><span class="ayic">⇄</span><span>' + qt('قارن بالشيخ') + '</span></button>' +
+    '<button class="aybtn" id="mzSheikh" type="button"><span class="ayic">▶</span><span>' + qt('سمّع الشيخ') + '</span></button>' +
+    '</div>' +
+    (MZ.rec ? '<div class="mzlvlwrap"><div class="mzlvl" id="mzLvl"></div></div>' : '') +
+    (MZ.micBlocked ? '<div class="ayacts"><button class="aybtn" id="mzMicSet" type="button"><span class="ayic">⚙</span><span>' + qt('افتح إعدادات التطبيق') + '</span></button></div>' : '') +
+    (MZ.micErr ? '<p class="aynote">' + qt('تشخيص') + ': ' + qesc(MZ.micErr) + '</p>' : '') +
+    '<canvas id="mzWave" width="600" height="56" style="width:100%;height:56px;margin:6px 0"></canvas>' +
     '<p class="aynote">' + qt('مفيش تصحيح تلقائي — التطبيق بيسجّل وبيسمّعك انت والشيخ، والحكم ليك. لو رفضت إذن المايك، التكرار بيفضل شغال والتسجيل بس اللي بيتوقف.') + '</p>';
 
   /* التسجيلات */
@@ -3994,6 +4076,14 @@ function mzPaint() {
   if (rc) rc.addEventListener('click', function () { if (MZ.rec) mzRecStop(); else mzRecStart(); });
   const pm = document.getElementById('mzPlayMe');
   if (pm) pm.addEventListener('click', function () { mzPlayTake(MZ.takes[0] && MZ.takes[0].key); });
+  const cmp = document.getElementById('mzCmp');
+  if (cmp) cmp.addEventListener('click', function () { mzCompare(MZ.takes[0] && MZ.takes[0].key); });
+  const sh = document.getElementById('mzSheikh');
+  if (sh) sh.addEventListener('click', function () { try { audio.pause(); } catch (e) { /* ignore */ } ayPlay(MZ.sn, MZ.a1, false); });
+  const ms = document.getElementById('mzMicSet');
+  if (ms) ms.addEventListener('click', function () { if (!mzMicSettings()) { MZ.note = qt('افتح إعدادات التطبيق من إعدادات الموبايل ← التطبيقات ← مصحف مصر ← الأذونات ← المايك'); mzPaint(); } });
+  const wave = document.getElementById('mzWave');
+  if (wave) mzDrawWave(wave, MZ.peaks || (MZ.takes[0] && MZ.takes[0].peaks) || null);
   mzPaintTakes();
 }
 
@@ -4049,52 +4139,158 @@ function mzTick() {
 /* ---------- التسميع ---------- */
 async function mzRecStart() {
   MZ.note = '';
+  MZ.micBlocked = false;
+  MZ.micErr = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     MZ.note = qt('التسجيل مش متاح على الجهاز ده');
     mzPaint();
     return;
   }
+  /* إذن الأندرويد: التطبيق بيطلبه من النظام، وبنستنى لحد ما المستخدم يرد */
+  let st = mzMicStatus();
+  /* «blocked» قبل ما نسأل أصلاً معناها غالباً إننا لسه ما طلبناش الإذن، فبنسأل مرة
+     وبنشوف الرد. لو فضل مقفول بعد السؤال، ساعتها فعلاً مقفول من إعدادات النظام. */
+  if (st === 'prompt' || st === 'denied' || (st === 'blocked' && !mzAskedOnce)) {
+    if (mzMicAsk()) {
+      mzAskedOnce = true;
+      MZ.note = qt('بنستنى إذن المايك…');
+      mzPaint();
+      for (let i = 0; i < 24; i++) {
+        await new Promise(function (r) { setTimeout(r, 250); });
+        st = mzMicStatus();
+        if (st === 'granted' || st === 'blocked') break;
+      }
+    }
+  }
+  if (st === 'blocked' || st === 'denied') {
+    MZ.micBlocked = true;
+    MZ.note = qt('المايك مقفول للتطبيق — افتحه من إعدادات التطبيق وجرّب تاني');
+    mzPaint();
+    return;
+  }
+  let stream = null;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    const nm = (e && e.name) || '';
+    MZ.micErr = nm || 'unknown';
+    if (nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'PermissionDeniedError') {
+      MZ.micBlocked = true;
+      MZ.note = qt('مش مسموح بالمايك — افتح إذن المايك من إعدادات التطبيق');
+    } else if (nm === 'NotFoundError' || nm === 'DevicesNotFoundError') {
+      MZ.note = qt('مفيش مايك متاح على الجهاز ده');
+    } else if (nm === 'NotReadableError' || nm === 'TrackStartError' || nm === 'AbortError') {
+      MZ.note = qt('المايك مشغول بتطبيق تاني — اقفله وجرّب تاني');
+    } else if (nm === 'NotSupportedError') {
+      MZ.note = qt('التسجيل مش مدعوم في نسخة النظام دي');
+    } else {
+      MZ.note = qt('مش قادر أفتح المايك على الجهاز ده');
+    }
+    mzPaint();
+    return;
+  }
+  /* التسجيل: webm/opus لو مدعوم، وإلا النوع الافتراضي */
+  let mr = null;
+  try {
     let opts = {};
     try {
       if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
         opts = { mimeType: 'audio/webm;codecs=opus' };
       }
     } catch (e) { opts = {}; }
-    const mr = new MediaRecorder(stream, opts);
-    const chunks = [];
-    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    mr.onstop = function () {
-      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
-      const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
-      if (!blob.size) { MZ.rec = null; MZ.note = qt('التسجيل طلع فاضي — جرّب تاني'); mzPaint(); return; }
+    try { mr = new MediaRecorder(stream, opts); } catch (e1) { mr = new MediaRecorder(stream); }
+  } catch (e) {
+    try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) { /* ignore */ }
+    MZ.micErr = (e && e.name) || 'recorder';
+    MZ.note = qt('التسجيل مش مدعوم في نسخة النظام دي');
+    mzPaint();
+    return;
+  }
+  const chunks = [];
+  mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = function () {
+    mzLevelStop();
+    try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
+    const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+    if (!blob.size) { MZ.rec = null; MZ.note = qt('التسجيل طلع فاضي — جرّب تاني'); mzPaint(); return; }
+    mzPeaks(blob, 64, function (pk) {
       const key = 'rec:' + MZ.sn + ':' + MZ.ay + ':' + Date.now();
       idbPut(key, blob, { kind: 'rec', sn: MZ.sn, a: MZ.ay }).then(function () {
-        MZ.takes.unshift({ key: key, sn: MZ.sn, a: MZ.ay, size: blob.size, ts: Date.now() });
+        MZ.takes.unshift({ key: key, sn: MZ.sn, a: MZ.ay, size: blob.size, ts: Date.now(), peaks: pk });
+        MZ.peaks = pk;
         MZ.rec = null;
-        MZ.note = qt('التسجيل اتحفظ جوه التطبيق');
+        MZ.note = qt('التسجيل اتحفظ جوه التطبيق — دوس «قارن بالشيخ»');
         mzPaint();
       }).catch(function () {
         MZ.rec = null;
         MZ.note = qt('مش قادر أحفظ التسجيل');
         mzPaint();
       });
+    });
+  };
+  /* الشيخ بيسكت قبل ما نسجّل، عشان صوته ما يتسجّلش مع صوتك */
+  try { audio.pause(); } catch (e) { /* ignore */ }
+  MZ.on = false;
+  mr.start();
+  MZ.rec = mr;
+  MZ.note = qt('بنسجّل… اتكلم دلوقتي');
+  mzPaint();
+  mzPaintBar();
+  mzLevelStart(stream);
+}
+
+/* مؤشر مستوى الصوت أثناء التسجيل */
+let mzAC = null, mzAN = null, mzRAF = 0;
+function mzLevelStart(stream) {
+  mzLevelStop();
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    mzAC = new AC();
+    const src = mzAC.createMediaStreamSource(stream);
+    mzAN = mzAC.createAnalyser();
+    mzAN.fftSize = 512;
+    src.connect(mzAN);
+    const buf = new Uint8Array(mzAN.fftSize);
+    const tick = function () {
+      if (!mzAN) return;
+      mzAN.getByteTimeDomainData(buf);
+      let mx = 0;
+      for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i] - 128); if (v > mx) mx = v; }
+      MZ.level = Math.min(1, mx / 96);
+      const bar = document.getElementById('mzLvl');
+      if (bar) bar.style.width = Math.round(MZ.level * 100) + '%';
+      mzRAF = requestAnimationFrame(tick);
     };
-    /* الشيخ بيسكت قبل ما نسجّل، عشان صوته ما يتسجّلش مع صوتك */
-    try { audio.pause(); } catch (e) { /* ignore */ }
-    MZ.on = false;
-    mr.start();
-    MZ.rec = mr;
-    MZ.note = qt('بنسجّل… اتكلم دلوقتي');
+    tick();
+  } catch (e) { /* ignore */ }
+}
+function mzLevelStop() {
+  try { if (mzRAF) cancelAnimationFrame(mzRAF); } catch (e) { /* ignore */ }
+  mzRAF = 0;
+  try { if (mzAC) mzAC.close(); } catch (e) { /* ignore */ }
+  mzAC = null; mzAN = null; MZ.level = 0;
+}
+
+/* قارن: الشيخ الأول وبعده تسجيلك لنفس الآية */
+function mzCompare(key) {
+  if (!key) { MZ.note = qt('سجّل الأول وبعدين قارن'); mzPaint(); return; }
+  MZ.note = qt('بسمّعك الشيخ… وبعده تسجيلك');
+  mzPaint();
+  try { audio.pause(); } catch (e) { /* ignore */ }
+  ayPlay(MZ.sn, MZ.a1, false);
+  let done = false;
+  const go = function () {
+    if (done) return;
+    done = true;
+    try { audio.removeEventListener('ended', go); } catch (e) { /* ignore */ }
+    clearTimeout(tm);
+    MZ.note = qt('دلوقتي تسجيلك');
     mzPaint();
-    mzPaintBar();
-  } catch (e) {
-    const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'PermissionDeniedError');
-    MZ.note = denied ? qt('مش مسموح بالمايك — التكرار شغال عادي، والتسجيل بس محتاج الإذن') : qt('مش قادر أفتح المايك على الجهاز ده');
-    MZ.rec = null;
-    mzPaint();
-  }
+    mzPlayTake(key);
+  };
+  const tm = setTimeout(go, 20000);
+  try { audio.addEventListener('ended', go); } catch (e) { /* ignore */ }
 }
 
 function mzRecStop() {
