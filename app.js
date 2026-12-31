@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.14.0';
+const APP_VER = '2.14.1';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -3847,6 +3847,34 @@ function ayPaintDl() {
 
 /* ---------- إذن المايك (التطبيق الأصلي أو المتصفح) ---------- */
 let mzAskedOnce = false;
+function mzMicFocus() {
+  try { if (window.MasrMic && window.MasrMic.focus) return !!window.MasrMic.focus(); } catch (e) { /* ignore */ }
+  return false;
+}
+function mzMicUnfocus() {
+  try { if (window.MasrMic && window.MasrMic.unfocus) window.MasrMic.unfocus(); } catch (e) { /* ignore */ }
+}
+/* بيجرّب يفتح المايك بأبسط إعدادات الأول: بعض أجهزة أندرويد بترفض معالجة الصوت
+   الافتراضية بـNotReadableError، وبتقبل من غيرها. وبيجرّب تاني مرة بعد ثانية. */
+async function mzOpenStream() {
+  const tries = [
+    { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } },
+    { audio: true }
+  ];
+  let lastErr = null;
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < tries.length; i++) {
+      try { return await navigator.mediaDevices.getUserMedia(tries[i]); }
+      catch (e) { lastErr = e; }
+    }
+    if (round === 0) {
+      MZ.note = qt('المايك مش جاهز — بنجرّب تاني…');
+      mzPaint();
+      await new Promise(function (r) { setTimeout(r, 900); });
+    }
+  }
+  throw lastErr || new Error('mic');
+}
 function mzMicStatus() {
   try { if (window.MasrMic && window.MasrMic.status) return String(window.MasrMic.status()); } catch (e) { /* ignore */ }
   return 'web';
@@ -4043,7 +4071,10 @@ function mzPaint() {
     '<button class="aybtn" id="mzSheikh" type="button"><span class="ayic">▶</span><span>' + qt('سمّع الشيخ') + '</span></button>' +
     '</div>' +
     (MZ.rec ? '<div class="mzlvlwrap"><div class="mzlvl" id="mzLvl"></div></div>' : '') +
-    (MZ.micBlocked ? '<div class="ayacts"><button class="aybtn" id="mzMicSet" type="button"><span class="ayic">⚙</span><span>' + qt('افتح إعدادات التطبيق') + '</span></button></div>' : '') +
+    ((MZ.micBlocked || MZ.micRetry) ? '<div class="ayacts">' +
+      '<button class="aybtn" id="mzMicRetry" type="button"><span class="ayic">↻</span><span>' + qt('جرّب تاني') + '</span></button>' +
+      (MZ.micBlocked ? '<button class="aybtn" id="mzMicSet" type="button"><span class="ayic">⚙</span><span>' + qt('افتح إعدادات التطبيق') + '</span></button>' : '') +
+      '</div>' : '') +
     (MZ.micErr ? '<p class="aynote">' + qt('تشخيص') + ': ' + qesc(MZ.micErr) + '</p>' : '') +
     '<canvas id="mzWave" width="600" height="56" style="width:100%;height:56px;margin:6px 0"></canvas>' +
     '<p class="aynote">' + qt('مفيش تصحيح تلقائي — التطبيق بيسجّل وبيسمّعك انت والشيخ، والحكم ليك. لو رفضت إذن المايك، التكرار بيفضل شغال والتسجيل بس اللي بيتوقف.') + '</p>';
@@ -4080,6 +4111,8 @@ function mzPaint() {
   if (cmp) cmp.addEventListener('click', function () { mzCompare(MZ.takes[0] && MZ.takes[0].key); });
   const sh = document.getElementById('mzSheikh');
   if (sh) sh.addEventListener('click', function () { try { audio.pause(); } catch (e) { /* ignore */ } ayPlay(MZ.sn, MZ.a1, false); });
+  const rt = document.getElementById('mzMicRetry');
+  if (rt) rt.addEventListener('click', function () { mzRecStart(); });
   const ms = document.getElementById('mzMicSet');
   if (ms) ms.addEventListener('click', function () { if (!mzMicSettings()) { MZ.note = qt('افتح إعدادات التطبيق من إعدادات الموبايل ← التطبيقات ← مصحف مصر ← الأذونات ← المايك'); mzPaint(); } });
   const wave = document.getElementById('mzWave');
@@ -4140,6 +4173,7 @@ function mzTick() {
 async function mzRecStart() {
   MZ.note = '';
   MZ.micBlocked = false;
+  MZ.micRetry = false;
   MZ.micErr = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     MZ.note = qt('التسجيل مش متاح على الجهاز ده');
@@ -4169,9 +4203,14 @@ async function mzRecStart() {
     return;
   }
   let stream = null;
+  /* ناخد المايك لنفسنا الأول ونوقّف التلاوة، عشان مفيش صوت تاني ماسك الجهاز */
+  mzMicFocus();
+  try { if (window.MasrPlayer && window.MasrPlayer.pause) window.MasrPlayer.pause(); } catch (e) { /* ignore */ }
+  try { audio.pause(); } catch (e) { /* ignore */ }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await mzOpenStream();
   } catch (e) {
+    mzMicUnfocus();
     const nm = (e && e.name) || '';
     MZ.micErr = nm || 'unknown';
     if (nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'PermissionDeniedError') {
@@ -4180,7 +4219,8 @@ async function mzRecStart() {
     } else if (nm === 'NotFoundError' || nm === 'DevicesNotFoundError') {
       MZ.note = qt('مفيش مايك متاح على الجهاز ده');
     } else if (nm === 'NotReadableError' || nm === 'TrackStartError' || nm === 'AbortError') {
-      MZ.note = qt('المايك مشغول بتطبيق تاني — اقفله وجرّب تاني');
+      MZ.micRetry = true;
+      MZ.note = qt('المايك مش فاضي دلوقتي — اقفل أي تطبيق بيسجّل صوت (مكالمة/تسجيل) وجرّب تاني');
     } else if (nm === 'NotSupportedError') {
       MZ.note = qt('التسجيل مش مدعوم في نسخة النظام دي');
     } else {
@@ -4210,6 +4250,7 @@ async function mzRecStart() {
   mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
   mr.onstop = function () {
     mzLevelStop();
+    mzMicUnfocus();
     try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
     const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
     if (!blob.size) { MZ.rec = null; MZ.note = qt('التسجيل طلع فاضي — جرّب تاني'); mzPaint(); return; }
