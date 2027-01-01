@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.15.1';
+const APP_VER = '2.15.2';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -4166,11 +4166,52 @@ function mzPaint() {
   sheet.querySelectorAll('.mzstep').forEach(function (b) {
     b.addEventListener('click', function () {
       const w = b.dataset.w;
-      const d = w.slice(-1) === '+' ? 1 : -1;
+      /* الشكل: a1+1 / a1-1 / a2+1 / a2-1 — العلامة في النص مش آخر حرف (ده كان بيخلي الزرارين ينقصوا) */
+      const d = w.indexOf('+') > 0 ? 1 : -1;
       const k = w.slice(0, 2);
+      if (FA.on) faStopSilent();
       if (k === 'a1') { MZ.a1 = Math.min(n, Math.max(1, MZ.a1 + d)); if (MZ.a2 < MZ.a1) MZ.a2 = MZ.a1; }
       else { MZ.a2 = Math.min(n, Math.max(1, MZ.a2 + d)); if (MZ.a2 < MZ.a1) MZ.a1 = MZ.a2; }
       mzPaint();
+    });
+  });
+  /* دوس على الرقم عشان تكتبه بالكيبورد بدل ما تدوس + كتير */
+  ['mzA1', 'mzA2'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.title = qt('دوس تكتب الرقم');
+    el.addEventListener('click', function () {
+      if (el.querySelector('input')) return;
+      const isA1 = id === 'mzA1';
+      const cur = isA1 ? MZ.a1 : MZ.a2;
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '1';
+      inp.max = String(n);
+      inp.value = String(cur);
+      inp.className = 'mzv-in';
+      inp.setAttribute('inputmode', 'numeric');
+      inp.setAttribute('dir', 'ltr');
+      el.textContent = '';
+      el.appendChild(inp);
+      try { inp.focus(); inp.select(); } catch (e) { /* ignore */ }
+      let done = false;
+      function apply(commit) {
+        if (done || !inp.parentNode) return;
+        done = true;
+        const v = parseInt(String(inp.value).replace(/[^\d]/g, ''), 10);
+        if (commit && v >= 1) {
+          if (FA.on) faStopSilent();
+          if (isA1) { MZ.a1 = Math.min(n, v); if (MZ.a2 < MZ.a1) MZ.a2 = MZ.a1; }
+          else { MZ.a2 = Math.min(n, v); if (MZ.a2 < MZ.a1) MZ.a1 = MZ.a2; }
+        }
+        mzPaint();
+      }
+      inp.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); apply(true); }
+        else if (ev.key === 'Escape') { apply(false); }
+      });
+      inp.addEventListener('blur', function () { apply(true); });
     });
   });
   sheet.querySelectorAll('.mzrep').forEach(function (b) {
