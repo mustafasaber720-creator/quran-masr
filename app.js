@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.14.1';
+const APP_VER = '2.14.2';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -3846,6 +3846,67 @@ function ayPaintDl() {
    مفيش تصحيح تلقائي: التطبيق مش بيفهم الكلام، بيسجّل وبيسمّعك بس. */
 
 /* ---------- إذن المايك (التطبيق الأصلي أو المتصفح) ---------- */
+
+/* ---------- التسجيل بالكود الأصلي (MasrRec) ---------- */
+let mzLvlTimer = 0;
+function mzB64Blob(b64, mime) {
+  const bin = atob(b64);
+  const n = bin.length;
+  const bytes = new Uint8Array(n);
+  for (let i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+function mzNativeLevelStart() {
+  mzNativeLevelStop();
+  mzLvlTimer = setInterval(function () {
+    try {
+      const v = window.MasrRec.level() / 32767;
+      MZ.level = Math.max(0, Math.min(1, v));
+      const bar = document.getElementById('mzLvl');
+      if (bar) bar.style.width = Math.round(MZ.level * 100) + '%';
+    } catch (e) { /* ignore */ }
+  }, 120);
+}
+function mzNativeLevelStop() {
+  if (mzLvlTimer) { clearInterval(mzLvlTimer); mzLvlTimer = 0; }
+}
+/* التطبيق بينادي الدالة دي لما يقفل التسجيل لأنه خرج من الشاشة */
+try {
+  window.mzNativeStopped = function () { mzNativeFinish(true); };
+} catch (e) { /* ignore */ }
+
+function mzNativeFinish(bySystem) {
+  mzNativeLevelStop();
+  MZ.rec = null;
+  let info = {};
+  try { info = JSON.parse(window.MasrRec.stop() || '{}'); } catch (e) { info = {}; }
+  if (!info || !info.ok || !info.size) {
+    MZ.note = qt('التسجيل طلع فاضي — جرّب تاني');
+    mzPaint();
+    return;
+  }
+  let b64 = '';
+  try { b64 = window.MasrRec.data() || ''; } catch (e) { b64 = ''; }
+  if (!b64) { MZ.note = qt('مش قادر أقرا التسجيل'); mzPaint(); return; }
+  const blob = mzB64Blob(b64, 'audio/mp4');
+  const sn = MZ.sn, ay = MZ.ay;
+  try { window.MasrRec.discard(); } catch (e) { /* ignore */ }
+  mzPeaks(blob, 64, function (pk) {
+    const key = 'rec:' + sn + ':' + ay + ':' + Date.now();
+    idbPut(key, blob, { kind: 'rec', sn: sn, a: ay }).then(function () {
+      MZ.takes.unshift({ key: key, sn: sn, a: ay, size: blob.size, ts: Date.now(), peaks: pk });
+      MZ.peaks = pk;
+      MZ.note = bySystem
+        ? qt('التسجيل وقف لما خرجت من الشاشة — واتحفظ زي ما هو')
+        : qt('التسجيل اتحفظ جوه التطبيق — دوس «قارن بالشيخ»');
+      mzPaint();
+    }).catch(function () {
+      MZ.note = qt('مش قادر أحفظ التسجيل');
+      mzPaint();
+    });
+  });
+}
+
 let mzAskedOnce = false;
 function mzMicFocus() {
   try { if (window.MasrMic && window.MasrMic.focus) return !!window.MasrMic.focus(); } catch (e) { /* ignore */ }
@@ -4202,6 +4263,26 @@ async function mzRecStart() {
     mzPaint();
     return;
   }
+  /* التطبيق عنده مسجّل أصلي: بنسجّل بيه بدل مسار الـWebView اللي بيرجع NotReadableError */
+  if (window.MasrRec) {
+    let res = '';
+    try { res = String(window.MasrRec.start() || ''); } catch (e) { res = 'ERR:' + ((e && e.name) || 'start'); }
+    if (res !== 'OK') {
+      const nm = res.indexOf('ERR:') === 0 ? res.slice(4) : res;
+      MZ.micErr = nm || 'native';
+      MZ.micRetry = true;
+      MZ.note = qt('التطبيق مش قادر يفتح المايك') + (nm ? ' (' + nm + ')' : '') + ' — ' + qt('جرّب تاني');
+      mzPaint();
+      return;
+    }
+    MZ.rec = 'native';
+    MZ.note = qt('بنسجّل… اتكلم دلوقتي');
+    mzPaint();
+    mzPaintBar();
+    mzNativeLevelStart();
+    return;
+  }
+
   let stream = null;
   /* ناخد المايك لنفسنا الأول ونوقّف التلاوة، عشان مفيش صوت تاني ماسك الجهاز */
   mzMicFocus();
@@ -4336,6 +4417,7 @@ function mzCompare(key) {
 
 function mzRecStop() {
   if (!MZ.rec) return;
+  if (MZ.rec === 'native') { mzNativeFinish(false); return; }
   try { MZ.rec.stop(); } catch (e) { MZ.rec = null; mzPaint(); }
 }
 
