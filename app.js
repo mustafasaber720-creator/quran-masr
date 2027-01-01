@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.15.0';
+const APP_VER = '2.15.1';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
