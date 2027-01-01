@@ -3,7 +3,7 @@
 
 const D = window.QURAN;
 /* نسخة الصفحة دي — بتتكتب وقت البناء من versionName في المانيفست */
-const APP_VER = '2.14.2';
+const APP_VER = '2.15.0';
 try { window.APP_VER = APP_VER; } catch (e) { /* ignore */ }
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const toAr = v => String(v).replace(/[0-9]/g, d => AR[+d]);
@@ -4001,6 +4001,8 @@ function mzDrawWave(cv, peaks) {
 }
 
 const MZ = { on: false, sn: 0, a1: 1, a2: 1, reps: 3, round: 0, ay: 1, rec: null, takes: [], note: '', micBlocked: false, micErr: '', peaks: null, level: 0 };
+/* ---------- المتابعة التلقائية: محرك Tilawa جوه التطبيق ---------- */
+const FA = { on: false, st: 'idle', err: '', last: '', blk: [], keys: [], idx: {}, cur: -1, marks: {}, stats: null };
 const MZ_REPS = [1, 3, 5, 10, 20, 0];      /* 0 = مستمر */
 const REC_STORE = [];                       /* آخر التسجيلات في الذاكرة */
 let mzHere = null;   /* الآية اللي هو واقف عليها دلوقتي في الصفحة */
@@ -4046,6 +4048,7 @@ function mzOpen(sn, a) {
 }
 
 function mzClose() {
+  faStopSilent();
   const w = document.getElementById('mzWrap');
   if (w && w.parentNode) w.parentNode.removeChild(w);
 }
@@ -4138,7 +4141,22 @@ function mzPaint() {
       '</div>' : '') +
     (MZ.micErr ? '<p class="aynote">' + qt('تشخيص') + ': ' + qesc(MZ.micErr) + '</p>' : '') +
     '<canvas id="mzWave" width="600" height="56" style="width:100%;height:56px;margin:6px 0"></canvas>' +
-    '<p class="aynote">' + qt('مفيش تصحيح تلقائي — التطبيق بيسجّل وبيسمّعك انت والشيخ، والحكم ليك. لو رفضت إذن المايك، التكرار بيفضل شغال والتسجيل بس اللي بيتوقف.') + '</p>';
+    '<p class="aynote">' + qt('التسجيل ده من غير متابعة تلقائية — بيسجّل وبيسمّعك انت والشيخ. لو رفضت إذن المايك، التكرار بيفضل شغال والتسجيل بس اللي بيتوقف.') + '</p>';
+
+  /* المتابعة التلقائية */
+  html += '<div class="mzsec"><span>' + qt('المتابعة التلقائية') + '</span></div>';
+  if (FA.on) {
+    html += '<p class="faState" id="faState">' + qesc(faStateText()) + '</p>' +
+      '<div class="faStrip" id="faStrip"></div>' +
+      '<div class="ayacts"><button class="aybtn rec" id="faStop" type="button"><span class="ayic">■</span><span>' + qt('قف المتابعة') + '</span></button></div>' +
+      '<p class="faMsgs" id="faMsgs"></p>' +
+      '<p class="aynote">' + qesc(qt('التطبيق بيتبعك كلمة بكلمة ويعلّم الكلمات اللي فاتت أو اتزادت أو اتغلطت. مش بيحكم على التجويد ولا المخارج، وبيغلط أحياناً — مش بديل عن الشيخ.')) + '</p>';
+  } else {
+    if (FA.last) html += '<p class="mznote">' + qesc(FA.last) + '</p>';
+    html += '<div class="ayacts"><button class="aybtn" id="faStart" type="button"><span class="ayic">◎</span><span>' + qt('تابع التلاوة') + '</span></button></div>' +
+      '<p class="aynote">' + qesc(qt('التطبيق بيتبعك كلمة بكلمة ويعلّم الكلمات اللي فاتت أو اتزادت أو اتغلطت. مش بيحكم على التجويد ولا المخارج، وبيغلط أحياناً — مش بديل عن الشيخ.')) + '</p>' +
+      (FA.err ? '<p class="aynote">' + qesc(FA.err) + '</p>' : '');
+  }
 
   /* التسجيلات */
   html += '<div class="mztakes" id="mzTakes"></div>';
@@ -4178,11 +4196,288 @@ function mzPaint() {
   if (ms) ms.addEventListener('click', function () { if (!mzMicSettings()) { MZ.note = qt('افتح إعدادات التطبيق من إعدادات الموبايل ← التطبيقات ← مصحف مصر ← الأذونات ← المايك'); mzPaint(); } });
   const wave = document.getElementById('mzWave');
   if (wave) mzDrawWave(wave, MZ.peaks || (MZ.takes[0] && MZ.takes[0].peaks) || null);
+  faWire();
+  faPaint();
   mzPaintTakes();
 }
 
+
+/* ================= المتابعة التلقائية (كلمة بكلمة) =================
+   المحرك (Tilawa) شغال native جوه التطبيق وبيسمع من المايك بمعدل 16 كيلو،
+   وبيبعت للصفحة الأحداث عن طريق window.MasrTilawaOn. الصفحة بترسم الكلمات
+   وبتعلّم اللي فات أو اتزاد أو اتغلط. الصوت مايخرجش من الجهاز خالص. */
+
+function faApi() { try { return window.MasrTilawa || null; } catch (e) { return null; } }
+
+function faAvail() {
+  const a = faApi();
+  if (!a || !a.available) return false;
+  try { return String(a.available()) === '1'; } catch (e) { return false; }
+}
+
+function faStateText() {
+  if (FA.st === 'prep') return qt('بنجهّز المحرك…');
+  if (FA.st === 'err') return FA.err || qt('المحرك ماجاهزش');
+  if (FA.st === 'run') return qt('اتكلم — بنتابع معاك');
+  if (FA.st === 'done') return qt('خلصت');
+  return qt('استنى… بنسمعك');
+}
+
+function faErrText(m) {
+  const n = (m && m.name) || '';
+  const d = (m && m.detail) ? (' (' + m.detail + ')') : '';
+  if (n === 'MicrophoneError') return qt('المايك مش جاهز') + d;
+  if (n === 'TilawaLoadError') return qt('المحرك ماجاهزش') + d;
+  if (n === 'RangeError') return qt('المقطع غلط');
+  return qt('المحرك ماجاهزش') + (m && m.msg ? (': ' + m.msg) : '');
+}
+
+/* بنقسّم نص الآية لكلمات، ونشيل البسملة من أول السورة لأن المحرك ما بيحسبهاش
+   ضمن كلمات الآية (المرجع بتاعه بيبدأ من أول كلمة بعد البسملة). */
+function faBuild() {
+  FA.blk = []; FA.keys = []; FA.idx = {}; FA.cur = -1; FA.marks = {};
+  FA.stats = { wrong: 0, omit: 0, add: 0, skip: 0 };
+  const sn = MZ.sn, a1 = MZ.a1, a2 = MZ.a2;
+  for (let a = a1; a <= a2; a++) {
+    const raw = (mzAyahText(sn, a) || '').trim();
+    if (!raw) continue;
+    let words = raw.split(/\s+/).filter(Boolean);
+    let bas = '';
+    if (a === 1 && sn !== 1 && sn !== 9 && words.length > 5) {
+      const head = words.slice(0, 4).join(' ');
+      if (head.indexOf('بِسْمِ') === 0) { bas = head; words = words.slice(4); }
+    }
+    const list = [];
+    for (let i = 0; i < words.length; i++) {
+      const w = { s: sn, a: a, w: i + 1, t: words[i] };
+      list.push(w);
+      const k = sn + ':' + a + ':' + (i + 1);
+      FA.idx[k] = w;
+      FA.keys.push(k);
+    }
+    FA.blk.push({ a: a, basmala: bas, words: list });
+  }
+}
+
+function faStripHtml() {
+  let out = '';
+  FA.blk.forEach(function (b) {
+    out += '<div class="faAy">';
+    if (b.basmala) out += '<div class="faBas">' + qesc(b.basmala) + '</div>';
+    b.words.forEach(function (w) {
+      out += '<span class="faw" data-k="' + w.s + ':' + w.a + ':' + w.w + '">' + qesc(w.t) + '</span> ';
+    });
+    out += '</div>';
+  });
+  return out;
+}
+
+function faEl(k) {
+  const st = document.getElementById('faStrip');
+  if (!st) return null;
+  try { return st.querySelector('[data-k="' + k + '"]'); } catch (e) { return null; }
+}
+
+function faCur(i) {
+  const st = document.getElementById('faStrip');
+  if (!st) { FA.cur = i; return; }
+  const old = st.querySelector('.faw.cur');
+  if (old) old.classList.remove('cur');
+  for (let j = 0; j < i; j++) {
+    const el = faEl(FA.keys[j]);
+    if (el && !el.classList.contains('done')) el.classList.add('done');
+  }
+  const el = faEl(FA.keys[i]);
+  if (el) el.classList.add('cur');
+  FA.cur = i;
+}
+
+function faMark(id, k, c) {
+  const old = FA.marks[id];
+  if (old && old.k && old.c && old.c !== c) {
+    const e0 = faEl(old.k);
+    if (e0) e0.classList.remove(old.c);
+  }
+  FA.marks[id] = { k: k, c: c };
+  const el = faEl(k);
+  if (el) el.classList.add(c);
+}
+
+function faUnmark(id) {
+  const old = FA.marks[id];
+  if (!old) return;
+  const el = faEl(old.k);
+  if (el) el.classList.remove(old.c);
+  delete FA.marks[id];
+}
+
+function faCount(cls) {
+  if (!FA.stats) return;
+  if (cls === 'omitted_word') FA.stats.omit++;
+  else if (cls === 'added_word') FA.stats.add++;
+  else if (cls === 'skipped_passage') FA.stats.skip++;
+  else FA.stats.wrong++;
+  faMsgs();
+}
+
+function faMsgs() {
+  const el = document.getElementById('faMsgs');
+  if (!el) return;
+  const t = [];
+  if (FA.stats) {
+    if (FA.stats.wrong) t.push(qt('كلمة غلط') + ': ' + numUi(FA.stats.wrong));
+    if (FA.stats.omit) t.push(qt('كلمة ناقصة') + ': ' + numUi(FA.stats.omit));
+    if (FA.stats.add) t.push(qt('كلمة زيادة') + ': ' + numUi(FA.stats.add));
+    if (FA.stats.skip) t.push(qt('مقطع متخطّى') + ': ' + numUi(FA.stats.skip));
+  }
+  el.textContent = t.length ? t.join(' · ') : (FA.st === 'done' ? qt('مفيش أخطاء ظاهرة') : '');
+}
+
+function faSetState(t) {
+  const el = document.getElementById('faState');
+  if (el) el.textContent = t;
+}
+
+function faPaint() {
+  const st = document.getElementById('faStrip');
+  if (!st) return;
+  st.innerHTML = faStripHtml();
+  Object.keys(FA.marks).forEach(function (id) {
+    const m = FA.marks[id];
+    if (m && m.k) { const el = faEl(m.k); if (el) el.classList.add(m.c); }
+  });
+  if (FA.cur >= 0) faCur(FA.cur);
+  faMsgs();
+}
+
+function faWire() {
+  const a = document.getElementById('faStart');
+  if (a) a.addEventListener('click', function () { faStart(); });
+  const b = document.getElementById('faStop');
+  if (b) b.addEventListener('click', function () { faStop(); });
+}
+
+function faStart() {
+  if (FA.on) return;
+  FA.err = ''; FA.last = ''; FA.st = 'prep'; FA.on = true;
+  if (MZ.rec) mzRecStop();
+  faBuild();
+  mzPaint();
+  if (!FA.keys.length) {
+    try { loadText().then(function () { if (FA.on) { faBuild(); mzPaint(); } }); } catch (e) { /* ignore */ }
+  }
+  setTimeout(function () {
+    const el = document.getElementById('faStrip');
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); } }
+  }, 150);
+  if (!faAvail()) {
+    FA.on = false; FA.st = 'err';
+    FA.err = qt('المتابعة مش متاحة على الجهاز ده');
+    mzPaint();
+    return;
+  }
+  try { faApi().prepare(); } catch (e) {
+    FA.st = 'err'; FA.err = qt('المحرك ماجاهزش') + ': ' + (e && e.message ? e.message : '');
+    mzPaint();
+  }
+}
+
+function faStopSilent() {
+  if (!FA.on) return;
+  FA.on = false; FA.st = 'idle';
+  try { const a = faApi(); if (a && a.stop) a.stop(); } catch (e) { /* ignore */ }
+}
+
+function faStop() {
+  faStopSilent();
+  mzPaint();
+}
+
+function faSummary() {
+  let total = FA.keys.length, bad = 0;
+  if (FA.stats) bad = FA.stats.wrong + FA.stats.omit + FA.stats.add + FA.stats.skip;
+  if (!total) return '';
+  if (!bad) return qt('خلصت') + ' · ' + numUi(total) + ' ' + qt('كلمة') + ' · ' + qt('مفيش أخطاء ظاهرة');
+  return qt('خلصت') + ' · ' + numUi(total) + ' ' + qt('كلمة') + ' · ' + qt('خطأ') + ': ' + numUi(bad);
+}
+
+function faEvent(e) {
+  if (!e || !e.type) return;
+  if (e.type === 'position') {
+    const ob = e.observed && e.observed[0] && e.observed[0].word;
+    const w = ob || e.expected;
+    if (!w) return;
+    const k = w.surah + ':' + w.ayah + ':' + w.word;
+    const i = FA.keys.indexOf(k);
+    if (i >= 0) faCur(i);
+    return;
+  }
+  if (e.type === 'checker') {
+    const w = e.location || {};
+    const k = w.surah + ':' + w.ayah + ':' + w.word;
+    if (e.state === 'resolved' || e.state === 'uncertain') { faUnmark(e.id); return; }
+    let c = 'bad';
+    if (e.errorClass === 'omitted_word') c = 'omit';
+    else if (e.errorClass === 'added_word') c = 'add';
+    else if (e.errorClass === 'skipped_passage') c = 'skip';
+    if (e.state !== 'confirmed') c = 'sus';
+    faMark(e.id, k, c);
+    if (e.state === 'confirmed') faCount(e.errorClass);
+    return;
+  }
+}
+
+/* اللي التطبيق بيناديه من الجسر */
+window.MasrTilawaOn = function (json) {
+  let m = null;
+  try { m = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { return; }
+  if (!m || !m.t) return;
+  if (m.t === 'load') {
+    if (FA.on && m.total) faSetState(qt('بنجهّز المحرك…') + ' ' + numUi(Math.round(m.loaded / m.total * 100)) + '%');
+    return;
+  }
+  if (m.t === 'ready') {
+    if (FA.on && FA.st === 'prep') {
+      FA.st = 'run';
+      faSetState(qt('استنى… بنسمعك'));
+      try { faApi().start(MZ.sn, MZ.a1, MZ.a2); } catch (e) {
+        FA.st = 'err'; FA.err = qt('المحرك ماجاهزش'); faSetState(FA.err);
+      }
+    }
+    return;
+  }
+  if (m.t === 'error') {
+    FA.err = faErrText(m); FA.st = 'err';
+    if (FA.on) {
+      FA.on = false;
+      FA.last = FA.err;
+      faSetState(FA.err);
+      if (mzSheetOpen()) mzPaint();
+    }
+    return;
+  }
+  if (m.t === 'started') { FA.st = 'run'; faSetState(qt('اتكلم — بنتابع معاك')); return; }
+  if (m.t === 'mic') {
+    if (m.state === 'open') { faSetState(qt('اتكلم — بنتابع معاك')); return; }
+    if (m.state === 'asking') { faSetState(qt('بنستنى إذن المايك…')); return; }
+    if (m.state === 'denied') { FA.err = qt('إذن المايك مش ممنوح'); faSetState(FA.err); return; }
+    if (m.state === 'error') { FA.err = qt('المايك مش جاهز') + (m.msg ? (': ' + m.msg) : ''); faSetState(FA.err); return; }
+    return;
+  }
+  if (m.t === 'ev') { faEvent(m.e); return; }
+  if (m.t === 'ended') {
+    FA.st = 'done';
+    faSetState(faStateText());
+    faMsgs();
+    FA.last = faSummary();
+    if (mzSheetOpen()) mzPaint();
+    return;
+  }
+};
+
 /* ---------- التكرار ---------- */
 function mzStart() {
+  faStopSilent();
   MZ.on = true;
   MZ.round = 0;
   MZ.ay = MZ.a1;
@@ -4232,6 +4527,7 @@ function mzTick() {
 
 /* ---------- التسميع ---------- */
 async function mzRecStart() {
+  faStopSilent();
   MZ.note = '';
   MZ.micBlocked = false;
   MZ.micRetry = false;
