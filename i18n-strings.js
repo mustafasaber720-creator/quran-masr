@@ -1529,3 +1529,57 @@ window.I18N_STRINGS = {};
   D['الصوت بدأ'] = ['Sound started', 'Son démarré', 'Ton gestartet', 'Sonido iniciado', 'Ses başladı', 'آواز شروع ہوئی', 'Suara mulai', 'Bunyi bermula', 'Звук начался', 'ध्वनि शुरू हुई', 'শব্দ শুরু হয়েছে', 'صدا آغاز شد', '声音已开始'];
   D['مافيش صوت'] = ['No sound', 'Aucun son', 'Kein Ton', 'Sin sonido', 'Ses yok', 'آواز نہیں آئی', 'Tidak ada suara', 'Tiada bunyi', 'Нет звука', 'आवाज़ नहीं आई', 'শব্দ হয়নি', 'صدایی نیامد', '没有声音'];
 })(window.I18N_STRINGS);
+/* نصوص المتابعة التلقائية (كلمة بكلمة) */
+(function (D) {
+  D['المتابعة التلقائية'] = ['Automatic follow-along', 'Suivi automatique', 'Automatisches Mitlesen', 'Seguimiento automático', 'Otomatik takip', 'خودکار پیروی', 'Ikuti otomatis', 'Ikut automatik', 'Автоматическое отслеживание', 'स्वचालित अनुसरण', 'স্বয়ংক্রিয় অনুসরণ', 'پیگیری خودکار', '自动跟读'];
+  D['تابع التلاوة'] = ['Follow my recitation', 'Suivre ma récitation', 'Rezitation mitlesen', 'Seguir mi recitación', 'Tilavetimi takip et', 'میری تلاوت کی پیروی کریں', 'Ikuti bacaan saya', 'Ikut bacaan saya', 'Следить за чтением', 'मेरी तिलावत का अनुसरण करें', 'আমার তিলাওয়াত অনুসরণ করুন', 'تلاوت مرا دنبال کن', '跟读我的诵读'];
+  D['قف المتابعة'] = ['Stop following', 'Arrêter le suivi', 'Mitlesen beenden', 'Detener el seguimiento', 'Takibi durdur', 'پیروی بند کریں', 'Hentikan', 'Hentikan', 'Остановить', 'अनुसरण रोकें', 'অনুসরণ বন্ধ করুন', 'توقف پیگیری', '停止跟读'];
+  D['بنجهّز المحرك…'] = ['Preparing the engine…', 'Préparation du moteur…', 'Engine wird vorbereitet…', 'Preparando el motor…', 'Motor hazırlanıyor…', 'انجن تیار ہو رہا ہے…', 'Menyiapkan mesin…', 'Menyediakan enjin…', 'Подготовка движка…', 'इंजन तैयार हो रहा है…', 'ইঞ্জিন প্রস্তুত হচ্ছে…', 'موتور آماده می‌شود…', '正在准备引擎…'];
+  D['المتابعة مش متاحة على الجهاز ده'] = ["Follow-along isn't available on this device", "Le suivi n'est pas disponible sur cet appareil", 'Mitlesen ist auf diesem Gerät nicht verfügbar', 'El seguimiento no está disponible en este dispositivo', 'Bu cihazda takip kullanılamıyor', 'اس ڈیوائس پر پیروی دستیاب نہیں', 'Fitur ini tidak tersedia di perangkat ini', 'Ciri ini tiada pada peranti ini', 'Отслеживание недоступно на этом устройстве', 'इस डिवाइस पर अनुसरण उपलब्ध नहीं है', 'এই ডিভাইসে অনুসরণ পাওয়া যাচ্ছে না', 'پیگیری روی این دستگاه در دسترس نیست', '此设备不支持跟读'];
+  D['المحرك ماجاهزش'] = ["The engine didn't load", "Le moteur ne s'est pas chargé", 'Die Engine wurde nicht geladen', 'El motor no se cargó', 'Motor yüklenemedi', 'انجن لوڈ نہیں ہوا', 'Mesin gagal dimuat', 'Enjin gagal dimuatkan', 'Движок не загрузился', 'इंजन लोड नहीं हुआ', 'ইঞ্জিন লোড হয়নি', 'موتور بارگذاری نشد', '引擎未能加载'];
+  D['اتكلم — بنتابع معاك'] = ["Recite — I'm following you", 'Récitez — je vous suis', 'Rezitiere — ich folge mit', 'Recita — te estoy siguiendo', 'Oku — seni takip ediyorum', 'تلاوت کریں — میں ساتھ چل رہا ہوں', 'Bacalah — saya mengikuti', 'Bacalah — saya mengikut', 'Читайте — я слежу', 'पढ़िए — मैं साथ चल रहा हूँ', 'পড়ুন — আমি অনুসরণ করছি', 'بخوانید — همراهتان هستم', '请诵读，我在跟读'];
+  D['استنى… بنسمعك'] = ['One moment… listening', "Un instant… j'écoute", 'Einen Moment… ich höre zu', 'Un momento… escuchando', 'Bir saniye… dinliyorum', 'ایک لمحہ… سن رہا ہوں', 'Sebentar… mendengarkan', 'Sebentar… mendengar', 'Секунду… слушаю', 'एक पल… सुन रहा हूँ', 'এক মুহূর্ত… শুনছি', 'یک لحظه… گوش می‌دهم', '稍等，正在听'];
+  D['إذن المايك مش ممنوح'] = ["Microphone permission isn't granted", "L'autorisation du micro n'est pas accordée", 'Keine Mikrofon-Berechtigung', 'El permiso del micrófono no está concedido', 'Mikrofon izni verilmedi', 'مائیک کی اجازت نہیں ملی', 'Izin mikrofon belum diberikan', 'Kebenaran mikrofon belum diberi', 'Нет разрешения на микрофон', 'माइक्रोफ़ोन की अनुमति नहीं है', 'মাইকের অনুমতি নেই', 'مجوز میکروفون داده نشده', '未授予麦克风权限'];
+  D['المايك مش جاهز'] = ["The microphone isn't ready", "Le micro n'est pas prêt", 'Das Mikrofon ist nicht bereit', 'El micrófono no está listo', 'Mikrofon hazır değil', 'مائیک تیار نہیں', 'Mikrofon belum siap', 'Mikrofon belum sedia', 'Микрофон не готов', 'माइक्रोफ़ोन तैयार नहीं है', 'মাইক প্রস্তুত নয়', 'میکروفون آماده نیست', '麦克风未就绪'];
+  D['مفيش أخطاء ظاهرة'] = ['No mistakes detected', 'Aucune erreur détectée', 'Keine Fehler erkannt', 'No se detectaron errores', 'Hata bulunmadı', 'کوئی غلطی نہیں ملی', 'Tidak ada kesalahan', 'Tiada kesalahan dikesan', 'Ошибок не найдено', 'कोई गलती नहीं मिली', 'কোনো ভুল পাওয়া যায়নি', 'خطایی یافت نشد', '未发现错误'];
+  D['التطبيق بيتبعك كلمة بكلمة ويعلّم الكلمات اللي فاتت أو اتزادت أو اتغلطت. مش بيحكم على التجويد ولا المخارج، وبيغلط أحياناً — مش بديل عن الشيخ.'] = [
+    'The app follows you word by word and marks words you skipped, added or got wrong. It does not judge tajweed or pronunciation, and it can make mistakes. It is not a substitute for a teacher.',
+    "L'application vous suit mot à mot et signale les mots sautés, ajoutés ou erronés. Elle ne juge pas le tajwid ni la prononciation, et elle peut se tromper. Elle ne remplace pas un enseignant.",
+    'Die App folgt Wort für Wort und markiert ausgelassene, hinzugefügte oder falsche Wörter. Sie beurteilt weder Tajwid noch Aussprache und kann sich irren. Sie ersetzt keinen Lehrer.',
+    'La app te sigue palabra por palabra y marca las palabras omitidas, añadidas o erróneas. No juzga el tajwid ni la pronunciación, y puede equivocarse. No sustituye a un maestro.',
+    'Uygulama sizi kelime kelime takip eder; atlanan, eklenen veya yanlış okunan kelimeleri işaretler. Tecvid ve mahreci değerlendirmez, hata yapabilir. Bir hocanın yerini tutmaz.',
+    'ایپ لفظ بلفظ آپ کی پیروی کرتی ہے اور چھوڑے گئے، بڑھائے گئے یا غلط پڑھے گئے الفاظ نشان زد کرتی ہے۔ یہ تجوید یا مخارج کا فیصلہ نہیں کرتی اور کبھی غلط بھی ہو سکتی ہے۔ یہ کسی استاد کا متبادل نہیں۔',
+    'Aplikasi mengikuti Anda kata demi kata dan menandai kata yang terlewat, ditambah, atau salah. Aplikasi tidak menilai tajwid atau makhraj, dan bisa keliru. Ini bukan pengganti guru.',
+    'Aplikasi mengikut anda perkataan demi perkataan dan menanda perkataan yang tertinggal, ditambah atau salah. Ia tidak menilai tajwid atau makhraj, dan boleh tersilap. Ia bukan pengganti guru.',
+    'Приложение следит за вами слово за словом и отмечает пропущенные, добавленные или неверные слова. Оно не оценивает таджвид и произношение и может ошибаться. Оно не заменяет учителя.',
+    'ऐप शब्द-दर-शब्द आपका अनुसरण करता है और छोड़े गए, बढ़ाए गए या गलत शब्दों को चिह्नित करता है। यह तजवीद या मखारिज का फ़ैसला नहीं करता और गलत भी हो सकता है। यह किसी उस्ताद का विकल्प नहीं है।',
+    'অ্যাপটি শব্দে শব্দে আপনাকে অনুসরণ করে এবং বাদ দেওয়া, বাড়ানো বা ভুল শব্দ চিহ্নিত করে। এটি তাজবীদ বা মাখরিজের বিচার করে না এবং ভুলও করতে পারে। এটি কোনো উস্তাদের বিকল্প নয়।',
+    'برنامه کلمه‌به‌کلمه شما را دنبال می‌کند و کلمات جاافتاده، اضافه‌شده یا نادرست را نشان می‌دهد. تجوید و مخارج را داوری نمی‌کند و گاهی اشتباه می‌کند. جایگزین استاد نیست.',
+    '应用会逐词跟读，并标出漏读、多读或读错的词。它不评判 Tajweed 或发音，也可能出错。它不能代替老师。'];
+  D['التسجيل ده من غير متابعة تلقائية — بيسجّل وبيسمّعك انت والشيخ. لو رفضت إذن المايك، التكرار بيفضل شغال والتسجيل بس اللي بيتوقف.'] = [
+    "Recording here has no automatic checking — it records and plays back you and the sheikh. If you refuse the microphone permission, repetition still works and only recording stops.",
+    "L'enregistrement ici n'a pas de vérification automatique — il enregistre et vous réécoute, vous et le cheikh. Si vous refusez le micro, la répétition continue et seul l'enregistrement s'arrête.",
+    'Die Aufnahme hier wird nicht automatisch geprüft — sie nimmt auf und spielt Sie und den Scheich ab. Ohne Mikrofon-Berechtigung läuft die Wiederholung weiter, nur die Aufnahme stoppt.',
+    'La grabación aquí no tiene comprobación automática: graba y te reproduce a ti y al jeque. Si rechazas el micrófono, la repetición sigue y solo se detiene la grabación.',
+    'Buradaki kayıtta otomatik denetim yok — sizi ve şeyhi kaydedip dinletir. Mikrofon iznini reddederseniz tekrar çalışmaya devam eder, yalnızca kayıt durur.',
+    'یہاں ریکارڈنگ میں خودکار جانچ نہیں — یہ آپ اور شیخ کو ریکارڈ کر کے سناتی ہے۔ مائیک کی اجازت نہ دینے پر تکرار چلتی رہے گی، صرف ریکارڈنگ رکے گی۔',
+    'Rekaman di sini tanpa pemeriksaan otomatis — hanya merekam dan memutar ulang Anda dan syekh. Jika izin mikrofon ditolak, pengulangan tetap jalan dan hanya rekaman yang berhenti.',
+    'Rakaman di sini tiada semakan automatik — ia merakam dan memainkan semula anda dan syeikh. Jika kebenaran mikrofon ditolak, ulangan tetap berjalan dan hanya rakaman berhenti.',
+    'Запись здесь без автоматической проверки — она записывает и воспроизводит вас и шейха. Если вы откажете в доступе к микрофону, повтор продолжит работать, остановится только запись.',
+    'यहाँ रिकॉर्डिंग में स्वचालित जाँच नहीं है — यह आपको और शेख को रिकॉर्ड कर सुनाती है। माइक्रोफ़ोन की अनुमति न देने पर दोहराव चलता रहेगा, केवल रिकॉर्डिंग रुकेगी।',
+    'এখানে রেকর্ডিংয়ে স্বয়ংক্রিয় যাচাই নেই — এটি আপনাকে ও শাইখকে রেকর্ড করে শোনায়। মাইকের অনুমতি না দিলে পুনরাবৃত্তি চলবে, শুধু রেকর্ডিং থামবে।',
+    'ضبط اینجا بررسی خودکار ندارد — شما و شیخ را ضبط و پخش می‌کند. اگر مجوز میکروفون را ندهید، تکرار ادامه می‌یابد و فقط ضبط متوقف می‌شود.',
+    '这里的录音没有自动检查，只是录下你和谢赫的诵读再回放。若拒绝麦克风权限，重复仍会继续，只有录音停止。'];
+  D['خلصت'] = ['Done', 'Terminé', 'Fertig', 'Listo', 'Bitti', 'مکمل', 'Selesai', 'Selesai', 'Готово', 'पूरा', 'শেষ', 'تمام', '完成'];
+  D['كلمة'] = ['words', 'mots', 'Wörter', 'palabras', 'kelime', 'الفاظ', 'kata', 'perkataan', 'слов', 'शब्द', 'শব্দ', 'کلمه', '词'];
+  D['خطأ'] = ['mistakes', 'erreurs', 'Fehler', 'errores', 'hata', 'غلطیاں', 'kesalahan', 'kesalahan', 'ошибок', 'गलतियाँ', 'ভুল', 'خطا', '处错误'];
+  D['كلمة غلط'] = ['wrong word', 'mot erroné', 'falsches Wort', 'palabra errónea', 'yanlış kelime', 'غلط لفظ', 'kata salah', 'perkataan salah', 'неверное слово', 'गलत शब्द', 'ভুল শব্দ', 'کلمه نادرست', '读错的词'];
+  D['كلمة ناقصة'] = ['missed word', 'mot manquant', 'fehlendes Wort', 'palabra omitida', 'atlanan kelime', 'چھوٹا لفظ', 'kata terlewat', 'perkataan tertinggal', 'пропущенное слово', 'छूटा शब्द', 'বাদ পড়া শব্দ', 'کلمه جاافتاده', '漏读的词'];
+  D['كلمة زيادة'] = ['added word', 'mot ajouté', 'zusätzliches Wort', 'palabra añadida', 'eklenen kelime', 'بڑھایا گیا لفظ', 'kata tambahan', 'perkataan tambahan', 'лишнее слово', 'जोड़ा गया शब्द', 'বাড়তি শব্দ', 'کلمه اضافه', '多读的词'];
+  D['مقطع متخطّى'] = ['skipped passage', 'passage sauté', 'übersprungene Stelle', 'pasaje saltado', 'atlanan bölüm', 'چھوڑا گیا حصہ', 'bagian terlewat', 'bahagian tertinggal', 'пропущенный отрывок', 'छोड़ा गया हिस्सा', 'বাদ দেওয়া অংশ', 'بخش جاافتاده', '跳过的段落'];
+  D['المقطع غلط'] = ['The passage is invalid', 'Le passage est invalide', 'Der Abschnitt ist ungültig', 'El pasaje no es válido', 'Aralık geçersiz', 'مقطع درست نہیں', 'Bagian tidak valid', 'Bahagian tidak sah', 'Неверный отрывок', 'अंश अमान्य है', 'অংশটি সঠিক নয়', 'مقطع نامعتبر است', '选段无效'];
+})(window.I18N_STRINGS);
+/* نصوص إضافية للمتابعة */
+(function (D) {
+  D['بنستنى إذن المايك…'] = ['Waiting for microphone permission…', "En attente de l'autorisation du micro…", 'Warte auf Mikrofon-Berechtigung…', 'Esperando permiso del micrófono…', 'Mikrofon izni bekleniyor…', 'مائیک کی اجازت کا انتظار…', 'Menunggu izin mikrofon…', 'Menunggu kebenaran mikrofon…', 'Ожидание разрешения на микрофон…', 'माइक्रोफ़ोन अनुमति की प्रतीक्षा…', 'মাইকের অনুমতির অপেক্ষা…', 'در انتظار مجوز میکروفون…', '正在等待麦克风权限…'];
+})(window.I18N_STRINGS);
