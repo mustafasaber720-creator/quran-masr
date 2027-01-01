@@ -896,3 +896,20 @@ html[data-skin="light"] #qtext .ayah.on{background:rgba(198,164,104,.26);box-sha
   padding:10px 14px;margin:8px 0 12px;direction:rtl;text-align:right;max-height:34vh;overflow:auto}
 .mzlvlwrap{height:8px;border-radius:6px;background:rgba(255,255,255,.10);overflow:hidden;margin:4px 0 8px}
 .mzlvl{height:100%;width:0;background:#c8a95a;transition:width .08s linear}
+
+/* ---------- المتابعة التلقائية (كلمة بكلمة) ---------- */
+.faStrip{font-family:"Amiri Quran","Amiri",serif;font-size:21px;line-height:2.2;color:#f2efe6;
+  background:rgba(200,169,90,.07);border:1px solid rgba(200,169,90,.35);border-radius:14px;
+  padding:10px 14px;margin:8px 0 10px;direction:rtl;text-align:right;max-height:34vh;overflow:auto}
+.faAy{display:block;margin:0 0 8px}
+.faBas{color:#c8a95a;font-size:16px;margin-bottom:4px;opacity:.85}
+.faw{display:inline-block;padding:0 3px;border-radius:7px;transition:background .12s,color .12s}
+.faw.done{color:#9fd7a0}
+.faw.cur{background:rgba(200,169,90,.38);box-shadow:inset 0 0 0 1px rgba(200,169,90,.85);color:#fff}
+.faw.sus{background:rgba(230,180,60,.22)}
+.faw.bad{background:rgba(220,70,60,.32);color:#ffd9d4}
+.faw.omit{background:rgba(220,70,60,.32);color:#ffd9d4;text-decoration:line-through}
+.faw.skip{background:rgba(220,70,60,.20);text-decoration:line-through}
+.faw.add{background:rgba(255,140,0,.28);color:#ffe0b8}
+.faState{margin:6px 0;font-size:12.5px;color:var(--gold2)}
+.faMsgs{margin:4px 0 0;font-size:12px;color:#e0c98a;min-height:1em}
